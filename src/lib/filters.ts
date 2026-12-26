@@ -1,5 +1,6 @@
 import type { SourcedEntry } from '@/types/entry'
 import { resolveText } from './localized'
+import { ERA_ORDER, erasOf, EVERY_ERA } from './eras'
 
 // Tri-state faceted filtering, 5etools-style.
 //   0 = ignore, 1 = require (blue), -1 = exclude (red)
@@ -9,17 +10,18 @@ export type FacetState = Record<string, FilterMode>
 
 export interface FilterState {
   source: FacetState
+  era: FacetState
   rank: FacetState
   category: FacetState
   tags: FacetState
   text: string
 }
 
-export const FACET_KEYS = ['source', 'rank', 'category', 'tags'] as const
+export const FACET_KEYS = ['source', 'era', 'rank', 'category', 'tags'] as const
 export type FacetKey = (typeof FACET_KEYS)[number]
 
 export function emptyFilter(): FilterState {
-  return { source: {}, rank: {}, category: {}, tags: {}, text: '' }
+  return { source: {}, era: {}, rank: {}, category: {}, tags: {}, text: '' }
 }
 
 /** ignore -> require -> exclude -> ignore */
@@ -34,6 +36,9 @@ export function isFilterActive(f: FilterState): boolean {
   return FACET_KEYS.some((k) => Object.values(f[k]).some((m) => m !== 0))
 }
 
+/** Tags that repeat the era facet or the whole setting. */
+const HIDDEN_TAG = /^(era-|star-wars$)/
+
 /**
  * The values an entry carries for a facet. Most facets hold at most one value;
  * `tags` holds several, so every facet is expressed as a list.
@@ -41,7 +46,8 @@ export function isFilterActive(f: FilterState): boolean {
 function facetValues(e: SourcedEntry, key: FacetKey): string[] {
   if (key === 'source') return [e.sourceAbbrev]
   if (key === 'rank') return e.rank ? [e.rank] : []
-  if (key === 'tags') return e.tags ?? []
+  if (key === 'era') return erasOf(e).filter((x) => x !== EVERY_ERA)
+  if (key === 'tags') return (e.tags ?? []).filter((x) => !HIDDEN_TAG.test(x))
   return e.category ? [e.category] : []
 }
 
@@ -51,6 +57,8 @@ function facetValues(e: SourcedEntry, key: FacetKey): string[] {
  *  - AND the entry does not match any excluded value.
  */
 function facetPasses(e: SourcedEntry, facet: FacetState, key: FacetKey): boolean {
+  // What exists in every era passes whichever is chosen.
+  if (key === 'era' && erasOf(e).includes(EVERY_ERA)) return true
   const values = facetValues(e, key)
   const required = Object.entries(facet).filter(([, m]) => m === 1).map(([k]) => k)
   const excluded = Object.entries(facet).filter(([, m]) => m === -1).map(([k]) => k)
@@ -88,6 +96,7 @@ export function facetOptions(
   for (const e of entries) {
     for (const v of facetValues(e, key)) if (!seen.includes(v)) seen.push(v)
   }
+  if (key === 'era') return seen.sort((a, b) => ERA_ORDER.indexOf(a) - ERA_ORDER.indexOf(b))
   return key === 'tags' ? seen.sort((a, b) => a.localeCompare(b)) : seen
 }
 

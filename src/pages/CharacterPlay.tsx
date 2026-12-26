@@ -43,6 +43,8 @@ import {
   stepLabel,
   type ModPart,
 } from '@/lib/dice'
+import { hasEffects } from '@/lib/effects'
+import { attributeRollNames, equipped, itemEffects, rollBonus } from '@/lib/equipped'
 import { EntryWindowProvider } from '@/components/EntryWindows'
 import { GameIcon, type IconName } from '@/components/GameIcon'
 import { DeadIcon, FullscreenIcon, JokerIcon, ShakenIcon, SpellBookIcon } from '@/components/icons'
@@ -70,6 +72,7 @@ import {
   PlayCard,
   RollButton,
   type Fact,
+  type Extra,
 } from '@/components/character/PlayCard'
 import { BookResults } from '@/components/character/PlayLookup'
 import { SpellBook } from '@/components/character/SpellBook'
@@ -87,7 +90,9 @@ import {
   type CharacterSkill,
   type CharacterTrait,
   type CharacterWeapon,
+  type ItemMod,
   type PlayState,
+  type TraitOption,
 } from '@/types/character'
 
 const LOG_SIZE = 20
@@ -167,7 +172,7 @@ function Switcher({ characters, current }: { characters: Character[]; current: s
 }
 
 function Console({
-  c,
+  c: sheet,
   log,
   setLog,
 }: {
@@ -194,6 +199,8 @@ function Console({
   const [modifier, setModifier] = useState(0)
   const [target, setTarget] = useState(4)
 
+  // Reads go through what is in use; `update` always gets the plain sheet.
+  const c = equipped(sheet)
   const d = derive(c)
   const now = currentStats(c, d)
   const name = c.name || tc.unnamed
@@ -211,7 +218,17 @@ function Console({
     }))
 
   /** Everything weighing on a Trait roll right now. */
-  const partsFor = (opts: { attribute: Attribute; skillRef?: string }): ModPart[] => {
+  const partsFor = (opts: {
+    attribute: Attribute
+    skillRef?: string
+    /** The skill rolled; without one, the attribute itself is. */
+    skill?: CharacterSkill
+  }): ModPart[] => {
+    const names = opts.skill
+      ? [opts.skill.name, skillName(opts.skill, 'pt-BR'), skillName(opts.skill, 'en')]
+      : opts.skillRef
+        ? []
+        : attributeRollNames(opts.attribute)
     const wounds = 0 - Math.max(0, Math.min(3, c.play.wounds) - c.mods.ignoreWounds)
     const agile = opts.attribute === 'agility'
     return [
@@ -224,6 +241,7 @@ function Console({
       },
       { label: tc.part.load, value: agile && d.encumbered ? -2 : 0 },
       { label: tc.part.armor, value: agile ? d.armorPenalty : 0 },
+      { label: t.ext.equipmentPart, value: rollBonus(c, names) },
       { label: tc.part.manual, value: modifier },
     ]
   }
@@ -262,7 +280,8 @@ function Console({
       `${tc.attack}: ${w.name}`,
       skill?.step ?? 0,
       [
-        ...partsFor({ attribute, skillRef: ref }),
+        ...partsFor({ attribute, skillRef: ref, skill }),
+        { label: w.name, value: w.effects?.attack ?? 0 },
         { label: tc.part.recoil, value: shots > 1 ? -2 : 0 },
         // Only ranged weapons lose accuracy; melee damage is capped instead.
         {
@@ -284,7 +303,10 @@ function Console({
     if (!formula) return
     push({
       label: `${tc.damage}: ${w.name}${raise ? ` ${tc.withRaise}` : ''}`,
-      roll: rollDamage(formula, raise),
+      roll: rollDamage(formula, raise, {
+        raiseDie: (w.effects?.raiseDie ?? 0) + (isRanged(w) ? 0 : c.meleeRaiseDie),
+        raiseDamage: w.effects?.raiseDamage,
+      }),
       target,
       ap: w.ap,
     })
@@ -296,7 +318,7 @@ function Console({
     trait(
       `${powerName(p)} (${skillName(arcane, uiLang)})`,
       arcane.step,
-      partsFor({ attribute: arcane.attribute, skillRef: arcane.ref }),
+      partsFor({ attribute: arcane.attribute, skillRef: arcane.ref, skill: arcane }),
       { target: 4, power: { cost, paid: false }, detail },
     )
   }
@@ -499,7 +521,7 @@ function Console({
   )
 
   const skillCard = ({ s, label }: (typeof skills)[number]) => {
-    const parts = partsFor({ attribute: s.attribute, skillRef: s.ref })
+    const parts = partsFor({ attribute: s.attribute, skillRef: s.ref, skill: s })
     return (
       <PlayCard
         key={s.id}
@@ -519,7 +541,7 @@ function Console({
     )
   }
 
-  const unskilled = partsFor({ attribute: 'smarts' })
+  const unskilled = partsFor({ attribute: 'smarts', skillRef: 'unskilled' })
   const traits = (
     <>
       <Section title={tc.attributes}>
@@ -540,7 +562,15 @@ function Console({
                 <span className="font-display text-xl font-bold leading-none">
                   {stepLabel(c.attributes[a])}
                   {mod && (
-                    <span className="ml-1 text-xs text-red-600 dark:text-red-400">{mod}</span>
+                    <span
+                      className={`ml-1 text-xs ${
+                        mod.startsWith('+')
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-red-600 dark:text-red-400'
+                      }`}
+                    >
+                      {mod}
+                    </span>
                   )}
                 </span>
                 <span className="max-w-full truncate text-xs opacity-75">{tc.attr[a]}</span>
@@ -670,6 +700,7 @@ function Console({
       badge={r.severity && tc[r.severity]}
       keys={[r.key]}
       note={r.note}
+      extras={extrasOf(r)}
     />
   )
   const traitSection = (title: string, rows: CharacterTrait[]) =>
@@ -697,6 +728,8 @@ function Console({
       icon={SLOT_ICON[a.slot]}
       inPlay={a.equipped}
       keys={[a.key]}
+      note={a.note}
+      extras={extrasOf(a)}
       facts={[
         [tc.armorValue, a.armor !== 0 && signed(a.armor)],
         [tc.parryBonus, a.parry !== 0 && signed(a.parry)],
@@ -719,7 +752,16 @@ function Console({
       keys={[g.key]}
       icon={gearIcon(g.name)}
       note={g.note}
+      extras={extrasOf(g)}
     >
+      {hasEffects(itemEffects(g)) && (
+        <OnOff
+          on={g.equipped}
+          label={t.ext.inUse}
+          item={g.name}
+          onChange={(equipped) => patchRow('gear', g.id, { equipped })}
+        />
+      )}
       <PlusMinus
         label={`${tc.qty}: ${g.name}`}
         value={g.qty}
@@ -1273,6 +1315,12 @@ function HitPanel({
   )
 }
 
+/** What is installed in an item or chosen for a trait, as name and text. */
+const extrasOf = (x: { mods?: ItemMod[]; options?: TraitOption[] }): Extra[] => [
+  ...(x.mods ?? []).map((m): Extra => [m.name, m.note]),
+  ...(x.options ?? []).map((o): Extra => [o.name, o.text]),
+]
+
 function WeaponCard({
   c,
   w,
@@ -1296,6 +1344,7 @@ function WeaponCard({
   const shots = Math.min(chosen, rof)
   const rollable = parseDamage(w.damage, c.attributes.strength) !== null
   const facts: Fact[] = [
+    [tc.attack, !!w.effects?.attack && signed(w.effects.attack)],
     [tc.damage, w.damage],
     [tc.ap, w.ap],
     [tc.range, w.range],
@@ -1311,6 +1360,7 @@ function WeaponCard({
       inPlay={w.ready}
       keys={[w.key]}
       note={w.note}
+      extras={extrasOf(w)}
       facts={facts}
     >
       <div className="flex flex-wrap items-center gap-2">

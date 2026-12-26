@@ -1,14 +1,33 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useContentLang, useResolvedEntries, useT } from '@/hooks'
 import { useEntryWindow } from '@/hooks/entryWindows'
+import { useCharacters } from '@/store/useCharacters'
+import { useLibrary, visibleBookIds } from '@/store/useLibrary'
 import { useShips } from '@/store/useShips'
+import { useToast } from '@/store/useToast'
+import { eraNames, erasOf, EVERY_ERA } from '@/lib/eras'
+import { isReadyCharacter, readyCharacter } from '@/lib/readyCharacter'
+import { fold } from '@/lib/text'
 import { resolveText } from '@/lib/localized'
+import { slugLabel } from '@/i18n/extensions'
 import { GRADE_VALUE, gradePrice, gradesOf, slotsOf } from '@/lib/grades'
 import { buildOf, isReadyShip } from '@/lib/ships'
-import type { SourcedEntry } from '@/types/entry'
+import type { LocalizedText, SourcedEntry } from '@/types/entry'
 
 const HEAD = 'font-display text-sm font-semibold uppercase tracking-wide opacity-70'
+
+/** Fields that name other entries by key. */
+const KEY_FIELDS = [
+  'path',
+  'ancestry',
+  'edge',
+  'edges',
+  'hindrance',
+  'hindrances',
+  'optionList',
+  'variants',
+]
 
 /** Structured fields shown by `EntryExtras` (or already in the entry's text). */
 export const EXTRA_FIELDS = [
@@ -20,6 +39,19 @@ export const EXTRA_FIELDS = [
   'assembly',
   'requires',
   'base',
+  // Links below.
+  ...KEY_FIELDS,
+  // Written out in the entry's text.
+  'options',
+  'eras',
+  'feature',
+  'places',
+  'hooks',
+  // Lists of their own below.
+  'era',
+  'factions',
+  'regions',
+  'systems',
 ]
 
 /** A book entry named by its key, linked when an active book has it. */
@@ -29,7 +61,13 @@ export function KeyLink({ entryKey }: { entryKey: string }) {
   const open = useEntryWindow()
   const cls =
     'text-sky-700 underline decoration-dotted underline-offset-2 hover:decoration-solid dark:text-sky-300'
-  if (!entry) return <span className="opacity-60">{entryKey}</span>
+  // Its book is not loaded: "edge:mr-fix-it" still reads as "Mr fix it".
+  if (!entry)
+    return (
+      <span className="opacity-60" title={entryKey}>
+        {slugLabel(entryKey.replace(/^[^:]+:(?:sw-)?/, ''), lang)}
+      </span>
+    )
   const name = resolveText(entry.name, lang)
   return open ? (
     <button type="button" onClick={() => open(entryKey)} className={cls}>
@@ -72,6 +110,30 @@ export function EntryExtras({ entry }: { entry: SourcedEntry }) {
           ))}
         </p>
       )}
+      {KEY_FIELDS.map((field) => {
+        const raw = entry.fields?.[field]
+        const keys = (Array.isArray(raw) ? raw : [raw]).filter(
+          (k): k is string => typeof k === 'string',
+        )
+        if (!keys.length) return null
+        return (
+          <p key={field} className="text-sm">
+            <strong className="font-semibold">
+              {(t.fields as Record<string, string>)[field]}:
+            </strong>{' '}
+            {keys.map((k, i) => (
+              <span key={k}>
+                {i > 0 && ', '}
+                <KeyLink entryKey={k} />
+              </span>
+            ))}
+          </p>
+        )
+      })}
+      <EraLine entry={entry} />
+      <Factions entry={entry} />
+      <Systems entry={entry} />
+      {isReadyCharacter(entry) && <MakeSheet entry={entry} />}
       {traits.length > 0 && (
         <section>
           <h2 className={HEAD}>{t.ext.traits}</h2>
@@ -116,6 +178,120 @@ export function EntryExtras({ entry }: { entry: SourcedEntry }) {
       )}
       {isReadyShip(entry.key) && <Assembly entry={entry} />}
     </>
+  )
+}
+
+/** The eras something belongs to, unless it fits them all. */
+function EraLine({ entry }: { entry: SourcedEntry }) {
+  const { t } = useT()
+  const lang = useContentLang()
+  const all = useResolvedEntries()
+  const names = useMemo(() => eraNames(all, lang), [all, lang])
+  const eras = erasOf(entry)
+  if (!eras.length || eras.includes(EVERY_ERA)) return null
+  return (
+    <p className="text-sm">
+      <strong className="font-semibold">{t.fields.era}:</strong>{' '}
+      {eras.map((x) => names.get(x) ?? x).join(', ')}
+    </p>
+  )
+}
+
+/** Colors of a map, as a legend; the text says the rest. */
+function Factions({ entry }: { entry: SourcedEntry }) {
+  const lang = useContentLang()
+  const factions = Array.isArray(entry.fields?.factions) ? entry.fields.factions : []
+  if (!factions.length) return null
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      {factions.map((f, i) => (
+        <li key={i} className="flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className="h-3 w-3 rounded-sm border border-black/30"
+            style={{ backgroundColor: String(f?.color ?? '') }}
+          />
+          {resolveText(f?.name, lang)}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+const SYSTEMS_SHOWN = 40
+
+/** Searchable index of `[name, quadrant, region]` rows. */
+function Systems({ entry }: { entry: SourcedEntry }) {
+  const { t } = useT()
+  const lang = useContentLang()
+  const [query, setQuery] = useState('')
+  const systems: unknown[] = Array.isArray(entry.fields?.systems) ? entry.fields.systems : []
+  const regions: unknown[] = Array.isArray(entry.fields?.regions) ? entry.fields.regions : []
+  if (!systems.length) return null
+  const wanted = fold(query)
+  const found = systems.filter(
+    (s): s is [string, string, number] =>
+      Array.isArray(s) && [s[0], s[1]].some((x) => fold(String(x)).startsWith(wanted)),
+  )
+  return (
+    <section className="space-y-2">
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={t.ext.findSystem}
+        aria-label={t.ext.findSystem}
+        className="w-full max-w-md rounded border border-black/15 bg-white/70 px-3 py-2 text-sm dark:border-white/15 dark:bg-white/5"
+      />
+      <table className="w-full max-w-md border-collapse text-sm">
+        <thead>
+          <tr className="border-b border-black/10 text-left dark:border-white/10">
+            <th className="py-1 pr-3">{t.ext.system}</th>
+            <th className="py-1 pr-3">{t.fields.quadrant}</th>
+            <th className="py-1">{t.fields.region}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {found.slice(0, SYSTEMS_SHOWN).map((s, i) => (
+            <tr key={i} className="border-b border-black/10 dark:border-white/10">
+              <td className="py-1 pr-3">{s[0]}</td>
+              <td className="py-1 pr-3">{s[1]}</td>
+              <td className="py-1">{resolveText(regions[s[2]] as LocalizedText, lang)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {found.length > SYSTEMS_SHOWN && (
+        <p className="text-xs opacity-70">
+          +{found.length - SYSTEMS_SHOWN} {t.ext.moreResults}
+        </p>
+      )}
+    </section>
+  )
+}
+
+/** Turns a ready-made character into a sheet of its own. */
+function MakeSheet({ entry }: { entry: SourcedEntry }) {
+  const { t } = useT()
+  const lang = useContentLang()
+  const navigate = useNavigate()
+  const entries = useResolvedEntries()
+  const activeBooks = useLibrary((s) => s.activeBookIds)
+  const add = useCharacters((s) => s.add)
+  const showToast = useToast((s) => s.show)
+  return (
+    <button
+      onClick={() => {
+        const books = visibleBookIds(activeBooks)
+        const { character, missing } = readyCharacter(entry, entries, lang, books)
+        const notes = missing.length ? `${t.ext.sheetLeft}: ${missing.join(', ')}.` : ''
+        const id = add({ ...character, notes })
+        showToast(t.ext.sheetMade)
+        navigate(`/characters/${id}`)
+      }}
+      className="block rounded border border-blood px-2 py-1 text-sm text-blood hover:bg-blood/10"
+    >
+      {t.ext.makeSheet}
+    </button>
   )
 }
 
