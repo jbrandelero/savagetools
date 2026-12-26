@@ -1,0 +1,307 @@
+// The arithmetic behind a character sheet. Pure functions, no UI.
+import type { Attribute, Character, CharacterSkill, CharacterWeapon } from '@/types/character'
+import type { Rank } from '@/types/entry'
+import { stepDie } from '@/lib/dice'
+
+/** Standard skills and the attribute each is linked to. */
+export const SKILLS: { id: string; attribute: Attribute; core?: boolean; pt: string; en: string }[] = [
+  { id: 'academics', attribute: 'smarts', pt: 'Conhecimento Acadêmico', en: 'Academics' },
+  { id: 'athletics', attribute: 'agility', core: true, pt: 'Atletismo', en: 'Athletics' },
+  { id: 'battle', attribute: 'smarts', pt: 'Conhecimento Batalha', en: 'Battle' },
+  { id: 'boating', attribute: 'agility', pt: 'Navegar', en: 'Boating' },
+  { id: 'common-knowledge', attribute: 'smarts', core: true, pt: 'Conhecimento Geral', en: 'Common Knowledge' },
+  { id: 'driving', attribute: 'agility', pt: 'Dirigir', en: 'Driving' },
+  { id: 'electronics', attribute: 'smarts', pt: 'Eletrônica', en: 'Electronics' },
+  { id: 'faith', attribute: 'spirit', pt: 'Fé', en: 'Faith' },
+  { id: 'fighting', attribute: 'agility', pt: 'Lutar', en: 'Fighting' },
+  { id: 'focus', attribute: 'spirit', pt: 'Foco', en: 'Focus' },
+  { id: 'gambling', attribute: 'smarts', pt: 'Jogar', en: 'Gambling' },
+  { id: 'hacking', attribute: 'smarts', pt: 'Hackear', en: 'Hacking' },
+  { id: 'healing', attribute: 'smarts', pt: 'Curar', en: 'Healing' },
+  { id: 'intimidation', attribute: 'spirit', pt: 'Intimidar', en: 'Intimidation' },
+  { id: 'languages', attribute: 'smarts', pt: 'Idiomas', en: 'Language' },
+  { id: 'notice', attribute: 'smarts', core: true, pt: 'Perceber', en: 'Notice' },
+  { id: 'occult', attribute: 'smarts', pt: 'Ocultismo', en: 'Occult' },
+  { id: 'performance', attribute: 'spirit', pt: 'Performance', en: 'Performance' },
+  { id: 'persuasion', attribute: 'spirit', core: true, pt: 'Persuadir', en: 'Persuasion' },
+  { id: 'piloting', attribute: 'agility', pt: 'Pilotar', en: 'Piloting' },
+  { id: 'psionics', attribute: 'smarts', pt: 'Psiônicos', en: 'Psionics' },
+  { id: 'repair', attribute: 'smarts', pt: 'Consertar', en: 'Repair' },
+  { id: 'research', attribute: 'smarts', pt: 'Pesquisar', en: 'Research' },
+  { id: 'riding', attribute: 'agility', pt: 'Cavalgar', en: 'Riding' },
+  { id: 'science', attribute: 'smarts', pt: 'Ciência', en: 'Science' },
+  { id: 'shooting', attribute: 'agility', pt: 'Atirar', en: 'Shooting' },
+  { id: 'spellcasting', attribute: 'smarts', pt: 'Conjurar', en: 'Spellcasting' },
+  { id: 'stealth', attribute: 'agility', core: true, pt: 'Furtividade', en: 'Stealth' },
+  { id: 'survival', attribute: 'smarts', pt: 'Sobrevivência', en: 'Survival' },
+  { id: 'taunt', attribute: 'smarts', pt: 'Provocar', en: 'Taunt' },
+  { id: 'thievery', attribute: 'agility', pt: 'Ladinagem', en: 'Thievery' },
+  { id: 'weird-science', attribute: 'smarts', pt: 'Ciência Estranha', en: 'Weird Science' },
+]
+
+const SKILL_BY_ID = new Map(SKILLS.map((s) => [s.id, s]))
+
+export function catalogSkill(id: string | undefined) {
+  return id ? SKILL_BY_ID.get(id) : undefined
+}
+
+/** Standard skills are named in the reader's language, custom ones as typed. */
+export function skillName(skill: { ref?: string; name: string }, lang: string): string {
+  const hit = catalogSkill(skill.ref)
+  if (!hit) return skill.name
+  return lang.startsWith('pt') ? hit.pt : hit.en
+}
+
+/** Skills everyone starts with at d4, for free. */
+export function isCoreSkill(skill: CharacterSkill): boolean {
+  return !!catalogSkill(skill.ref)?.core
+}
+
+/** Recognize an attribute written in a book ("Esperteza", "Smarts"). */
+export function parseAttribute(text: string): Attribute | undefined {
+  const s = text.trim().toLowerCase()
+  if (s.startsWith('agi')) return 'agility'
+  if (/^(sma|esp?ert|ast[úu]|int)/.test(s)) return 'smarts'
+  if (/^(spi|esp[íi])/.test(s)) return 'spirit'
+  if (/^(str|for)/.test(s)) return 'strength'
+  if (s.startsWith('vig')) return 'vigor'
+  return undefined
+}
+
+/** First number in a book value: "+3" -> 3, "0,5" -> 0.5, "4.000" -> 4000, "" -> 0. */
+export function firstNumber(text: string): number {
+  const thousands = text.match(/^\s*([1-9]\d{0,2}(?:[.,]\d{3})+)\b/)
+  if (thousands) return Number(thousands[1].replace(/[.,]/g, ''))
+  const m = text.replace(/[−–]/g, '-').match(/-?\d+(?:[.,]\d+)?/)
+  return m ? Number(m[0].replace(',', '.')) : 0
+}
+
+const RANK_ORDER: Rank[] = ['novice', 'seasoned', 'veteran', 'heroic', 'legendary']
+
+/** A new Rank every four Advances. */
+export function rankOf(advances: number): Rank {
+  return RANK_ORDER[Math.min(4, Math.floor(advances / 4))]
+}
+
+/** Half a trait die plus half its bonus, as used by Parry and Toughness. */
+function half(step: number): number {
+  const { sides, mod } = stepDie(step)
+  return sides / 2 + Math.floor(mod / 2)
+}
+
+export function findSkill(c: Character, ref: string): CharacterSkill | undefined {
+  return c.skills.find((s) => s.ref === ref)
+}
+
+/** Die types the character's Strength falls short of a "d8"-style minimum. */
+export function strengthGap(c: Character, minStr: string): number {
+  const m = minStr.match(/d(\d+)(?:\s*\+\s*(\d+))?/i)
+  if (!m) return 0
+  const needed = (Number(m[1]) - 2) / 2 + Number(m[2] ?? 0)
+  return Math.max(0, needed - c.attributes.strength)
+}
+
+/** Weapons fired or thrown list a range bracket ("12/24/48"). */
+export function isRanged(w: CharacterWeapon): boolean {
+  return /\d+\s*\/\s*\d+/.test(w.range)
+}
+
+/** Bullets spent when firing at each Rate of Fire. */
+const BULLETS = [0, 1, 5, 10, 20, 40, 50]
+export function bulletsFor(rof: number): number {
+  return BULLETS[Math.min(6, Math.max(1, rof))]
+}
+
+/** The skill (or lack of one) a weapon attacks with. */
+export function attackSkill(
+  c: Character,
+  w: CharacterWeapon,
+): { skill?: CharacterSkill; ref: string } {
+  const chosen = c.skills.find((s) => s.id === w.skillId)
+  if (chosen) return { skill: chosen, ref: chosen.ref ?? '' }
+  // Bows and guns are fired; a thrown blade ("Str+d4") uses Athletics.
+  const thrown = /^\s*(for|str)/i.test(w.damage)
+  const ref = !isRanged(w) ? 'fighting' : thrown ? 'athletics' : 'shooting'
+  return { skill: findSkill(c, ref), ref }
+}
+
+export interface Derived {
+  rank: Rank
+  pace: number
+  parry: number
+  /** Total Toughness, armor included. */
+  toughness: number
+  /** The torso armor within Toughness. */
+  armor: number
+  load: number
+  loadLimit: number
+  encumbered: boolean
+  /** Pace and Agility penalty (<= 0) for worn armor beyond one's Strength. */
+  armorPenalty: number
+  maxWounds: number
+  maxBennies: number
+  /** Penalty from wounds and fatigue, as a value <= 0. */
+  penalty: number
+}
+
+export const FATIGUE_LEVELS = 2
+
+export function derive(c: Character): Derived {
+  const worn = c.armor.filter((a) => a.equipped)
+  // Ordinary hits land on the torso. A second layer adds half its value.
+  const layers = worn.filter((a) => a.slot === 'torso').sort((a, b) => b.armor - a.armor)
+  const torso = (layers[0]?.armor ?? 0) + Math.floor((layers[1]?.armor ?? 0) / 2)
+  const armor = Math.max(0, torso + c.mods.armor)
+  const armorGap = worn.reduce((sum, a) => {
+    const gap = strengthGap(c, a.minStr)
+    // Layering makes the heavier piece one die type harder to carry.
+    return sum + (gap > 0 && layers.length > 1 && a === layers[0] ? gap + 1 : gap)
+  }, 0)
+  const fighting = findSkill(c, 'fighting')
+
+  const load =
+    [...c.weapons, ...c.armor].reduce((sum, i) => sum + i.weight, 0) +
+    c.gear.reduce((sum, i) => sum + i.weight * i.qty, 0)
+  const loadLimit =
+    Math.max(1, c.attributes.strength + c.mods.load) * (c.weightUnit === 'kg' ? 10 : 20)
+
+  return {
+    rank: rankOf(c.advances.length),
+    pace: Math.max(1, 6 + c.mods.pace),
+    parry:
+      2 +
+      (fighting && fighting.step > 0 ? half(fighting.step) : 0) +
+      worn.reduce((sum, a) => sum + a.parry, 0) +
+      c.weapons.reduce((sum, w) => sum + (w.ready ? w.parry : 0), 0) +
+      c.mods.parry,
+    toughness: 2 + half(c.attributes.vigor) + c.mods.size + c.mods.toughness + armor,
+    armor,
+    load: Math.round(load * 100) / 100,
+    loadLimit,
+    encumbered: c.trackLoad && load > loadLimit,
+    armorPenalty: 0 - armorGap,
+    maxWounds: c.wildCard ? Math.max(1, 3 + c.mods.wounds) : Math.max(1, 1 + c.mods.wounds),
+    maxBennies: Math.max(0, (c.wildCard ? 3 : 0) + c.mods.bennies),
+    penalty:
+      0 - Math.max(0, Math.min(3, c.play.wounds) - c.mods.ignoreWounds) - c.play.fatigue,
+  }
+}
+
+/** States that leave the character Distracted: -2 to every Trait roll. */
+const DISTRACTING = ['distracted', 'bound']
+
+/** Being Stunned also brings these on; each then wears off on its own. */
+export const STUN_EFFECTS = ['distracted', 'vulnerable', 'prone']
+
+export function isDistracted(c: Character): boolean {
+  return c.play.states.some((s) => DISTRACTING.includes(s))
+}
+
+/** Pace and Parry as they stand right now, with wounds, load and states. */
+export function currentStats(c: Character, d: Derived) {
+  const prone = c.play.states.includes('prone')
+  return {
+    pace: Math.max(
+      1,
+      d.pace - Math.min(3, c.play.wounds) - (d.encumbered ? 2 : 0) + d.armorPenalty,
+    ),
+    parry: d.parry - (prone ? 2 : 0),
+  }
+}
+
+/** Skill points a skill costs: 1 per step up to its attribute, 2 beyond it. */
+export function skillCost(c: Character, skill: CharacterSkill): number {
+  const from = isCoreSkill(skill) ? 1 : 0
+  const cap = c.attributes[skill.attribute]
+  let cost = 0
+  for (let step = from + 1; step <= skill.step; step++) cost += step > cap ? 2 : 1
+  return cost
+}
+
+export interface Budget {
+  attributes: { used: number; total: number }
+  skills: { used: number; total: number }
+  edges: { used: number; total: number }
+  /** Points from Hindrances, and how many the overspending above consumes. */
+  hindrances: { used: number; total: number }
+}
+
+export const MAX_HINDRANCE_POINTS = 4
+
+/**
+ * Creation points spent vs available. Advances and ancestry bonuses raise the
+ * totals; anything past them is paid with Hindrance points (2 for an attribute
+ * step or an edge, 1 for a skill point).
+ */
+export function budget(c: Character): Budget {
+  const advances = (type: string) => c.advances.filter((a) => a.type === type).length
+  const attributes = {
+    used: Object.values(c.attributes).reduce((sum, s) => sum + s - 1, 0),
+    total: 5 + c.bonus.attributes + advances('attribute'),
+  }
+  const skills = {
+    used: c.skills.reduce((sum, s) => sum + skillCost(c, s), 0),
+    total: 12 + c.bonus.skills + advances('skills') * 2,
+  }
+  const edges = { used: c.edges.length, total: c.bonus.edges + advances('edge') }
+  const over = (b: { used: number; total: number }) => Math.max(0, b.used - b.total)
+  return {
+    attributes,
+    skills,
+    edges,
+    hindrances: {
+      used: over(attributes) * 2 + over(edges) * 2 + over(skills),
+      total: Math.min(
+        MAX_HINDRANCE_POINTS,
+        c.hindrances.reduce((sum, h) => sum + (h.severity === 'major' ? 2 : 1), 0),
+      ),
+    },
+  }
+}
+
+/** Apply a hit: Shaken on a success, a wound per raise, Incapacitated past the track. */
+export function takeDamage(
+  c: Character,
+  damage: number,
+  ap: number,
+): { play: Character['play']; wounds: number; shaken: boolean } {
+  const d = derive(c)
+  const toughness = d.toughness - Math.min(Math.max(0, ap), d.armor)
+  if (damage < toughness) return { play: c.play, wounds: 0, shaken: false }
+  let wounds = Math.floor((damage - toughness) / 4)
+  // A second Shaken result on someone already Shaken is a wound.
+  if (wounds === 0 && c.play.shaken) wounds = 1
+  return { play: applyWounds(c, wounds), wounds, shaken: true }
+}
+
+function applyWounds(c: Character, wounds: number): Character['play'] {
+  const { maxWounds } = derive(c)
+  const total = c.play.wounds + wounds
+  // A Wild Card drops past a full track; an Extra drops when it fills.
+  const down = c.wildCard ? total > maxWounds : total >= maxWounds
+  return {
+    ...c.play,
+    shaken: true,
+    wounds: Math.min(maxWounds, total),
+    incapacitated: c.play.incapacitated || (wounds > 0 && down),
+  }
+}
+
+export interface SoakResult {
+  play: Character['play']
+  wounds: number
+}
+
+/** Apply a hit after a Soak roll; soaking it all also shakes off Shaken. */
+export function soakDamage(
+  c: Character,
+  damage: number,
+  ap: number,
+  soaked: number,
+): SoakResult {
+  const hit = takeDamage(c, damage, ap)
+  const wounds = Math.max(0, hit.wounds - soaked)
+  if (hit.wounds === 0 || soaked <= 0) return { play: hit.play, wounds: hit.wounds }
+  if (wounds === 0) return { play: { ...c.play, shaken: false }, wounds: 0 }
+  return { play: applyWounds(c, wounds), wounds }
+}

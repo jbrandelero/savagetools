@@ -7,7 +7,8 @@
 }
 
 html {
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--st-font-body);
+  font-size: var(--st-font-size);
 }
 
 body {

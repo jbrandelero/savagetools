@@ -115,6 +115,32 @@ algum — não existe backend, conta de usuário ou telemetria.
 - Favoritos de livros desativados continuam listados, marcados como
   indisponíveis.
 
+### Personagens
+
+- **Ficha completa de SWADE**: atributos, perícias, vantagens, complicações,
+  ancestralidade, poderes, armas, armaduras, equipamento, progressos e retrato.
+- **Vários personagens** no mesmo navegador, com duplicar, exportar e importar
+  em JSON.
+- **Livros por personagem**: na criação você marca de quais livros a ficha pode
+  tirar conteúdo.
+- **Regras opcionais**: controle de munição e controle de peso, ligados ou
+  desligados por personagem.
+- **Cálculo automático** de Aparar, Resistência, Movimentação, carga, estágio e
+  pontos de criação.
+- **Modo de jogo**: rolagens com ases e Dado Selvagem já com as penalidades,
+  ferimentos, fadiga, estados, Benes, Pontos de Poder, munição, dano sofrido e
+  absorção. Troca rápida entre personagens.
+
+### Skins
+
+- **Clássica, Medieval, Sci-fi e Star Wars**, cada uma em versão clara e escura.
+- **CSS personalizado** por skin, aplicado enquanto você digita: basta mudar
+  variáveis (`:root { --st-accent: teal; }`) ou as classes `.st-*` listadas na
+  página Skins.
+- **Skins próprias**: crie, renomeie, exporte e importe como `.css`. Importe só
+  arquivos em que confia: CSS pode carregar imagens de outros sites.
+- **Modo seguro**: abra `#/skins?safe` se o seu CSS esconder a interface.
+
 ### Idiomas
 
 - **Idioma da interface**: Português (pt-BR) e Inglês (en).
@@ -237,6 +263,9 @@ formato de livro em JSON e à documentação que você está lendo.
 
 ## Créditos
 
+- Fontes das skins: Cinzel, EB Garamond, Orbitron, Rajdhani, Barlow e Barlow
+  Condensed, via [Fontsource](https://fontsource.org/), sob a SIL Open Font
+  License 1.1.
 - Ícone do app: “Mighty spanner” de [Lorc](https://lorcblog.blogspot.com/) via
   [game-icons.net](https://game-icons.net/1x1/lorc/mighty-spanner.html) —
   [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
@@ -362,6 +391,29 @@ account and no telemetry.
 - A **Favorites** page grouped by type, alongside saved power combinations.
 - Favorites from disabled books stay listed, marked as unavailable.
 
+### Characters
+
+- **Full SWADE sheet**: attributes, skills, edges, hindrances, ancestry, powers,
+  weapons, armor, gear, advances and portrait.
+- **Many characters** in one browser, with duplicate and JSON export/import.
+- **Books per character**: at creation you tick which books the sheet may draw
+  from.
+- **Optional rules**: ammunition and weight tracking, on or off per character.
+- **Automatic math** for Parry, Toughness, Pace, load, Rank and creation points.
+- **Play mode**: acing rolls with the Wild Die and current penalties applied,
+  wounds, fatigue, states, Bennies, Power Points, ammunition, incoming damage
+  and Soak rolls. Quick switching between characters.
+
+### Skins
+
+- **Classic, Medieval, Sci-fi and Star Wars**, each in light and dark.
+- **Custom CSS** per skin, applied as you type: change variables
+  (`:root { --st-accent: teal; }`) or the `.st-*` classes listed on the Skins
+  page.
+- **Your own skins**: create, rename, export and import them as `.css`. Only
+  import files you trust: CSS can load images from other sites.
+- **Safe mode**: open `#/skins?safe` if your CSS hides the interface.
+
 ### Languages
 
 - **Interface language**: Portuguese (pt-BR) and English (en).
@@ -481,6 +533,9 @@ format and the documentation you are reading.
 
 ## Credits
 
+- Skin fonts: Cinzel, EB Garamond, Orbitron, Rajdhani, Barlow and Barlow
+  Condensed, via [Fontsource](https://fontsource.org/), under the SIL Open Font
+  License 1.1.
 - App icon: “Mighty spanner” by [Lorc](https://lorcblog.blogspot.com/) via
   [game-icons.net](https://game-icons.net/1x1/lorc/mighty-spanner.html) —
   [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).

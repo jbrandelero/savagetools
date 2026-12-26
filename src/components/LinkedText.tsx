@@ -156,7 +156,7 @@ function EntryLink({
             onMouseEnter={() => window.clearTimeout(timer.current)}
             onMouseLeave={scheduleClose}
           >
-            <div className="rounded border border-black/10 bg-white p-2 text-left text-xs shadow-xl dark:border-white/15 dark:bg-[#1c1815]">
+            <div className="st-panel rounded border border-black/10 bg-white p-2 text-left text-xs shadow-xl dark:border-white/15 dark:bg-raised">
               <div className="flex gap-2">
                 {entry.image && (
                   <img

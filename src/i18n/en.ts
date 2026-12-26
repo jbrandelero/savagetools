@@ -1,3 +1,4 @@
+import { charactersEn, skinsEn } from './characters'
 export const en = {
   appTitle: 'SavageTools',
   nav: {
@@ -11,6 +12,7 @@ export const en = {
     gear: 'Gear',
     bestiary: 'Bestiary',
     favorites: 'Favorites',
+    characters: 'Characters',
     encounters: 'Encounters',
     modifiers: 'Modifiers',
     install: 'Install app',
@@ -300,6 +302,8 @@ export const en = {
       'SavageTools hosts and distributes no game content. The rules, edges, powers and other text from the Savage Worlds books are copyrighted by Pinnacle Entertainment Group and its licensed publishers. That’s why the app ships empty: you load your own books (as JSON), which stay only in your browser. Use the Books tab to upload your content or create homebrew.',
     goToBooks: 'Go to Books',
   },
+  skins: skinsEn,
+  characters: charactersEn,
   back: 'Back',
   loading: 'Loading…',
   loadError: 'Failed to load data.',

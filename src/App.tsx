@@ -7,6 +7,11 @@ import { EntryDetail } from '@/pages/EntryDetail'
 import { Books } from '@/pages/Books'
 import { Favorites } from '@/pages/Favorites'
 import { Encounters } from '@/pages/Encounters'
+import { Characters } from '@/pages/Characters'
+import { CharacterSheet } from '@/pages/CharacterSheet'
+import { CharacterPlay } from '@/pages/CharacterPlay'
+import { Skins } from '@/pages/Skins'
+import { useSkin } from '@/hooks/useSkin'
 import { useLibrary } from '@/store/useLibrary'
 import { useT } from '@/hooks'
 
@@ -21,6 +26,10 @@ const router = createHashRouter([
       { path: 'entry/:key', element: <EntryDetail /> },
       { path: 'favorites', element: <Favorites /> },
       { path: 'encounters', element: <Encounters /> },
+      { path: 'characters', element: <Characters /> },
+      { path: 'characters/:id', element: <CharacterSheet /> },
+      { path: 'characters/:id/play', element: <CharacterPlay /> },
+      { path: 'skins', element: <Skins /> },
       { path: 'books', element: <Books /> },
     ],
   },
@@ -39,6 +48,8 @@ export function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
   }, [theme])
+
+  useSkin()
 
   if (status === 'error') {
     return <LoadError error={error} />

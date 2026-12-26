@@ -11,6 +11,12 @@
     "validate:books": "node scripts/validate-books.mjs"
   },
   "dependencies": {
+    "@fontsource/barlow": "^6.0.0",
+    "@fontsource/barlow-condensed": "^6.0.0",
+    "@fontsource/cinzel": "^6.0.0",
+    "@fontsource/eb-garamond": "^6.0.0",
+    "@fontsource/orbitron": "^6.0.0",
+    "@fontsource/rajdhani": "^6.0.0",
     "fuse.js": "^7.0.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 import { getDict } from '@/i18n'
 import { groupByKey, resolveGroups } from '@/lib/dedupe'
 import { useLibrary, selectActiveEntries, visibleBookIds } from '@/store/useLibrary'
 import { resolveText } from '@/lib/localized'
+import { BookScopeContext } from './bookScope'
 import { categoryLabel } from '@/i18n/categories'
 import type { EntryGroup, EntryType, SourcedEntry } from '@/types/entry'
 
@@ -42,11 +43,12 @@ export function useSourceName(): (abbrev: string) => string {
   }, [manifest])
 }
 
-/** All active entries, grouped by canonical key. */
+/** All active entries (or those of the `BookScope`), grouped by canonical key. */
 export function useGroups(): Map<string, EntryGroup> {
   const manifest = useLibrary((s) => s.manifest)
   const books = useLibrary((s) => s.books)
-  const activeBookIds = useLibrary((s) => s.activeBookIds)
+  const globalIds = useLibrary((s) => s.activeBookIds)
+  const activeBookIds = useContext(BookScopeContext) ?? globalIds
   return useMemo(() => {
     const entries = selectActiveEntries({
       manifest,

@@ -34,7 +34,7 @@ export function Modal({
     >
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div
-        className={`relative z-10 mt-10 w-full rounded border border-black/10 bg-parchment p-4 shadow-xl dark:border-white/10 dark:bg-[#15120f] ${
+        className={`st-modal relative z-10 mt-10 w-full st-panel rounded border border-black/10 bg-parchment p-4 shadow-xl dark:border-white/10 dark:bg-night ${
           wide ? 'max-w-3xl' : 'max-w-2xl'
         }`}
       >

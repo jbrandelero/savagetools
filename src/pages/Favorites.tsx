@@ -110,7 +110,7 @@ export function Favorites() {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">
         {/* List by type */}
         <div
-          className={`min-h-0 overflow-auto rounded border border-black/10 dark:border-white/10 ${
+          className={`min-h-0 overflow-auto st-panel rounded border border-black/10 dark:border-white/10 ${
             selectedKey ? 'hidden lg:block' : 'block'
           }`}
         >
@@ -234,7 +234,7 @@ export function Favorites() {
 
         {/* Detail (item scrolls; power builder pinned + always visible) */}
         <div
-          className={`min-h-0 flex-col rounded border border-black/10 dark:border-white/10 ${
+          className={`min-h-0 flex-col st-panel rounded border border-black/10 dark:border-white/10 ${
             selectedKey ? 'flex' : 'hidden lg:flex'
           }`}
         >
@@ -259,7 +259,7 @@ export function Favorites() {
               )}
               <button
                 onClick={clear}
-                className="shrink-0 border-t border-black/10 bg-blood py-3 text-sm font-semibold text-white lg:hidden dark:border-white/10"
+                className="shrink-0 border-t border-black/10 bg-blood py-3 text-sm font-semibold text-on-accent lg:hidden dark:border-white/10"
               >
                 ← {t.back}
               </button>

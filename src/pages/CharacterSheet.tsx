@@ -1,0 +1,1140 @@
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useCharacters } from '@/store/useCharacters'
+import { useLibrary, visibleBookIds } from '@/store/useLibrary'
+import { BookScopeContext } from '@/hooks/bookScope'
+import { BookChooser } from '@/components/character/BookChooser'
+import { useToast } from '@/store/useToast'
+import { useContentLang, useResolvedEntries, useT } from '@/hooks'
+import { resolveText } from '@/lib/localized'
+import { fileToEntryImage } from '@/lib/image'
+import { newId } from '@/lib/id'
+import {
+  budget,
+  derive,
+  isCoreSkill,
+  rankOf,
+  SKILLS,
+  skillCost,
+  skillName,
+  strengthGap,
+} from '@/lib/swade'
+import {
+  toArmor,
+  toGear,
+  toHindrance,
+  toPower,
+  toSkill,
+  toTrait,
+  toWeapon,
+} from '@/lib/characterItems'
+import { EntryPicker } from '@/components/EntryPicker'
+import { EntryWindowProvider } from '@/components/EntryWindows'
+import {
+  BTN,
+  BTN_PRIMARY,
+  DieStepper,
+  EntryName,
+  Field,
+  INPUT,
+  NumInput,
+  Portrait,
+  RemoveButton,
+  SaveWarning,
+  Section,
+  SELECT,
+  Toggle,
+} from '@/components/character/ui'
+import {
+  ADVANCE_TYPES,
+  ARMOR_SLOTS,
+  ATTRIBUTES,
+  MOD_KEYS,
+  type AdvanceType,
+  type ArmorSlot,
+  type Attribute,
+  type Character,
+  type CharacterTrait,
+} from '@/types/character'
+import type { EntryType, SourcedEntry } from '@/types/entry'
+
+const PORTRAIT_DIM = 256
+
+/** Lists on the sheet whose rows are plain `{ id, ... }` objects. */
+type ListKey =
+  | 'skills'
+  | 'edges'
+  | 'hindrances'
+  | 'abilities'
+  | 'powers'
+  | 'weapons'
+  | 'armor'
+  | 'gear'
+  | 'advances'
+type Row<K extends ListKey> = Character[K][number]
+
+type PickTarget = 'ancestry' | 'skills' | 'edges' | 'hindrances' | 'powers' | 'weapons' | 'armor' | 'gear'
+
+const PICK_TYPE: Record<PickTarget, EntryType> = {
+  ancestry: 'ancestry',
+  skills: 'skill',
+  edges: 'edge',
+  hindrances: 'hindrance',
+  powers: 'power',
+  weapons: 'weapon',
+  armor: 'armor',
+  gear: 'gear',
+}
+
+export function CharacterSheet() {
+  const { id } = useParams()
+  const { t } = useT()
+  const c = useCharacters((s) => s.characters.find((x) => x.id === id))
+  if (!c) return <NotFound />
+  return (
+    <BookScopeContext.Provider value={c.books}>
+      <EntryWindowProvider contextId={c.id}>
+        <Sheet key={c.id} c={c} t={t} />
+      </EntryWindowProvider>
+    </BookScopeContext.Provider>
+  )
+}
+
+export function NotFound() {
+  const { t } = useT()
+  return (
+    <div className="space-y-3">
+      <p>{t.characters.notFound}</p>
+      <Link to="/characters" className={BTN}>
+        {t.characters.title}
+      </Link>
+    </div>
+  )
+}
+
+function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
+  const tc = t.characters
+  const { uiLang } = useT()
+  const lang = useContentLang()
+  const update = useCharacters((s) => s.update)
+  const saveFailed = useCharacters((s) => s.saveFailed)
+  const showToast = useToast((s) => s.show)
+  const activeBooks = useLibrary((s) => s.activeBookIds)
+  const books = c.books ?? visibleBookIds(activeBooks)
+  const entries = useResolvedEntries()
+  const known = useMemo(() => new Set(entries.map((e) => e.key)), [entries])
+  const [picking, setPicking] = useState<PickTarget | null>(null)
+  const d = derive(c)
+
+  const patch = (p: Partial<Character>) => update(c.id, (x) => ({ ...x, ...p }))
+  const add = <K extends ListKey>(key: K, row: Row<K>) =>
+    update(c.id, (x) => ({ ...x, [key]: [...x[key], row] }))
+  const edit = <K extends ListKey>(key: K, rowId: string, p: Partial<Row<K>>) =>
+    update(c.id, (x) => ({
+      ...x,
+      [key]: x[key].map((r) => (r.id === rowId ? { ...r, ...p } : r)),
+    }))
+  const drop = (key: ListKey, rowId: string) =>
+    update(c.id, (x) => ({
+      ...x,
+      [key]: (x[key] as { id: string }[]).filter((r) => r.id !== rowId),
+    }))
+
+  const pick = (e: SourcedEntry) => {
+    const name = resolveText(e.name, lang)
+    switch (picking) {
+      case 'ancestry':
+        patch({ ancestry: { key: e.key, name } })
+        setPicking(null)
+        return
+      case 'skills': {
+        const skill = toSkill(e, lang)
+        // A skill is on the sheet once, however it got there.
+        if (c.skills.some((s) => s.key === skill.key || (skill.ref && s.ref === skill.ref))) return
+        add('skills', skill)
+        break
+      }
+      case 'edges':
+        add('edges', toTrait(e, lang))
+        break
+      case 'hindrances':
+        add('hindrances', toHindrance(e, lang))
+        break
+      case 'powers':
+        add('powers', toPower(e, lang))
+        break
+      case 'weapons':
+        add('weapons', { ...toWeapon(e, lang), ready: !c.weapons.some((w) => w.ready) })
+        break
+      case 'armor':
+        add('armor', toArmor(e, lang))
+        break
+      case 'gear':
+        add('gear', toGear(e, lang))
+        break
+      default:
+        return
+    }
+    showToast(`${name} → ${c.name || tc.unnamed}`)
+  }
+
+  const pickedKeys = () => {
+    if (!picking || picking === 'ancestry')
+      return new Set(c.ancestry.key ? [c.ancestry.key] : [])
+    return new Set(
+      (c[picking] as { key?: string; ref?: string }[]).flatMap((r) =>
+        [r.key, r.ref && `skill:${r.ref}`].filter((k): k is string => !!k),
+      ),
+    )
+  }
+
+  const addButtons = (target: Exclude<PickTarget, 'ancestry'>, onBlank?: () => void) => (
+    <>
+      <button onClick={() => setPicking(target)} className={BTN}>
+        {tc.fromBooks}
+      </button>
+      {onBlank && (
+        <button onClick={onBlank} className={BTN}>
+          {tc.add}
+        </button>
+      )}
+    </>
+  )
+
+  const weightField = (value: number, onChange: (n: number) => void) =>
+    c.trackLoad && (
+      <Field label={`${tc.weight} (${c.weightUnit})`}>
+        <NumInput value={value} min={0} step="any" onChange={onChange} />
+      </Field>
+    )
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Link to="/characters" className="text-sm hover:underline">
+          ← {tc.title}
+        </Link>
+        <span className="mr-auto text-xs opacity-60">{!saveFailed && tc.autosave}</span>
+        <Link to={`/characters/${c.id}/play`} className={BTN_PRIMARY}>
+          {tc.play}
+        </Link>
+      </div>
+      <SaveWarning failed={saveFailed} />
+
+      <Section title={tc.identity}>
+        <div className="flex flex-col gap-4 sm:flex-row">
+          <PortraitPicker c={c} onChange={(image) => patch({ image })} />
+          <div className="grid min-w-0 flex-1 content-start gap-3 sm:grid-cols-2">
+            <Field label={tc.name}>
+              <input
+                value={c.name}
+                onChange={(e) => patch({ name: e.target.value })}
+                className={`${INPUT} font-display !text-lg font-bold`}
+              />
+            </Field>
+            <Field label={tc.concept}>
+              <input
+                value={c.concept}
+                onChange={(e) => patch({ concept: e.target.value })}
+                className={INPUT}
+              />
+            </Field>
+            <div>
+              <Field label={tc.ancestry}>
+                <input
+                  value={c.ancestry.name}
+                  // Typing a different name breaks the link to the book entry.
+                  onChange={(e) => patch({ ancestry: { name: e.target.value } })}
+                  className={INPUT}
+                />
+              </Field>
+              <div className="mt-1 flex gap-3 text-xs">
+                <button onClick={() => setPicking('ancestry')} className="hover:underline">
+                  {tc.fromBooks}
+                </button>
+                {c.ancestry.key && known.has(c.ancestry.key) && (
+                  <EntryName name={tc.open} entryKey={c.ancestry.key} known={known} />
+                )}
+              </div>
+            </div>
+            <Field label={tc.player}>
+              <input
+                value={c.player}
+                onChange={(e) => patch({ player: e.target.value })}
+                className={INPUT}
+              />
+            </Field>
+          </div>
+          <fieldset className="shrink-0 space-y-2 sm:w-56">
+            <legend className="mb-1 text-xs opacity-70">{tc.options}</legend>
+            <Toggle
+              checked={c.wildCard}
+              onChange={(wildCard) => patch({ wildCard })}
+              label={tc.wildCard}
+            />
+            <Toggle
+              checked={c.trackAmmo}
+              onChange={(trackAmmo) => patch({ trackAmmo })}
+              label={tc.trackAmmo}
+            />
+            <Toggle
+              checked={c.trackLoad}
+              onChange={(trackLoad) => patch({ trackLoad })}
+              label={tc.trackLoad}
+            />
+            {c.trackLoad && (
+              <Field label={tc.weightUnit}>
+                <select
+                  value={c.weightUnit}
+                  onChange={(e) => patch({ weightUnit: e.target.value as 'kg' | 'lb' })}
+                  className={SELECT}
+                >
+                  <option value="kg">kg</option>
+                  <option value="lb">lb</option>
+                </select>
+              </Field>
+            )}
+          </fieldset>
+        </div>
+        <details className="mt-3">
+          <summary className="cursor-pointer text-sm font-semibold">{tc.books}</summary>
+          <p className="my-1 text-xs opacity-70">{tc.booksHint}</p>
+          <BookChooser selected={books} onChange={(ids) => patch({ books: ids })} />
+        </details>
+      </Section>
+
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <div className="space-y-4">
+          <Section title={tc.attributes}>
+            <ul className="space-y-1.5">
+              {ATTRIBUTES.map((a) => (
+                <li key={a} className="flex items-center gap-2">
+                  <span className="mr-auto">{tc.attr[a]}</span>
+                  <DieStepper
+                    label={tc.attr[a]}
+                    step={c.attributes[a]}
+                    onChange={(step) => patch({ attributes: { ...c.attributes, [a]: step } })}
+                  />
+                </li>
+              ))}
+            </ul>
+          </Section>
+          <PointsPanel c={c} onBonus={(bonus) => patch({ bonus })} />
+        </div>
+
+        <Section
+          title={tc.skills}
+          actions={
+            <button onClick={() => setPicking('skills')} className={BTN}>
+              {tc.fromBooks}
+            </button>
+          }
+        >
+          <SkillList c={c} lang={uiLang} known={known} edit={edit} drop={drop} />
+          <AddSkill
+            c={c}
+            lang={uiLang}
+            onAdd={(ref, name, attribute) =>
+              add('skills', { id: newId(), ref, name, attribute, step: 1 })
+            }
+          />
+        </Section>
+
+        <div className="space-y-4">
+          <Section title={tc.derived}>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <Stat label={tc.pace} value={d.pace} />
+              <Stat label={tc.parry} value={d.parry} />
+              <Stat
+                label={tc.toughness}
+                value={d.armor ? `${d.toughness} (${d.armor})` : d.toughness}
+              />
+            </div>
+            <Field label={tc.running} className="mt-3 w-32">
+              <select
+                value={c.runningDie}
+                onChange={(e) => patch({ runningDie: Number(e.target.value) })}
+                className={SELECT}
+              >
+                {[4, 6, 8, 10, 12].map((n) => (
+                  <option key={n} value={n}>
+                    d{n}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <details className="mt-3">
+              <summary className="cursor-pointer text-sm font-semibold">{tc.adjustments}</summary>
+              <p className="my-1 text-xs opacity-70">{tc.adjustmentsHint}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {MOD_KEYS.filter((k) => k !== 'load' || c.trackLoad).map((k) => (
+                  <Field key={k} label={tc.mods[k]}>
+                    <NumInput
+                      value={c.mods[k]}
+                      onChange={(n) => patch({ mods: { ...c.mods, [k]: n } })}
+                    />
+                  </Field>
+                ))}
+              </div>
+            </details>
+          </Section>
+
+          <Section
+            title={`${tc.advances}: ${t.ranks[d.rank]}`}
+            actions={
+              <button
+                onClick={() => add('advances', { id: newId(), type: 'edge', note: '' })}
+                className={BTN}
+              >
+                {tc.addAdvance}
+              </button>
+            }
+          >
+            <ol className="space-y-2">
+              {c.advances.map((a, i) => (
+                <li key={a.id}>
+                  {/* A header wherever a new Rank begins. */}
+                  {i % 4 === 0 && i <= 16 && (
+                    <div className="text-xs font-semibold uppercase tracking-wide opacity-60">
+                      {t.ranks[rankOf(i)]}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-5 shrink-0 text-right text-xs tabular-nums opacity-60">
+                      {i + 1}
+                    </span>
+                    <select
+                      value={a.type}
+                      onChange={(e) =>
+                        edit('advances', a.id, { type: e.target.value as AdvanceType })
+                      }
+                      aria-label={`${tc.advances} ${i + 1}`}
+                      className={`${SELECT} !w-32 shrink-0`}
+                    >
+                      {ADVANCE_TYPES.map((ty) => (
+                        <option key={ty} value={ty}>
+                          {tc.advanceTypes[ty]}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      value={a.note}
+                      onChange={(e) => edit('advances', a.id, { note: e.target.value })}
+                      placeholder={tc.advanceNote}
+                      aria-label={tc.advanceNote}
+                      className={INPUT}
+                    />
+                    <RemoveButton
+                      onClick={() => drop('advances', a.id)}
+                      name={`${tc.advances} ${i + 1}`}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </Section>
+        </div>
+      </div>
+
+      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <TraitSection
+          title={tc.hindrances}
+          rows={c.hindrances}
+          known={known}
+          actions={addButtons('hindrances', () =>
+            add('hindrances', { id: newId(), name: '', severity: 'minor' }),
+          )}
+          onEdit={(rid, p) => edit('hindrances', rid, p)}
+          onDrop={(rid) => drop('hindrances', rid)}
+          severity
+        />
+        <TraitSection
+          title={tc.edges}
+          rows={c.edges}
+          known={known}
+          actions={addButtons('edges', () => add('edges', { id: newId(), name: '' }))}
+          onEdit={(rid, p) => edit('edges', rid, p)}
+          onDrop={(rid) => drop('edges', rid)}
+        />
+        <TraitSection
+          title={tc.abilities}
+          rows={c.abilities}
+          known={known}
+          actions={
+            <button onClick={() => add('abilities', { id: newId(), name: '' })} className={BTN}>
+              {tc.add}
+            </button>
+          }
+          onEdit={(rid, p) => edit('abilities', rid, p)}
+          onDrop={(rid) => drop('abilities', rid)}
+        />
+      </div>
+
+      <Section
+        title={tc.weapons}
+        actions={addButtons('weapons', () =>
+          add('weapons', {
+            id: newId(),
+            name: '',
+            damage: '',
+            ap: '',
+            range: '',
+            rof: '',
+            shots: 0,
+            ammo: 0,
+            minStr: '',
+            weight: 0,
+            parry: 0,
+            ready: !c.weapons.some((w) => w.ready),
+            skillId: '',
+            note: '',
+          }),
+        )}
+      >
+        <Rows empty={c.weapons.length === 0}>
+          {c.weapons.map((w) => {
+            const set = (p: Partial<typeof w>) => edit('weapons', w.id, p)
+            return (
+              <ItemRow
+                key={w.id}
+                name={w.name}
+                entryKey={w.key}
+                known={known}
+                onName={(name) => set({ name })}
+                onDrop={() => drop('weapons', w.id)}
+                extra={
+                  <Toggle checked={w.ready} onChange={(ready) => set({ ready })} label={tc.ready} />
+                }
+                warning={strengthGap(c, w.minStr) > 0 ? tc.weakFor : undefined}
+              >
+                <Text label={tc.damage} value={w.damage} onChange={(damage) => set({ damage })} />
+                <Text label={tc.ap} value={w.ap} onChange={(ap) => set({ ap })} />
+                <Text label={tc.range} value={w.range} onChange={(range) => set({ range })} />
+                <Text label={tc.rof} value={w.rof} onChange={(rof) => set({ rof })} />
+                {c.trackAmmo && (
+                  <Field label={tc.shots}>
+                    <NumInput
+                      value={w.shots}
+                      min={0}
+                      // Resizing the magazine loads it.
+                      onChange={(shots) => set({ shots, ammo: shots })}
+                    />
+                  </Field>
+                )}
+                <Text label={tc.minStr} value={w.minStr} onChange={(minStr) => set({ minStr })} />
+                <Field label={tc.parryBonus}>
+                  <NumInput value={w.parry} onChange={(parry) => set({ parry })} />
+                </Field>
+                {weightField(w.weight, (weight) => set({ weight }))}
+                <Field label={tc.attackSkill} className="col-span-2">
+                  <select
+                    value={c.skills.some((s) => s.id === w.skillId) ? w.skillId : ''}
+                    onChange={(e) => set({ skillId: e.target.value })}
+                    className={SELECT}
+                  >
+                    <option value="">{tc.auto}</option>
+                    {c.skills.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {skillName(s, uiLang)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Text
+                  label={tc.note}
+                  value={w.note}
+                  onChange={(note) => set({ note })}
+                  className="col-span-2 sm:col-span-4"
+                />
+              </ItemRow>
+            )
+          })}
+        </Rows>
+      </Section>
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Section
+          title={tc.armor}
+          actions={addButtons('armor', () =>
+            add('armor', {
+              id: newId(),
+              name: '',
+              armor: 0,
+              parry: 0,
+              slot: 'torso',
+              minStr: '',
+              weight: 0,
+              equipped: true,
+            }),
+          )}
+        >
+          <Rows empty={c.armor.length === 0}>
+            {c.armor.map((a) => {
+              const set = (p: Partial<typeof a>) => edit('armor', a.id, p)
+              return (
+                <ItemRow
+                  key={a.id}
+                  name={a.name}
+                  entryKey={a.key}
+                  known={known}
+                  onName={(name) => set({ name })}
+                  onDrop={() => drop('armor', a.id)}
+                  extra={
+                    <Toggle
+                      checked={a.equipped}
+                      onChange={(equipped) => set({ equipped })}
+                      label={tc.equipped}
+                    />
+                  }
+                  warning={strengthGap(c, a.minStr) > 0 ? tc.weakFor : undefined}
+                >
+                  <Field label={tc.armorValue}>
+                    <NumInput value={a.armor} onChange={(armor) => set({ armor })} />
+                  </Field>
+                  <Field label={tc.parryBonus}>
+                    <NumInput value={a.parry} onChange={(parry) => set({ parry })} />
+                  </Field>
+                  <Field label={tc.slot} className="col-span-2">
+                    <select
+                      value={a.slot}
+                      onChange={(e) => set({ slot: e.target.value as ArmorSlot })}
+                      className={SELECT}
+                    >
+                      {ARMOR_SLOTS.map((s) => (
+                        <option key={s} value={s}>
+                          {tc.slots[s]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Text label={tc.minStr} value={a.minStr} onChange={(minStr) => set({ minStr })} />
+                  {weightField(a.weight, (weight) => set({ weight }))}
+                </ItemRow>
+              )
+            })}
+          </Rows>
+        </Section>
+
+        <Section
+          title={tc.gear}
+          actions={addButtons('gear', () =>
+            add('gear', { id: newId(), name: '', qty: 1, weight: 0, note: '' }),
+          )}
+        >
+          <div className="mb-3 flex flex-wrap items-end gap-4">
+            <Text
+              label={tc.money}
+              value={c.money}
+              onChange={(money) => patch({ money })}
+              className="w-40"
+            />
+            {c.trackLoad && (
+              <p className={`text-sm ${d.encumbered ? 'font-semibold text-red-500' : ''}`}>
+                {tc.load}: {d.load} / {d.loadLimit} {c.weightUnit}
+                {d.encumbered && ` · ${tc.encumbered}`}
+              </p>
+            )}
+          </div>
+          <Rows empty={c.gear.length === 0}>
+            {c.gear.map((g) => {
+              const set = (p: Partial<typeof g>) => edit('gear', g.id, p)
+              return (
+                <ItemRow
+                  key={g.id}
+                  name={g.name}
+                  entryKey={g.key}
+                  known={known}
+                  onName={(name) => set({ name })}
+                  onDrop={() => drop('gear', g.id)}
+                >
+                  <Field label={tc.qty}>
+                    <NumInput value={g.qty} min={0} onChange={(qty) => set({ qty })} />
+                  </Field>
+                  {weightField(g.weight, (weight) => set({ weight }))}
+                  <Text
+                    label={tc.note}
+                    value={g.note}
+                    onChange={(note) => set({ note })}
+                    className="col-span-2"
+                  />
+                </ItemRow>
+              )
+            })}
+          </Rows>
+        </Section>
+      </div>
+
+      <Section
+        title={tc.powers}
+        actions={addButtons('powers', () =>
+          add('powers', { id: newId(), name: '', pp: '', range: '', duration: '', note: '' }),
+        )}
+      >
+        <div className="mb-3 grid gap-3 sm:grid-cols-3">
+          <Text
+            label={tc.arcaneBackground}
+            value={c.arcaneBackground}
+            onChange={(arcaneBackground) => patch({ arcaneBackground })}
+          />
+          <Field label={tc.arcaneSkill}>
+            <select
+              value={c.skills.some((s) => s.id === c.arcaneSkillId) ? c.arcaneSkillId : ''}
+              onChange={(e) => patch({ arcaneSkillId: e.target.value })}
+              className={SELECT}
+            >
+              <option value="">—</option>
+              {c.skills.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {skillName(s, uiLang)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={tc.maxPP}>
+            <NumInput
+              value={c.maxPP}
+              min={0}
+              onChange={(maxPP) =>
+                update(c.id, (x) => ({ ...x, maxPP, play: { ...x.play, pp: maxPP } }))
+              }
+            />
+          </Field>
+        </div>
+        <Rows empty={c.powers.length === 0}>
+          {c.powers.map((p) => {
+            const set = (x: Partial<typeof p>) => edit('powers', p.id, x)
+            return (
+              <ItemRow
+                key={p.id}
+                name={p.name}
+                entryKey={p.key}
+                known={known}
+                onName={(name) => set({ name })}
+                onDrop={() => drop('powers', p.id)}
+              >
+                <Text label={tc.pp} value={p.pp} onChange={(pp) => set({ pp })} />
+                <Text label={tc.range} value={p.range} onChange={(range) => set({ range })} />
+                <Text
+                  label={tc.duration}
+                  value={p.duration}
+                  onChange={(duration) => set({ duration })}
+                  className="col-span-2"
+                />
+                <Text
+                  label={tc.note}
+                  value={p.note}
+                  onChange={(note) => set({ note })}
+                  className="col-span-2 sm:col-span-4"
+                />
+              </ItemRow>
+            )
+          })}
+        </Rows>
+      </Section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Section title={tc.description}>
+          <textarea
+            value={c.description}
+            onChange={(e) => patch({ description: e.target.value })}
+            aria-label={tc.description}
+            className={`${INPUT} h-40 resize-y`}
+          />
+        </Section>
+        <Section title={tc.notes}>
+          <textarea
+            value={c.notes}
+            onChange={(e) => patch({ notes: e.target.value })}
+            aria-label={tc.notes}
+            className={`${INPUT} h-40 resize-y`}
+          />
+        </Section>
+      </div>
+
+      {picking && (
+        <EntryPicker
+          key={picking}
+          title={`${tc.pick}: ${picking === 'ancestry' ? tc.ancestry : tc[picking]}`}
+          onlyType={PICK_TYPE[picking]}
+          picked={pickedKeys()}
+          onPick={pick}
+          onClose={() => setPicking(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="st-stat min-w-0 rounded bg-black/5 p-2 dark:bg-white/5">
+      <div className="font-display text-xl font-bold tabular-nums">{value}</div>
+      <div className="truncate text-xs opacity-70" title={label}>
+        {label}
+      </div>
+    </div>
+  )
+}
+
+function Text({
+  label,
+  value,
+  onChange,
+  className,
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  className?: string
+}) {
+  return (
+    <Field label={label} className={className}>
+      <input value={value} onChange={(e) => onChange(e.target.value)} className={INPUT} />
+    </Field>
+  )
+}
+
+function Rows({ empty, children }: { empty: boolean; children: ReactNode }) {
+  if (empty) return null
+  return <ul className="divide-y divide-black/10 dark:divide-white/10">{children}</ul>
+}
+
+/** One piece of equipment or power: its name on top, its numbers below. */
+function ItemRow({
+  name,
+  entryKey,
+  known,
+  onName,
+  onDrop,
+  extra,
+  warning,
+  children,
+}: {
+  name: string
+  entryKey?: string
+  known: Set<string>
+  onName: (name: string) => void
+  onDrop: () => void
+  extra?: ReactNode
+  warning?: string
+  children: ReactNode
+}) {
+  return (
+    <li className="space-y-2 py-3 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-center gap-3">
+        <NameCell name={name} entryKey={entryKey} known={known} onName={onName} />
+        {warning && <span className="text-xs text-red-500">{warning}</span>}
+        <span className="ml-auto flex items-center gap-2">
+          {extra}
+          <RemoveButton onClick={onDrop} name={name} />
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-[repeat(auto-fit,minmax(6rem,1fr))]">
+        {children}
+      </div>
+    </li>
+  )
+}
+
+/** Book items keep their name; anything added by hand is renamed in place. */
+function NameCell({
+  name,
+  entryKey,
+  known,
+  onName,
+}: {
+  name: string
+  entryKey?: string
+  known: Set<string>
+  onName: (name: string) => void
+}) {
+  const { t } = useT()
+  if (entryKey) return <EntryName name={name} entryKey={entryKey} known={known} />
+  return (
+    <input
+      value={name}
+      onChange={(e) => onName(e.target.value)}
+      placeholder={t.characters.name}
+      aria-label={t.characters.name}
+      className={`${INPUT} !w-56 font-medium`}
+    />
+  )
+}
+
+function TraitSection({
+  title,
+  rows,
+  known,
+  actions,
+  onEdit,
+  onDrop,
+  severity,
+}: {
+  title: string
+  rows: CharacterTrait[]
+  known: Set<string>
+  actions: ReactNode
+  onEdit: (id: string, p: Partial<CharacterTrait>) => void
+  onDrop: (id: string) => void
+  severity?: boolean
+}) {
+  const { t } = useT()
+  const tc = t.characters
+  return (
+    <Section title={title} actions={actions}>
+      <Rows empty={rows.length === 0}>
+        {rows.map((r) => (
+          <li key={r.id} className="space-y-1 py-2 first:pt-0 last:pb-0">
+            <div className="flex items-center gap-2">
+              <NameCell
+                name={r.name}
+                entryKey={r.key}
+                known={known}
+                onName={(name) => onEdit(r.id, { name })}
+              />
+              <span className="ml-auto flex shrink-0 items-center">
+                {severity && (
+                  <button
+                    onClick={() =>
+                      onEdit(r.id, { severity: r.severity === 'major' ? 'minor' : 'major' })
+                    }
+                    className="rounded-full border border-current px-2 py-0.5 text-xs opacity-80 hover:opacity-100"
+                  >
+                    {r.severity === 'major' ? tc.major : tc.minor}
+                  </button>
+                )}
+                <RemoveButton onClick={() => onDrop(r.id)} name={r.name} />
+              </span>
+            </div>
+            <input
+              value={r.note ?? ''}
+              onChange={(e) => onEdit(r.id, { note: e.target.value })}
+              placeholder={tc.note}
+              aria-label={`${tc.note}: ${r.name}`}
+              className={INPUT}
+            />
+          </li>
+        ))}
+      </Rows>
+    </Section>
+  )
+}
+
+function SkillList({
+  c,
+  lang,
+  known,
+  edit,
+  drop,
+}: {
+  c: Character
+  lang: string
+  known: Set<string>
+  edit: (key: 'skills', id: string, p: Partial<Row<'skills'>>) => void
+  drop: (key: 'skills', id: string) => void
+}) {
+  const { t } = useT()
+  const tc = t.characters
+  const sorted = c.skills
+    .map((s) => ({ s, name: skillName(s, lang) }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+  return (
+    <ul className="space-y-1.5">
+      {sorted.map(({ s, name }) => (
+        <li key={s.id} className="flex items-center gap-1">
+          <span className="mr-auto min-w-0">
+            <span className="block truncate">
+              <EntryName name={name} entryKey={s.key ?? `skill:${s.ref}`} known={known} />
+            </span>
+            <span className="block truncate text-xs opacity-60">
+              {tc.attr[s.attribute]} · {skillCost(c, s)} pt
+              {isCoreSkill(s) && ` · ${tc.coreSkill}`}
+            </span>
+          </span>
+          <DieStepper
+            label={name}
+            step={s.step}
+            onChange={(step) => edit('skills', s.id, { step })}
+          />
+          <RemoveButton onClick={() => drop('skills', s.id)} name={name} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Standard skills in a menu; "other" opens a name + attribute form. */
+function AddSkill({
+  c,
+  lang,
+  onAdd,
+}: {
+  c: Character
+  lang: string
+  onAdd: (ref: string | undefined, name: string, attribute: Attribute) => void
+}) {
+  const { t } = useT()
+  const tc = t.characters
+  const [custom, setCustom] = useState<{ name: string; attribute: Attribute } | null>(null)
+  const options = SKILLS.filter((s) => !c.skills.some((x) => x.ref === s.id))
+    .map((s) => ({ ...s, label: lang.startsWith('pt') ? s.pt : s.en }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+
+  return (
+    <div className="mt-3 space-y-2">
+      <select
+        value=""
+        aria-label={tc.addSkill}
+        onChange={(e) => {
+          if (e.target.value === '*') return setCustom({ name: '', attribute: 'smarts' })
+          const s = SKILLS.find((x) => x.id === e.target.value)
+          if (s) onAdd(s.id, s.en, s.attribute)
+        }}
+        className={SELECT}
+      >
+        <option value="">{tc.addSkill}</option>
+        {options.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.label} ({tc.attr[s.attribute]})
+          </option>
+        ))}
+        <option value="*">{tc.customSkill}</option>
+      </select>
+      {custom && (
+        <form
+          className="flex flex-wrap gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!custom.name.trim()) return
+            onAdd(undefined, custom.name.trim(), custom.attribute)
+            setCustom(null)
+          }}
+        >
+          <input
+            autoFocus
+            value={custom.name}
+            onChange={(e) => setCustom({ ...custom, name: e.target.value })}
+            placeholder={tc.name}
+            aria-label={tc.name}
+            className={`${INPUT} !w-36 flex-1`}
+          />
+          <select
+            value={custom.attribute}
+            onChange={(e) => setCustom({ ...custom, attribute: e.target.value as Attribute })}
+            aria-label={tc.attributes}
+            className={`${SELECT} !w-28`}
+          >
+            {ATTRIBUTES.map((a) => (
+              <option key={a} value={a}>
+                {tc.attr[a]}
+              </option>
+            ))}
+          </select>
+          <button type="submit" className={BTN}>
+            {tc.add}
+          </button>
+        </form>
+      )}
+    </div>
+  )
+}
+
+function PointsPanel({
+  c,
+  onBonus,
+}: {
+  c: Character
+  onBonus: (bonus: Character['bonus']) => void
+}) {
+  const { t } = useT()
+  const tc = t.characters
+  const b = budget(c)
+  const over = b.hindrances.used - b.hindrances.total
+  const left =
+    b.attributes.used < b.attributes.total ||
+    b.skills.used < b.skills.total ||
+    b.edges.used < b.edges.total ||
+    over < 0
+  const rows: [string, { used: number; total: number }][] = [
+    [tc.attributes, b.attributes],
+    [tc.skills, b.skills],
+    [tc.edges, b.edges],
+    [tc.hindrancePoints, b.hindrances],
+  ]
+  return (
+    <Section title={tc.points}>
+      <dl className="space-y-1 text-sm">
+        {rows.map(([label, v]) => (
+          <div key={label} className="flex justify-between gap-2">
+            <dt>{label}</dt>
+            <dd className="font-semibold tabular-nums">
+              {v.used} / {v.total}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p
+        role="status"
+        className={`mt-2 text-sm font-semibold ${over > 0 ? 'text-red-500' : ''}`}
+      >
+        {over > 0 ? `${tc.overspent} ${over}` : left ? tc.unspent : `✓ ${tc.balanced}`}
+      </p>
+      <p className="mt-1 text-xs opacity-70">{tc.pointsHint}</p>
+      <details className="mt-2">
+        <summary className="cursor-pointer text-sm font-semibold">{tc.bonusTitle}</summary>
+        <div className="mt-1 grid grid-cols-3 gap-2">
+          {(['attributes', 'skills', 'edges'] as const).map((k) => (
+            <Field key={k} label={tc[k]}>
+              <NumInput value={c.bonus[k]} onChange={(n) => onBonus({ ...c.bonus, [k]: n })} />
+            </Field>
+          ))}
+        </div>
+      </details>
+    </Section>
+  )
+}
+
+function PortraitPicker({
+  c,
+  onChange,
+}: {
+  c: Character
+  onChange: (image: string | undefined) => void
+}) {
+  const { t } = useT()
+  const showToast = useToast((s) => s.show)
+  const ref = useRef<HTMLInputElement>(null)
+  return (
+    <div className="shrink-0 space-y-1 text-center">
+      <button
+        onClick={() => ref.current?.click()}
+        aria-label={t.editor.imagePick}
+        title={t.editor.imagePick}
+        className="block rounded hover:opacity-80"
+      >
+        <Portrait src={c.image} name={c.name} className="h-32 w-32" />
+      </button>
+      {c.image && (
+        <button onClick={() => onChange(undefined)} className="text-xs hover:underline">
+          {t.editor.imageRemove}
+        </button>
+      )}
+      <input
+        ref={ref}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const input = e.target
+          const file = input.files?.[0]
+          input.value = ''
+          if (!file) return
+          void fileToEntryImage(file, PORTRAIT_DIM).then((r) => {
+            if (r.ok) onChange(r.dataUrl)
+            else showToast(r.error === 'tooBig' ? t.editor.imageTooBig : t.editor.imageInvalid)
+          })
+        }}
+      />
+    </div>
+  )
+}

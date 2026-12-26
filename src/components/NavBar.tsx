@@ -31,11 +31,11 @@ const GROUPS: NavGroup[] = [
 
 // Shared look for every top-level nav item (dropdown buttons and plain links).
 const NAV_ITEM =
-  'rounded px-2 py-1 text-sm transition-colors hover:bg-white/10 hover:text-brass'
+  'whitespace-nowrap rounded px-1.5 py-1 text-sm transition-colors 2xl:px-2 hover:bg-white/10 hover:text-brass'
 
 /** Thin vertical rule between top-nav sections. */
 function NavDivider() {
-  return <span aria-hidden className="mx-1.5 h-4 w-px shrink-0 bg-white/15" />
+  return <span aria-hidden className="mx-1 h-4 w-px 2xl:mx-1.5 shrink-0 bg-white/15" />
 }
 
 /** Powers list their modifiers through a dedicated menu entry, not as a category. */
@@ -71,7 +71,7 @@ function TypeItem({
   const [open, setOpen] = useState(false)
   const hasSub = categories.length > 0
   const itemCls = (active: boolean) =>
-    `block px-3 py-1.5 text-sm ${active ? 'text-brass' : 'text-parchment hover:bg-white/10'}`
+    `block px-3 py-1.5 text-sm ${active ? 'text-brass' : 'text-bar-text hover:bg-white/10'}`
 
   return (
     <div
@@ -92,14 +92,14 @@ function TypeItem({
             onClick={() => setOpen((o) => !o)}
             aria-label={t.types[type]}
             aria-expanded={open}
-            className="px-2 py-1.5 text-xs text-parchment/60 hover:text-brass"
+            className="px-2 py-1.5 text-xs text-bar-text/60 hover:text-brass"
           >
             ▸
           </button>
         )}
       </div>
       {hasSub && open && (
-        <div className="absolute left-full top-0 z-50 max-h-[70vh] min-w-[12rem] overflow-auto rounded border border-white/10 bg-ink py-1 shadow-lg">
+        <div className="absolute left-full top-0 z-50 max-h-[70vh] min-w-[12rem] overflow-auto rounded border border-white/10 bg-bar py-1 shadow-lg">
           {categories.map((cat) => (
             <NavLink
               key={cat}
@@ -130,7 +130,7 @@ function SoleTypeItems({
   const lang = useContentLang()
   const isBrowsing = useIsBrowsing()
   const itemCls = (active: boolean) =>
-    `block px-3 py-1.5 text-sm ${active ? 'text-brass' : 'text-parchment hover:bg-white/10'}`
+    `block px-3 py-1.5 text-sm ${active ? 'text-brass' : 'text-bar-text hover:bg-white/10'}`
   return (
     <>
       <NavLink
@@ -195,7 +195,7 @@ function Dropdown({
         {label}
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-40 min-w-[11rem] rounded border border-white/10 bg-ink py-1 shadow-lg">
+        <div className="absolute left-0 top-full z-40 min-w-[11rem] rounded border border-white/10 bg-bar py-1 shadow-lg">
           {/* A group covering one type puts its categories straight in the
               panel — a flyout off a single row would be a pointless hop. */}
           {types.length === 1 ? (
@@ -226,7 +226,7 @@ function Dropdown({
               onClick={() => setOpen(false)}
               className={({ isActive }) =>
                 `block border-t border-white/10 px-3 py-1.5 text-sm ${
-                  isActive ? 'text-brass' : 'text-parchment hover:bg-white/10'
+                  isActive ? 'text-brass' : 'text-bar-text hover:bg-white/10'
                 }`
               }
             >
@@ -236,6 +236,21 @@ function Dropdown({
         </div>
       )}
     </div>
+  )
+}
+
+function SkinLink({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useT()
+  return (
+    <NavLink
+      to="/skins"
+      onClick={onNavigate}
+      title={t.skins.title}
+      aria-label={t.skins.title}
+      className="rounded border border-white/15 px-2 py-1 text-sm hover:bg-white/10"
+    >
+      <span aria-hidden>✦</span>
+    </NavLink>
   )
 }
 
@@ -250,18 +265,18 @@ export function NavBar() {
     `${NAV_ITEM} ${isActive ? 'text-brass' : ''}`
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/10 bg-ink text-parchment">
+    <header className="st-nav sticky top-0 z-30 border-b border-white/10 bg-bar text-bar-text">
       <div className="mx-auto flex max-w-[90rem] items-center gap-2 px-3 py-2 sm:px-4">
         <Link
           to="/"
-          className="mr-1 flex items-center gap-1.5 font-display text-lg font-bold text-brass"
+          className="st-brand mr-1 flex items-center gap-1.5 font-display text-lg font-bold text-brass"
         >
           <SpannerIcon className="h-5 w-5" />
           {t.appTitle}
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center md:flex">
+        <nav className="hidden items-center min-[1360px]:flex">
           {GROUPS.map((g) => {
             const extra = g.extra?.map((x) => ({ to: x.to, label: x.label(t) }))
             const soleCats =
@@ -290,10 +305,13 @@ export function NavBar() {
             {t.browse.all}
           </NavLink>
           <NavLink to="/favorites" className={topLink}>
-            ★ {t.nav.favorites}
+            {t.nav.favorites}
           </NavLink>
           <NavLink to="/encounters" className={topLink}>
-            ⚔ {t.nav.encounters}
+            {t.nav.encounters}
+          </NavLink>
+          <NavLink to="/characters" className={topLink}>
+            {t.nav.characters}
           </NavLink>
           <NavDivider />
           <NavLink to="/books" className={topLink}>
@@ -302,11 +320,12 @@ export function NavBar() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <div className="hidden w-40 sm:block lg:w-56">
+          <div className="hidden w-40 sm:block 2xl:w-56">
             <Omnisearch />
           </div>
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-2 min-[1360px]:flex">
             <LanguageMenu />
+            <SkinLink />
             <ThemeToggle />
           </div>
           {/* Mobile hamburger */}
@@ -314,7 +333,7 @@ export function NavBar() {
             onClick={() => setMenu((m) => !m)}
             aria-label="Menu"
             aria-expanded={menu}
-            className="rounded border border-white/15 px-2 py-1 text-lg leading-none md:hidden"
+            className="rounded border border-white/15 px-2 py-1 text-lg leading-none min-[1360px]:hidden"
           >
             ☰
           </button>
@@ -323,14 +342,14 @@ export function NavBar() {
 
       {/* Mobile menu */}
       {menu && (
-        <div className="max-h-[80vh] overflow-y-auto border-t border-white/10 px-3 py-3 md:hidden">
+        <div className="max-h-[80vh] overflow-y-auto border-t border-white/10 px-3 py-3 min-[1360px]:hidden">
           {canInstall && (
             <button
               onClick={() => {
                 setMenu(false)
                 void install()
               }}
-              className="mb-3 w-full rounded bg-blood py-2 text-sm font-semibold text-white"
+              className="mb-3 w-full rounded bg-blood py-2 text-sm font-semibold text-on-accent"
             >
               ⬇ {t.nav.install}
             </button>
@@ -386,16 +405,20 @@ export function NavBar() {
               {t.browse.all}
             </NavLink>
             <NavLink to="/favorites" onClick={() => setMenu(false)} className={topLink}>
-              ★ {t.nav.favorites}
+              {t.nav.favorites}
             </NavLink>
             <NavLink to="/encounters" onClick={() => setMenu(false)} className={topLink}>
-              ⚔ {t.nav.encounters}
+              {t.nav.encounters}
+            </NavLink>
+            <NavLink to="/characters" onClick={() => setMenu(false)} className={topLink}>
+              {t.nav.characters}
             </NavLink>
             <NavLink to="/books" onClick={() => setMenu(false)} className={topLink}>
               {t.nav.books}
             </NavLink>
             <div className="ml-auto flex items-center gap-2">
               <LanguageMenu />
+              <SkinLink onNavigate={() => setMenu(false)} />
               <ThemeToggle />
             </div>
           </div>

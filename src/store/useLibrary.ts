@@ -6,6 +6,7 @@ import { bookToMeta, loadAllBooks, loadManifest, normalizeBook } from '@/data/lo
 import { slugify } from '@/lib/slug'
 import { newId } from '@/lib/id'
 import { parseVideoId } from '@/lib/youtube'
+import type { SkinId } from '@/lib/skins'
 import {
   allBookRecords,
   countBooks,
@@ -122,6 +123,13 @@ export interface Playlist {
   tracks: Track[]
 }
 
+/** A skin the user made: a bundled one plus their own CSS (in `skinCss`). */
+export interface CustomSkin {
+  id: string
+  name: string
+  base: SkinId
+}
+
 interface PersistedState {
   activeBookIds: string[]
   variationPrefs: Record<string, string> // key -> book id
@@ -136,6 +144,11 @@ interface PersistedState {
   uiLang: UiLang
   contentLang: string
   theme: Theme
+  /** Active skin: a bundled `SkinId` or a `CustomSkin` id. */
+  skin: string
+  customSkins: CustomSkin[]
+  /** Custom CSS per skin id, bundled or not. */
+  skinCss: Record<string, string>
 }
 
 interface LibraryState extends PersistedState {
@@ -282,6 +295,12 @@ interface LibraryState extends PersistedState {
   setUiLang: (lang: UiLang) => void
   setContentLang: (lang: string) => void
   toggleTheme: () => void
+  setSkin: (id: string) => void
+  setSkinCss: (id: string, css: string) => void
+  /** Create a skin on top of a bundled one and activate it. */
+  createSkin: (name: string, base: SkinId, css: string) => void
+  renameSkin: (id: string, name: string) => void
+  removeSkin: (id: string) => void
 }
 
 export const useLibrary = create<LibraryState>()(
@@ -304,6 +323,9 @@ export const useLibrary = create<LibraryState>()(
       uiLang: 'pt-BR',
       contentLang: 'pt-BR',
       theme: 'dark',
+      skin: 'classic',
+      customSkins: [],
+      skinCss: {},
 
       init: async () => {
         if (get().status === 'loading') return
@@ -757,6 +779,31 @@ export const useLibrary = create<LibraryState>()(
       setContentLang: (contentLang) => set({ contentLang }),
       toggleTheme: () =>
         set({ theme: get().theme === 'dark' ? 'light' : 'dark' }),
+
+      setSkin: (skin) => set({ skin }),
+      setSkinCss: (id, css) => set({ skinCss: { ...get().skinCss, [id]: css } }),
+      createSkin: (name, base, css) => {
+        const id = newId()
+        set({
+          customSkins: [...get().customSkins, { id, name, base }],
+          skinCss: { ...get().skinCss, [id]: css },
+          skin: id,
+        })
+      },
+      renameSkin: (id, name) =>
+        set({
+          customSkins: get().customSkins.map((s) => (s.id === id ? { ...s, name } : s)),
+        }),
+      removeSkin: (id) => {
+        const gone = get().customSkins.find((s) => s.id === id)
+        const skinCss = { ...get().skinCss }
+        delete skinCss[id]
+        set({
+          customSkins: get().customSkins.filter((s) => s.id !== id),
+          skinCss,
+          skin: get().skin === id ? (gone?.base ?? 'classic') : get().skin,
+        })
+      },
     }),
     {
       name: 'swade-library',
@@ -813,6 +860,9 @@ export const useLibrary = create<LibraryState>()(
         uiLang: s.uiLang,
         contentLang: s.contentLang,
         theme: s.theme,
+        skin: s.skin,
+        customSkins: s.customSkins,
+        skinCss: s.skinCss,
       }),
     },
   ),

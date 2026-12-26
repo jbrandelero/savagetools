@@ -35,7 +35,7 @@ const SOURCE_CELL =
   `sticky right-0 ${SOURCE_WIDTH} overflow-hidden border-l border-black/5 px-2 py-1 text-left dark:border-white/10`
 
 /** Page background, so scrolled cells cannot show through the pinned column. */
-const SOURCE_BODY_BG = 'bg-parchment dark:bg-[#15120f]'
+const SOURCE_BODY_BG = 'bg-parchment dark:bg-night'
 
 type SortDir = 'asc' | 'desc'
 
@@ -230,7 +230,7 @@ export function DataTable(props: DataTableProps): JSX.Element {
   return (
     <table className="w-full border-collapse text-sm">
       <thead>
-        <tr className="sticky top-0 z-10 bg-parchment text-ink dark:bg-ink dark:text-parchment">
+        <tr className="sticky top-0 z-10 bg-parchment text-ink dark:bg-bar dark:text-parchment">
           {columns.map((col) => (
             <th
               key={col.key}
@@ -247,7 +247,7 @@ export function DataTable(props: DataTableProps): JSX.Element {
           <th
             key={SOURCE_KEY}
             onClick={() => toggleSort(SOURCE_KEY)}
-            className={`${SOURCE_CELL} z-20 cursor-pointer select-none border-b border-black/10 bg-parchment font-medium dark:border-white/10 dark:bg-ink`}
+            className={`${SOURCE_CELL} z-20 cursor-pointer select-none border-b border-black/10 bg-parchment font-medium dark:border-white/10 dark:bg-bar`}
           >
             {t.entry.source}
             {sortIndicator(SOURCE_KEY)}
@@ -265,7 +265,7 @@ export function DataTable(props: DataTableProps): JSX.Element {
             <tr>
               <th
                 colSpan={colTotal}
-                className="sticky top-[29px] z-[5] border-y border-brass/40 bg-parchment px-2 py-1 text-left text-xs font-semibold uppercase tracking-wide text-brass dark:bg-ink"
+                className="sticky top-[29px] z-[5] border-y border-brass/40 bg-parchment px-2 py-1 text-left text-xs font-semibold uppercase tracking-wide text-brass dark:bg-bar"
               >
                 {g.label}
                 <span className="ml-2 font-normal opacity-60">{g.rows.length}</span>

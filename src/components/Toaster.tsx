@@ -16,7 +16,7 @@ export function Toaster() {
   if (!message) return null
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[100] flex justify-center px-4">
-      <div className="pointer-events-auto rounded-full bg-blood px-4 py-2 text-sm text-white shadow-lg">
+      <div className="pointer-events-auto rounded-full bg-blood px-4 py-2 text-sm text-on-accent shadow-lg">
         {message}
       </div>
     </div>

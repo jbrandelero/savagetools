@@ -30,7 +30,7 @@ export function VariationPicker({
               onClick={() => setPref(group.key, v.source)}
               className={`rounded px-2 py-1 text-sm ${
                 active
-                  ? 'bg-blood text-white'
+                  ? 'bg-blood text-on-accent'
                   : 'bg-white/60 hover:bg-white dark:bg-white/10'
               }`}
             >

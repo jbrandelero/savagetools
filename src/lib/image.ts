@@ -48,7 +48,10 @@ function loadImage(src: string): Promise<HTMLImageElement> {
  *
  * SVGs are kept verbatim — they are already small and stay sharp at any size.
  */
-export async function fileToEntryImage(file: File): Promise<ImageResult> {
+export async function fileToEntryImage(
+  file: File,
+  maxDim = MAX_ENTRY_DIM,
+): Promise<ImageResult> {
   if (!file.type.startsWith('image/')) return { ok: false, error: 'invalid' }
   if (file.size > MAX_IMAGE_BYTES) return { ok: false, error: 'tooBig' }
 
@@ -73,7 +76,7 @@ export async function fileToEntryImage(file: File): Promise<ImageResult> {
 
   const longest = Math.max(img.naturalWidth, img.naturalHeight)
   if (!longest) return { ok: false, error: 'invalid' }
-  const scale = Math.min(1, MAX_ENTRY_DIM / longest)
+  const scale = Math.min(1, maxDim / longest)
   // Already small in both pixels and bytes: keep the original, no re-encode.
   if (scale === 1 && raw.length <= MAX_STORED_CHARS) {
     return { ok: true, dataUrl: raw }

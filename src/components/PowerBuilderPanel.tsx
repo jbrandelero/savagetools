@@ -226,14 +226,14 @@ export function PowerBuilderPanel({
         )}
 
         {showForm && (
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 rounded border border-black/10 p-2 dark:border-white/10">
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 st-panel rounded border border-black/10 p-2 dark:border-white/10">
             <input value={cName} onChange={(e) => setCName(e.target.value)} placeholder={t.builder.customName}
               className="w-32 rounded border border-black/15 bg-white px-2 py-0.5 text-xs dark:border-white/15 dark:bg-black/30" />
             <input value={cVal} onChange={(e) => setCVal(e.target.value)} type="number" placeholder={t.builder.customValue}
               className="w-16 rounded border border-black/15 bg-white px-2 py-0.5 text-xs dark:border-white/15 dark:bg-black/30" />
             <input value={cDesc} onChange={(e) => setCDesc(e.target.value)} placeholder={t.builder.customDesc}
               className="min-w-[8rem] flex-1 rounded border border-black/15 bg-white px-2 py-0.5 text-xs dark:border-white/15 dark:bg-black/30" />
-            <button onClick={submitCustom} className="rounded bg-blood px-2 py-0.5 text-xs text-white hover:opacity-90">
+            <button onClick={submitCustom} className="rounded bg-blood px-2 py-0.5 text-xs text-on-accent hover:opacity-90">
               {t.builder.add}
             </button>
             <button onClick={() => setShowForm(false)} className="rounded border border-black/15 px-2 py-0.5 text-xs dark:border-white/15">
@@ -249,7 +249,7 @@ export function PowerBuilderPanel({
             {t.builder.clear}
           </button>
         )}
-        <button onClick={save} className="rounded bg-blood px-3 py-1 text-sm text-white hover:opacity-90">
+        <button onClick={save} className="rounded bg-blood px-3 py-1 text-sm text-on-accent hover:opacity-90">
           ★ {existing ? t.builder.update : t.builder.save}
         </button>
       </div>
@@ -292,7 +292,7 @@ function ModGroup({
                 onClick={() => onToggle(m)}
                 className={`rounded px-2 py-0.5 text-xs ${
                   on
-                    ? 'bg-blood text-white'
+                    ? 'bg-blood text-on-accent'
                     : 'bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/20'
                 }`}
               >
@@ -309,7 +309,7 @@ function ModGroup({
                 </button>
               )}
               {(m.desc || multi) && (
-                <span className="pointer-events-none absolute bottom-full left-0 z-50 mb-1 hidden w-60 rounded border border-black/10 bg-white p-2 text-left text-[11px] leading-snug shadow-lg group-hover:block dark:border-white/15 dark:bg-[#1c1815]">
+                <span className="pointer-events-none absolute bottom-full left-0 z-50 mb-1 hidden w-60 st-panel rounded border border-black/10 bg-white p-2 text-left text-[11px] leading-snug shadow-lg group-hover:block dark:border-white/15 dark:bg-raised">
                   <strong className="font-semibold">
                     {m.label}
                     {m.cost ? ` (${m.cost})` : ''}

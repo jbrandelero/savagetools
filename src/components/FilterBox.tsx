@@ -74,7 +74,7 @@ export function FilterBox(props: FilterBoxProps): JSX.Element {
       </div>
 
       {open && (
-        <div className="mt-2 rounded border border-black/10 bg-black/[0.03] p-3 dark:border-white/10 dark:bg-white/[0.04]">
+        <div className="mt-2 st-panel rounded border border-black/10 bg-black/[0.03] p-3 dark:border-white/10 dark:bg-white/[0.04]">
           {FACET_KEYS.map((key) => {
             const options = facetOptions(entries, key)
             if (options.length === 0) return null

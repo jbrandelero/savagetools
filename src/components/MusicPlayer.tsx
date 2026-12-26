@@ -181,7 +181,7 @@ export function MusicPlayer({
   }
 
   return (
-    <div className="shrink-0 overflow-hidden rounded border border-black/10 dark:border-white/10">
+    <div className="shrink-0 overflow-hidden st-panel rounded border border-black/10 dark:border-white/10">
       <div className="flex items-center gap-2 border-b border-black/10 px-2 py-1.5 dark:border-white/10">
         <span className="shrink-0 text-xs font-semibold uppercase tracking-wide opacity-70">
           ♪ {t.music.title}
@@ -232,7 +232,7 @@ export function MusicPlayer({
           />
           <button
             onClick={submitPlaylist}
-            className="shrink-0 rounded bg-blood px-2 py-1 text-xs font-semibold text-white"
+            className="shrink-0 rounded bg-blood px-2 py-1 text-xs font-semibold text-on-accent"
           >
             {t.music.save}
           </button>
@@ -362,7 +362,7 @@ export function MusicPlayer({
               />
               <button
                 onClick={() => void submitTrack()}
-                className="shrink-0 rounded bg-blood px-2 py-1 text-xs font-semibold text-white"
+                className="shrink-0 rounded bg-blood px-2 py-1 text-xs font-semibold text-on-accent"
               >
                 {t.music.save}
               </button>

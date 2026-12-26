@@ -95,7 +95,7 @@ export function Omnisearch(): JSX.Element {
             aria-hidden="true"
           />
           <div className="relative mx-auto mt-24 max-w-xl px-4">
-            <div className="overflow-hidden rounded-lg border border-black/10 bg-parchment shadow-2xl dark:border-white/10 dark:bg-ink">
+            <div className="overflow-hidden st-panel rounded-lg border border-black/10 bg-parchment shadow-2xl dark:border-white/10 dark:bg-bar">
               <input
                 ref={inputRef}
                 value={query}

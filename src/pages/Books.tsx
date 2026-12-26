@@ -125,7 +125,7 @@ function BookForm({
                   }
                   className={`rounded px-2 py-1 transition-colors ${
                     langs.includes(code)
-                      ? 'bg-blood text-white'
+                      ? 'bg-blood text-on-accent'
                       : 'bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/20'
                   }`}
                 >
@@ -184,7 +184,7 @@ function BookForm({
           <button
             onClick={submit}
             disabled={!title.trim()}
-            className="rounded bg-blood px-3 py-1.5 text-sm text-white hover:opacity-90 disabled:opacity-50"
+            className="rounded bg-blood px-3 py-1.5 text-sm text-on-accent hover:opacity-90 disabled:opacity-50"
           >
             {submitLabel}
           </button>
@@ -281,7 +281,7 @@ export function Books() {
             <button
               onClick={() => fileRef.current?.click()}
               disabled={busy}
-              className="rounded bg-blood px-3 py-1.5 text-sm text-white hover:opacity-90 disabled:opacity-50"
+              className="rounded bg-blood px-3 py-1.5 text-sm text-on-accent hover:opacity-90 disabled:opacity-50"
             >
               {busy ? t.loading : t.books.upload}
             </button>
@@ -332,7 +332,7 @@ export function Books() {
         </p>
       )}
 
-      <details className="rounded border border-black/10 bg-black/[0.03] px-3 py-2 text-sm dark:border-white/10 dark:bg-white/[0.04]">
+      <details className="st-panel rounded border border-black/10 bg-black/[0.03] px-3 py-2 text-sm dark:border-white/10 dark:bg-white/[0.04]">
         <summary className="cursor-pointer font-medium">
           {t.books.howToTitle}
         </summary>
@@ -352,7 +352,7 @@ export function Books() {
         </div>
       </details>
 
-      <details className="rounded border border-black/10 bg-black/[0.03] px-3 py-2 text-sm dark:border-white/10 dark:bg-white/[0.04]">
+      <details className="st-panel rounded border border-black/10 bg-black/[0.03] px-3 py-2 text-sm dark:border-white/10 dark:bg-white/[0.04]">
         <summary className="cursor-pointer font-medium">
           {t.books.whereTitle}
         </summary>
@@ -374,7 +374,7 @@ export function Books() {
             return (
               <li
                 key={m.id}
-                className="rounded border border-black/10 bg-white/50 p-3 dark:border-white/10 dark:bg-white/5"
+                className="st-panel rounded border border-black/10 bg-white/50 p-3 dark:border-white/10 dark:bg-white/5"
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
@@ -435,7 +435,7 @@ export function Books() {
                       onClick={() => toggleBook(m.id)}
                       className={`rounded px-3 py-1 text-sm ${
                         active
-                          ? 'bg-blood text-white'
+                          ? 'bg-blood text-on-accent'
                           : 'border border-black/15 hover:bg-black/5 dark:border-white/15'
                       }`}
                     >

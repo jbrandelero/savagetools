@@ -1,0 +1,180 @@
+/*
+ * Skins. Each one is a set of variables plus a few decorative rules.
+ *
+ * Selectors are wrapped in `:where()` so they weigh nothing: a plain
+ * `:root { --st-accent: … }` or `.st-panel { … }` in the user's custom CSS,
+ * which loads after this file, always wins.
+ *
+ * `data-skin` sits on <html>, and on the preview cards of the Skins page.
+ */
+@import '@fontsource/cinzel/latin-700.css';
+@import '@fontsource/eb-garamond/latin-400.css';
+@import '@fontsource/eb-garamond/latin-600.css';
+@import '@fontsource/orbitron/latin-700.css';
+@import '@fontsource/rajdhani/latin-500.css';
+@import '@fontsource/rajdhani/latin-700.css';
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow-condensed/latin-700.css';
+
+/* ---------- Classic (default) ---------- */
+:where(:root, [data-skin='classic']) {
+  --st-paper: #f5efe0; /* page in light mode; text in dark mode */
+  --st-ink: #2b2320; /* text in light mode */
+  --st-night: #15120f; /* page in dark mode */
+  --st-raised: #1c1815; /* floating windows in dark mode */
+  --st-accent: #8a1f1f; /* buttons, titles, selection */
+  --st-on-accent: #ffffff; /* text over the accent */
+  --st-highlight: #b5893a; /* secondary color */
+  --st-bar: #2b2320; /* top bar and its menus */
+  --st-bar-text: #f5efe0;
+  --st-panel-border: rgb(0 0 0 / 0.1);
+  --st-radius: 0.25rem;
+  --st-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --st-font-display: Georgia, serif;
+  --st-font-size: 100%;
+  --st-background: none; /* image or gradient over the page color */
+}
+:where(.dark, .dark [data-skin='classic']) {
+  --st-panel-border: rgb(255 255 255 / 0.1);
+}
+
+/* On a pseudo-element: `background` may carry sizes, and the page color stays
+   untouched underneath. */
+.st-app {
+  position: relative;
+  isolation: isolate;
+}
+.st-app::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--st-background);
+}
+:where(html) .st-panel {
+  border-color: var(--st-panel-border);
+}
+
+/* ---------- Medieval ---------- */
+:where([data-skin='medieval']) {
+  --st-paper: #eddfbd;
+  --st-ink: #3a2413;
+  --st-night: #1b130c;
+  --st-raised: #281b10;
+  --st-accent: #7a1616;
+  --st-on-accent: #fbf1d6;
+  --st-highlight: #96631a;
+  --st-bar: #3b2212;
+  --st-bar-text: #f0deb4;
+  --st-panel-border: rgb(122 78 28 / 0.45);
+  --st-radius: 0.125rem;
+  --st-font-body: 'EB Garamond', Georgia, serif;
+  --st-font-display: 'Cinzel', Georgia, serif;
+  --st-font-size: 112.5%;
+  --st-background: radial-gradient(ellipse at center, transparent 55%, rgb(92 52 14 / 0.28)),
+    repeating-linear-gradient(3deg, rgb(120 80 30 / 0.04) 0 2px, transparent 2px 7px);
+}
+:where(.dark[data-skin='medieval'], .dark [data-skin='medieval']) {
+  --st-accent: #b23a28;
+  --st-highlight: #d9a441;
+  --st-panel-border: rgb(217 164 65 / 0.35);
+  --st-background: radial-gradient(ellipse at 50% 0, rgb(217 130 40 / 0.14), transparent 60%),
+    radial-gradient(ellipse at center, transparent 50%, rgb(0 0 0 / 0.5));
+}
+:where([data-skin='medieval']) .st-nav {
+  border-bottom: 3px double var(--st-highlight);
+}
+:where([data-skin='medieval']) .st-panel {
+  outline: 1px solid var(--st-panel-border);
+  outline-offset: -4px;
+}
+
+/* ---------- Sci-fi ---------- */
+:where([data-skin='scifi']) {
+  --st-paper: #e4eff5;
+  --st-ink: #0a1c2e;
+  --st-night: #050b16;
+  --st-raised: #0b1728;
+  --st-accent: #00658a;
+  --st-on-accent: #ffffff;
+  --st-highlight: #b4560a;
+  --st-bar: #07111f;
+  --st-bar-text: #d5ecf7;
+  --st-panel-border: rgb(0 101 138 / 0.35);
+  --st-radius: 0px;
+  --st-font-body: 'Rajdhani', system-ui, sans-serif;
+  --st-font-display: 'Orbitron', system-ui, sans-serif;
+  --st-font-size: 106.25%;
+  --st-background: linear-gradient(rgb(0 101 138 / 0.07) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgb(0 101 138 / 0.07) 1px, transparent 1px) 0 0 / 32px 32px;
+}
+:where(.dark[data-skin='scifi'], .dark [data-skin='scifi']) {
+  --st-accent: #22d3ee;
+  --st-on-accent: #03131c;
+  --st-highlight: #a3e635;
+  --st-panel-border: rgb(34 211 238 / 0.3);
+}
+:where([data-skin='scifi']) .st-app {
+  font-weight: 500;
+}
+:where([data-skin='scifi']) .st-nav {
+  border-bottom: 1px solid var(--st-accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--st-accent) 45%, transparent);
+}
+/* Corner brackets, drawn as four pairs of short gradients. */
+:where([data-skin='scifi']) .st-card {
+  --c: var(--st-accent);
+  background-image: linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
+    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c));
+  background-repeat: no-repeat;
+  background-size: 12px 2px, 2px 12px, 12px 2px, 2px 12px;
+  background-position: 0 0, 0 0, 100% 100%, 100% 100%;
+}
+
+/* ---------- Star Wars ---------- */
+:where([data-skin='starwars']) {
+  --st-paper: #eceae3;
+  --st-ink: #14161a;
+  --st-night: #040507;
+  --st-raised: #101216;
+  --st-accent: #1d4ed8;
+  --st-on-accent: #ffffff;
+  --st-highlight: #a16207;
+  --st-bar: #000000;
+  --st-bar-text: #f4f4f4;
+  --st-panel-border: rgb(20 22 26 / 0.25);
+  --st-radius: 0.375rem;
+  --st-font-body: 'Barlow', system-ui, sans-serif;
+  --st-font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --st-font-size: 100%;
+}
+:where(.dark[data-skin='starwars'], .dark [data-skin='starwars']) {
+  --st-accent: #ffe81f;
+  --st-on-accent: #000000;
+  --st-highlight: #4fc3ff;
+  --st-panel-border: rgb(255 232 31 / 0.25);
+  /* A starfield tiled from a handful of dots. */
+  --st-background: radial-gradient(1px 1px at 20px 30px, #fff, transparent) 0 0 / 220px 220px,
+    radial-gradient(1px 1px at 140px 90px, #cfe3ff, transparent) 0 0 / 220px 220px,
+    radial-gradient(1.5px 1.5px at 80px 170px, #fff, transparent) 0 0 / 310px 310px,
+    radial-gradient(1px 1px at 250px 60px, #ffe9c4, transparent) 0 0 / 310px 310px,
+    radial-gradient(1px 1px at 190px 260px, #9fb6d8, transparent) 0 0 / 310px 310px;
+}
+/* The top bar's edge is a lightsaber: blue in light mode, red in dark. */
+:where([data-skin='starwars']) .st-nav {
+  --blade: #2f7bff;
+  border-bottom: 2px solid #ffffff;
+  box-shadow: 0 0 4px 1px var(--blade), 0 0 14px 3px var(--blade);
+}
+:where(.dark[data-skin='starwars']) .st-nav {
+  --blade: #ff2a2a;
+}
+:where([data-skin='starwars']) .st-brand {
+  color: #ffe81f;
+}
+:where([data-skin='starwars']) .font-display {
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}

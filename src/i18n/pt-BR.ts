@@ -1,3 +1,4 @@
+import { charactersPt, skinsPt } from './characters'
 import type { Dict } from './en'
 
 export const ptBR: Dict = {
@@ -13,6 +14,7 @@ export const ptBR: Dict = {
     gear: 'Equipamento',
     bestiary: 'Bestiário',
     favorites: 'Favoritos',
+    characters: 'Personagens',
     encounters: 'Encontros',
     modifiers: 'Modificadores',
     install: 'Instalar app',
@@ -302,6 +304,8 @@ export const ptBR: Dict = {
       'O SavageTools não hospeda nem distribui nenhum conteúdo de jogo. As regras, vantagens, poderes e demais textos dos livros de Savage Worlds são protegidos por direitos autorais da Pinnacle Entertainment Group e das editoras licenciadas. Por isso o aplicativo vem vazio: você carrega os seus próprios livros (em JSON), que ficam apenas no seu navegador. Use a aba Livros para enviar seu conteúdo ou criar material homebrew.',
     goToBooks: 'Ir para Livros',
   },
+  skins: skinsPt,
+  characters: charactersPt,
   back: 'Voltar',
   loading: 'Carregando…',
   loadError: 'Falha ao carregar dados.',

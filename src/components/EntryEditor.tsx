@@ -200,7 +200,7 @@ export function EntryEditor({
               key={code}
               onClick={() => setLang(code)}
               className={`rounded px-2 py-0.5 ${
-                lang === code ? 'bg-blood text-white' : 'bg-black/5 dark:bg-white/10'
+                lang === code ? 'bg-blood text-on-accent' : 'bg-black/5 dark:bg-white/10'
               }`}
             >
               {langShort(code)}
@@ -338,7 +338,7 @@ export function EntryEditor({
         <button onClick={onClose} className="rounded border border-black/15 px-3 py-1.5 text-sm dark:border-white/15">
           {t.editor.cancel}
         </button>
-        <button onClick={save} className="rounded bg-blood px-3 py-1.5 text-sm text-white hover:opacity-90">
+        <button onClick={save} className="rounded bg-blood px-3 py-1.5 text-sm text-on-accent hover:opacity-90">
           {t.editor.save}
         </button>
       </div>

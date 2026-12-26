@@ -78,7 +78,7 @@ export function CombatTracker({
   })
 
   return (
-    <div className="flex min-h-0 flex-col rounded border border-black/10 dark:border-white/10">
+    <div className="flex min-h-0 flex-col st-panel rounded border border-black/10 dark:border-white/10">
       <div className="flex shrink-0 items-center gap-2 border-b border-black/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide opacity-70 dark:border-white/10">
         {t.combat.title}
         {cards.length > 0 && (
@@ -200,7 +200,7 @@ export function CombatTracker({
                         aria-pressed={filled}
                         className={`h-[22px] w-[22px] rounded-full border text-xs leading-none ${
                           filled
-                            ? 'border-blood bg-blood text-white'
+                            ? 'border-blood bg-blood text-on-accent'
                             : 'border-black/25 hover:border-blood dark:border-white/25'
                         }`}
                       >
@@ -317,7 +317,7 @@ function StatesButton({
           <div
             ref={menu}
             style={{ position: 'fixed', left: pos.left, top: pos.top, width: WIDTH }}
-            className="z-[90] overflow-hidden rounded border border-black/15 bg-parchment py-1 text-sm shadow-xl dark:border-white/15 dark:bg-[#1c1815]"
+            className="z-[90] overflow-hidden st-panel rounded border border-black/15 bg-parchment py-1 text-sm shadow-xl dark:border-white/15 dark:bg-raised"
           >
             {STATE_IDS.map((state) => (
               <button

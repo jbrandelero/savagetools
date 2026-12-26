@@ -117,7 +117,7 @@ export function Encounters() {
         <p className="opacity-60">{t.encounters.empty}</p>
         <button
           onClick={newEncounter}
-          className="rounded bg-blood px-3 py-1.5 text-sm font-semibold text-white"
+          className="rounded bg-blood px-3 py-1.5 text-sm font-semibold text-on-accent"
         >
           {t.encounters.newEncounter}
         </button>
@@ -172,7 +172,7 @@ export function Encounters() {
           <div
             className={`flex min-h-0 flex-col gap-3 ${sel ? 'hidden lg:flex' : 'flex'}`}
           >
-            <div className="max-h-48 shrink-0 overflow-auto rounded border border-black/10 dark:border-white/10">
+            <div className="max-h-48 shrink-0 overflow-auto st-panel rounded border border-black/10 dark:border-white/10">
               <div className="sticky top-0 flex items-center gap-2 bg-black/[0.04] px-3 py-1 text-xs font-semibold uppercase tracking-wide opacity-70 backdrop-blur dark:bg-white/[0.06]">
                 {t.encounters.lists}
                 <button
@@ -254,7 +254,7 @@ export function Encounters() {
 
           {/* Middle: the selected item's stat block, or the current scene. */}
           <div
-            className={`min-h-0 flex-col rounded border border-black/10 dark:border-white/10 ${
+            className={`min-h-0 flex-col st-panel rounded border border-black/10 dark:border-white/10 ${
               sel ? 'flex' : 'hidden lg:flex'
             }`}
           >
@@ -275,7 +275,7 @@ export function Encounters() {
             {sel && (
               <button
                 onClick={() => setQuery({ e: encId })}
-                className="shrink-0 border-t border-black/10 bg-blood py-3 text-sm font-semibold text-white lg:hidden dark:border-white/10"
+                className="shrink-0 border-t border-black/10 bg-blood py-3 text-sm font-semibold text-on-accent lg:hidden dark:border-white/10"
               >
                 ← {t.back}
               </button>
@@ -414,14 +414,14 @@ function ItemList({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded border border-black/10 dark:border-white/10">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden st-panel rounded border border-black/10 dark:border-white/10">
       <div className="flex shrink-0 items-center gap-2 border-b border-black/10 px-2 py-1.5 dark:border-white/10">
         <span className="min-w-0 flex-1 truncate px-1 font-display text-sm font-bold">
           {scene.name}
         </span>
         <button
           onClick={onAdd}
-          className="shrink-0 rounded bg-blood px-2 py-1 text-xs font-semibold text-white"
+          className="shrink-0 rounded bg-blood px-2 py-1 text-xs font-semibold text-on-accent"
         >
           {t.encounters.addItem}
         </button>
@@ -526,7 +526,7 @@ function NotesBox({
   onChange: (value: string) => void
 }) {
   return (
-    <div className="flex min-h-[8rem] flex-1 flex-col overflow-hidden rounded border border-black/10 dark:border-white/10">
+    <div className="flex min-h-[8rem] flex-1 flex-col overflow-hidden st-panel rounded border border-black/10 dark:border-white/10">
       <div className="shrink-0 border-b border-black/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide opacity-70 dark:border-white/10">
         {label}
       </div>
@@ -567,7 +567,7 @@ function SceneList({
 }) {
   const { t } = useT()
   return (
-    <div className="max-h-40 shrink-0 overflow-auto rounded border border-black/10 dark:border-white/10">
+    <div className="max-h-40 shrink-0 overflow-auto st-panel rounded border border-black/10 dark:border-white/10">
       <div className="sticky top-0 flex items-center gap-2 bg-black/[0.04] px-3 py-1 text-xs font-semibold uppercase tracking-wide opacity-70 backdrop-blur dark:bg-white/[0.06]">
         {t.encounters.scenes}
         <button onClick={onAdd} className="ml-auto text-blood hover:underline">

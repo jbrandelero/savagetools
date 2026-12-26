@@ -49,7 +49,7 @@ export function Home() {
           <p className="mt-1 text-sm opacity-80">{t.home.emptyBody}</p>
           <Link
             to="/books"
-            className="mt-3 inline-block rounded bg-blood px-3 py-1.5 text-sm text-white hover:opacity-90"
+            className="mt-3 inline-block rounded bg-blood px-3 py-1.5 text-sm text-on-accent hover:opacity-90"
           >
             {t.home.goToBooks}
           </Link>
@@ -117,7 +117,7 @@ export function Home() {
             <Link
               key={type}
               to={`/browse/${type}`}
-              className="group rounded border border-black/10 bg-white/50 p-4 transition-colors hover:border-blood hover:bg-blood/5 dark:border-white/10 dark:bg-white/5 dark:hover:bg-blood/20"
+              className="group st-panel rounded border border-black/10 bg-white/50 p-4 transition-colors hover:border-blood hover:bg-blood/5 dark:border-white/10 dark:bg-white/5 dark:hover:bg-blood/20"
             >
               <div className="font-display text-lg transition-colors group-hover:text-blood dark:group-hover:text-brass">
                 {t.types[type]}

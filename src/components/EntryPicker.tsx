@@ -18,18 +18,23 @@ export function EntryPicker({
   onClose,
   picked,
   initialType = 'bestiary',
+  onlyType,
+  title,
 }: {
   onPick: (entry: SourcedEntry) => void
   onClose: () => void
   /** Keys already in the target list, shown as "added". */
   picked?: Set<string>
   initialType?: EntryType | 'all'
+  /** Restrict the list to one type (hides the type chips). */
+  onlyType?: EntryType
+  title?: string
 }) {
   const { t } = useT()
   const lang = useContentLang()
   const entries = useResolvedEntries()
   const [query, setQuery] = useState('')
-  const [type, setType] = useState<EntryType | 'all'>(initialType)
+  const [type, setType] = useState<EntryType | 'all'>(onlyType ?? initialType)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -66,9 +71,9 @@ export function EntryPicker({
   return (
     <div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-6">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden="true" />
-      <div className="relative flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-lg border border-black/10 bg-parchment shadow-2xl dark:border-white/10 dark:bg-ink">
+      <div className="relative flex max-h-full w-full max-w-xl flex-col overflow-hidden st-panel rounded-lg border border-black/10 bg-parchment shadow-2xl dark:border-white/10 dark:bg-bar">
         <div className="flex shrink-0 items-center gap-2 border-b border-black/10 px-3 py-2 dark:border-white/10">
-          <h2 className="font-display text-sm font-bold">{t.encounters.pickTitle}</h2>
+          <h2 className="font-display text-sm font-bold">{title ?? t.encounters.pickTitle}</h2>
           <button
             onClick={onClose}
             className="ml-auto rounded px-2 py-1 text-sm hover:bg-black/5 dark:hover:bg-white/10"
@@ -85,16 +90,18 @@ export function EntryPicker({
             placeholder={t.omni.placeholder}
             className="w-full rounded border border-black/15 bg-white/70 px-3 py-2 text-sm outline-none focus:border-blood dark:border-white/15 dark:bg-white/5"
           />
-          <div className="flex flex-wrap gap-1">
-            <TypeChip active={type === 'all'} onClick={() => setType('all')}>
-              {t.encounters.allTypes}
-            </TypeChip>
-            {ENTRY_TYPES.map((ty) => (
-              <TypeChip key={ty} active={type === ty} onClick={() => setType(ty)}>
-                {t.types[ty]}
+          {!onlyType && (
+            <div className="flex flex-wrap gap-1">
+              <TypeChip active={type === 'all'} onClick={() => setType('all')}>
+                {t.encounters.allTypes}
               </TypeChip>
-            ))}
-          </div>
+              {ENTRY_TYPES.map((ty) => (
+                <TypeChip key={ty} active={type === ty} onClick={() => setType(ty)}>
+                  {t.types[ty]}
+                </TypeChip>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="min-h-0 flex-1 overflow-auto">

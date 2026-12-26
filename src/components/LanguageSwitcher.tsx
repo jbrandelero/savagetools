@@ -38,7 +38,7 @@ function Row({
             onClick={() => onPick(code)}
             className={`rounded px-2 py-0.5 text-xs ${
               current === code
-                ? `${accent} text-white`
+                ? `${accent} text-on-accent`
                 : 'bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/20'
             }`}
           >
@@ -71,13 +71,13 @@ export function LanguageMenu() {
     <details className="group relative">
       <summary className="flex cursor-pointer list-none items-center gap-1 rounded border border-white/15 px-2 py-1 text-sm hover:bg-white/10">
         <span aria-hidden>🌐</span>
-        <span className="text-xs">
+        <span className="whitespace-nowrap text-xs">
           {label(uiLang)}
           {contentLangs.length > 0 ? ` · ${label(contentLang)}` : ''}
         </span>
         <span className="text-[10px] opacity-60">▾</span>
       </summary>
-      <div className="absolute right-0 top-full z-40 mt-1 w-40 rounded border border-white/10 bg-ink text-parchment shadow-lg">
+      <div className="absolute right-0 top-full z-40 mt-1 w-40 rounded border border-white/10 bg-bar text-bar-text shadow-lg">
         <Row
           title={t.langs.ui}
           options={UI_LANGS}

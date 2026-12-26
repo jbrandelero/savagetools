@@ -207,7 +207,7 @@ function EntryWindow({
     <div
       style={{ left: win.x, top: win.y, width: win.w, height: win.h, zIndex: 80 + win.z }}
       onPointerDown={onFocus}
-      className="fixed flex flex-col overflow-hidden rounded-lg border border-black/15 bg-parchment shadow-2xl dark:border-white/15 dark:bg-[#1c1815]"
+      className="fixed flex flex-col overflow-hidden st-panel rounded-lg border border-black/15 bg-parchment shadow-2xl dark:border-white/15 dark:bg-raised"
     >
       <div
         onPointerDown={begin('move')}

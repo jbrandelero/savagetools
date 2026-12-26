@@ -1,0 +1,255 @@
+import { create } from 'zustand'
+import { createJSONStorage, persist } from 'zustand/middleware'
+import {
+  ADVANCE_TYPES,
+  ARMOR_SLOTS,
+  ATTRIBUTES,
+  MOD_KEYS,
+  type Attribute,
+  type Character,
+  type CharacterTrait,
+  type ModKey,
+} from '@/types/character'
+import { SKILLS } from '@/lib/swade'
+import { newId } from '@/lib/id'
+
+export type NewCharacter = Pick<
+  Character,
+  'name' | 'wildCard' | 'weightUnit' | 'trackAmmo' | 'trackLoad' | 'books'
+>
+
+interface CharactersState {
+  characters: Character[]
+  /** Set when the browser refused the last save (storage full). */
+  saveFailed: boolean
+  create: (options: NewCharacter) => string
+  update: (id: string, fn: (c: Character) => Character) => void
+  duplicate: (id: string, name: string) => string | undefined
+  remove: (id: string) => void
+  /** Add characters from parsed JSON (one, or a list); returns how many. */
+  importJson: (raw: unknown) => number
+}
+
+/* Imported and stored JSON is never trusted to be complete: every field is
+   read through these, so a partial or older sheet still opens. */
+type Raw = Record<string, unknown>
+const obj = (v: unknown): Raw =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {}
+const str = (v: unknown, fallback = ''): string =>
+  typeof v === 'string' ? v : typeof v === 'number' ? String(v) : fallback
+const num = (v: unknown, fallback = 0): number => {
+  const n = typeof v === 'string' && v.trim() ? Number(v) : v
+  return typeof n === 'number' && Number.isFinite(n) ? n : fallback
+}
+const nat = (v: unknown, fallback = 0): number => Math.max(0, Math.trunc(num(v, fallback)))
+const opt = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined)
+const list = <T>(v: unknown, fn: (o: Raw) => T): T[] =>
+  Array.isArray(v) ? v.map((x) => fn(obj(x))) : []
+const oneOf = <T extends string>(v: unknown, all: readonly T[], fallback: T): T =>
+  all.includes(v as T) ? (v as T) : fallback
+const step = (v: unknown, fallback = 1) => Math.min(20, Math.max(1, nat(v, fallback)))
+
+function trait(o: Raw): CharacterTrait {
+  return {
+    id: str(o.id) || newId(),
+    key: opt(o.key),
+    name: str(o.name),
+    note: opt(o.note),
+    severity: o.severity === 'major' || o.severity === 'minor' ? o.severity : undefined,
+  }
+}
+
+export function normalizeCharacter(raw: unknown): Character {
+  const o = obj(raw)
+  const attrs = obj(o.attributes)
+  const mods = obj(o.mods)
+  const bonus = obj(o.bonus)
+  const play = obj(o.play)
+  const ancestry = obj(o.ancestry)
+  const image = str(o.image)
+  return {
+    id: str(o.id) || newId(),
+    name: str(o.name),
+    player: str(o.player),
+    concept: str(o.concept),
+    image: image.startsWith('data:image/') ? image : undefined,
+    wildCard: o.wildCard !== false,
+    ancestry: { key: opt(ancestry.key), name: str(ancestry.name) },
+    description: str(o.description),
+    notes: str(o.notes),
+    attributes: Object.fromEntries(ATTRIBUTES.map((a) => [a, step(attrs[a])])) as Record<
+      Attribute,
+      number
+    >,
+    skills: list(o.skills, (s) => ({
+      id: str(s.id) || newId(),
+      ref: opt(s.ref),
+      key: opt(s.key),
+      name: str(s.name),
+      attribute: oneOf(s.attribute, ATTRIBUTES, 'smarts'),
+      step: step(s.step),
+    })),
+    edges: list(o.edges, trait),
+    hindrances: list(o.hindrances, (h) => ({ ...trait(h), severity: trait(h).severity ?? 'minor' })),
+    abilities: list(o.abilities, trait),
+    arcaneBackground: str(o.arcaneBackground),
+    arcaneSkillId: str(o.arcaneSkillId),
+    maxPP: nat(o.maxPP),
+    powers: list(o.powers, (p) => ({
+      id: str(p.id) || newId(),
+      key: opt(p.key),
+      name: str(p.name),
+      pp: str(p.pp),
+      range: str(p.range),
+      duration: str(p.duration),
+      note: str(p.note),
+    })),
+    weapons: list(o.weapons, (w) => ({
+      id: str(w.id) || newId(),
+      key: opt(w.key),
+      name: str(w.name),
+      damage: str(w.damage),
+      ap: str(w.ap),
+      range: str(w.range),
+      rof: str(w.rof),
+      shots: nat(w.shots),
+      ammo: Math.min(nat(w.shots), nat(w.ammo, nat(w.shots))),
+      minStr: str(w.minStr),
+      parry: num(w.parry),
+      ready: w.ready === true,
+      weight: Math.max(0, num(w.weight)),
+      skillId: str(w.skillId),
+      note: str(w.note),
+    })),
+    armor: list(o.armor, (a) => ({
+      id: str(a.id) || newId(),
+      key: opt(a.key),
+      name: str(a.name),
+      armor: num(a.armor),
+      parry: num(a.parry),
+      slot: oneOf(a.slot, ARMOR_SLOTS, 'torso'),
+      minStr: str(a.minStr),
+      weight: Math.max(0, num(a.weight)),
+      equipped: a.equipped !== false,
+    })),
+    gear: list(o.gear, (g) => ({
+      id: str(g.id) || newId(),
+      key: opt(g.key),
+      name: str(g.name),
+      qty: nat(g.qty, 1),
+      weight: Math.max(0, num(g.weight)),
+      note: str(g.note),
+    })),
+    money: str(o.money),
+    weightUnit: o.weightUnit === 'lb' ? 'lb' : 'kg',
+    trackAmmo: o.trackAmmo !== false,
+    trackLoad: o.trackLoad !== false,
+    books: Array.isArray(o.books)
+      ? o.books.filter((b): b is string => typeof b === 'string')
+      : undefined,
+    runningDie: Number(oneOf(String(o.runningDie), ['4', '6', '8', '10', '12'], '6')),
+    advances: list(o.advances, (a) => ({
+      id: str(a.id) || newId(),
+      type: oneOf(a.type, ADVANCE_TYPES, 'other'),
+      note: str(a.note),
+    })),
+    mods: Object.fromEntries(MOD_KEYS.map((k) => [k, Math.trunc(num(mods[k]))])) as Record<
+      ModKey,
+      number
+    >,
+    bonus: {
+      attributes: Math.trunc(num(bonus.attributes)),
+      skills: Math.trunc(num(bonus.skills)),
+      edges: Math.trunc(num(bonus.edges)),
+    },
+    play: {
+      wounds: nat(play.wounds),
+      fatigue: Math.min(2, nat(play.fatigue)),
+      shaken: play.shaken === true,
+      incapacitated: play.incapacitated === true,
+      states: Array.isArray(play.states)
+        ? play.states.filter((s): s is string => typeof s === 'string')
+        : [],
+      bennies: nat(play.bennies, 3),
+      pp: nat(play.pp, nat(o.maxPP)),
+      conviction: nat(play.conviction),
+    },
+  }
+}
+
+/** Something that at least looks like a sheet, not any JSON object. */
+function looksLikeCharacter(raw: unknown): boolean {
+  const o = obj(raw)
+  return typeof o.name === 'string' && Object.keys(obj(o.attributes)).length > 0
+}
+
+export const useCharacters = create<CharactersState>()(
+  persist(
+    (set, get) => ({
+      characters: [],
+      saveFailed: false,
+
+      create: (options) => {
+        const c = normalizeCharacter({
+          ...options,
+          play: { bennies: options.wildCard ? 3 : 0 },
+          skills: SKILLS.filter((s) => s.core).map((s) => ({
+            ref: s.id,
+            name: s.en,
+            attribute: s.attribute,
+            step: 1,
+          })),
+        })
+        set({ characters: [...get().characters, c] })
+        return c.id
+      },
+
+      update: (id, fn) =>
+        set({ characters: get().characters.map((c) => (c.id === id ? fn(c) : c)) }),
+
+      duplicate: (id, name) => {
+        const src = get().characters.find((c) => c.id === id)
+        if (!src) return undefined
+        const copy = { ...src, id: newId(), name }
+        set({ characters: [...get().characters, copy] })
+        return copy.id
+      },
+
+      remove: (id) => set({ characters: get().characters.filter((c) => c.id !== id) }),
+
+      importJson: (raw) => {
+        const all = (Array.isArray(raw) ? raw : [raw]).filter(looksLikeCharacter)
+        // Fresh ids: importing never overwrites a character already here.
+        const added = all.map((r) => ({ ...normalizeCharacter(r), id: newId() }))
+        if (added.length) set({ characters: [...get().characters, ...added] })
+        return added.length
+      },
+    }),
+    {
+      name: 'swade-characters',
+      version: 1,
+      storage: createJSONStorage(() => ({
+        getItem: (k) => localStorage.getItem(k),
+        removeItem: (k) => localStorage.removeItem(k),
+        setItem: (k, v) => {
+          let failed = false
+          try {
+            localStorage.setItem(k, v)
+          } catch {
+            failed = true
+          }
+          // Deferred: this runs inside the store's own `set`.
+          queueMicrotask(() => {
+            if (useCharacters.getState().saveFailed !== failed)
+              useCharacters.setState({ saveFailed: failed })
+          })
+        },
+      })),
+      partialize: (s) => ({ characters: s.characters }),
+      merge: (saved, current) => ({
+        ...current,
+        characters: list(obj(saved).characters, normalizeCharacter),
+      }),
+    },
+  ),
+)
