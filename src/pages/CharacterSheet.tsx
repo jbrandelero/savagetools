@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useCharacters } from '@/store/useCharacters'
 import { useLibrary, visibleBookIds } from '@/store/useLibrary'
@@ -70,6 +70,8 @@ const PORTRAIT_DIM = 256
 
 /** Starship parts share the gear and weapon types but nobody carries them. */
 const characterItem = (e: SourcedEntry) => !isShipKey(e.key)
+const ABILITY_CATEGORIES = ['ancestry-ability', 'monster-ability']
+const isAbility = (e: SourcedEntry) => ABILITY_CATEGORIES.includes(e.category ?? '')
 
 /** Lists on the sheet whose rows are plain `{ id, ... }` objects. */
 type ListKey =
@@ -84,9 +86,19 @@ type ListKey =
   | 'advances'
 type Row<K extends ListKey> = Character[K][number]
 
-type PickTarget = 'ancestry' | 'skills' | 'edges' | 'hindrances' | 'powers' | 'weapons' | 'armor' | 'gear'
+type PickTarget =
+  | 'ancestry'
+  | 'abilities'
+  | 'skills'
+  | 'edges'
+  | 'hindrances'
+  | 'powers'
+  | 'weapons'
+  | 'armor'
+  | 'gear'
 
-const PICK_TYPE: Record<PickTarget, EntryType> = {
+/** Abilities have no type of their own: they are picked by category. */
+const PICK_TYPE: Record<Exclude<PickTarget, 'abilities'>, EntryType> = {
   ancestry: 'ancestry',
   skills: 'skill',
   edges: 'edge',
@@ -138,13 +150,34 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
   const [picking, setPicking] = useState<PickTarget | null>(null)
   const [configuring, setConfiguring] = useState(false)
   const [grading, setGrading] = useState<SourcedEntry | null>(null)
+  const [newSkill, setNewSkill] = useState<string | null>(null)
+  // The row just created by hand: its name field takes the focus.
+  const [fresh, setFresh] = useState('')
+  useEffect(() => {
+    if (fresh) document.getElementById(`name-${fresh}`)?.focus()
+  }, [fresh])
+  /** Standard skills none of the character's books has. */
+  const standardSkills = useMemo<SourcedEntry[]>(
+    () =>
+      SKILLS.filter((s) => !known.has(`skill:${s.id}`)).map((s) => ({
+        id: s.id,
+        key: `skill:${s.id}`,
+        type: 'skill',
+        name: { 'pt-BR': s.pt, en: s.en },
+        fields: { attribute: s.attribute },
+        source: '',
+        sourceAbbrev: t.books.core,
+      })),
+    [known, t],
+  )
   const nameOf = (key: string) => resolveText(byKey.get(key)?.name, lang) || key
   const words = { ranks: t.ranks, or: t.ext.or }
 
   /** Structured requirements of an edge against this sheet. */
   const edgeCheck = (e: SourcedEntry) => {
     const { unmet, ask } = checkRequirements(c, e)
-    const say = (list: typeof unmet) => list.map((r) => reqLabel(r, words, nameOf)).join(', ')
+    const say = (list: typeof unmet) =>
+      list.map((r) => reqLabel(r, words, nameOf)).join(', ')
     const note = unmet.length
       ? `${t.ext.requires}: ${say(unmet)}`
       : ask.length
@@ -178,17 +211,26 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
         patch({
           ancestry: { key: e.key, name },
           // The previous ancestry takes its traits along.
-          abilities: [...c.abilities.filter((a) => !a.ancestral), ...toAncestryTraits(e, lang)],
+          abilities: [
+            ...c.abilities.filter((a) => !a.ancestral),
+            ...toAncestryTraits(e, lang),
+          ],
         })
         setPicking(null)
         return
       case 'skills': {
         const skill = toSkill(e, lang)
         // A skill is on the sheet once, however it got there.
-        if (c.skills.some((s) => s.key === skill.key || (skill.ref && s.ref === skill.ref))) return
+        if (
+          c.skills.some((s) => s.key === skill.key || (skill.ref && s.ref === skill.ref))
+        )
+          return
         add('skills', skill)
         break
       }
+      case 'abilities':
+        add('abilities', toTrait(e, lang))
+        break
       case 'edges':
         add('edges', toTrait(e, lang))
         break
@@ -196,10 +238,17 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
         add('hindrances', toHindrance(e, lang))
         break
       case 'powers':
-        add('powers', toPower(e, lang, (key) => byKey.get(key)))
+        add(
+          'powers',
+          toPower(e, lang, (key) => byKey.get(key)),
+        )
         break
       case 'weapons':
-        add('weapons', { ...toWeapon(e, lang), ...paid, ready: !c.weapons.some((w) => w.ready) })
+        add('weapons', {
+          ...toWeapon(e, lang),
+          ...paid,
+          ready: !c.weapons.some((w) => w.ready),
+        })
         break
       case 'armor':
         add('armor', { ...toArmor(e, lang), ...paid })
@@ -223,17 +272,66 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
     )
   }
 
-  const addButtons = (target: Exclude<PickTarget, 'ancestry'>, onBlank?: () => void) => (
-    <>
-      <button onClick={() => setPicking(target)} className={BTN}>
-        {tc.fromBooks}
-      </button>
-      {onBlank && (
-        <button onClick={onBlank} className={BTN}>
-          {tc.add}
-        </button>
-      )}
-    </>
+  /** Something of the player's own, started from what they typed. */
+  const createByHand = (name: string) => {
+    const target = picking
+    setPicking(null)
+    if (!target) return
+    if (target === 'skills') return setNewSkill(name)
+    if (target === 'ancestry') {
+      if (name) patch({ ancestry: { name } })
+      return setFresh('ancestry')
+    }
+    const id = newId()
+    const blank = { id, name }
+    switch (target) {
+      case 'hindrances':
+        add('hindrances', { ...blank, severity: 'minor' })
+        break
+      case 'powers':
+        add('powers', { ...blank, pp: '', range: '', duration: '', note: '' })
+        break
+      case 'weapons':
+        add('weapons', {
+          ...blank,
+          damage: '',
+          ap: '',
+          range: '',
+          rof: '',
+          shots: 0,
+          ammo: 0,
+          minStr: '',
+          weight: 0,
+          parry: 0,
+          ready: !c.weapons.some((w) => w.ready),
+          skillId: '',
+          note: '',
+        })
+        break
+      case 'armor':
+        add('armor', {
+          ...blank,
+          armor: 0,
+          parry: 0,
+          slot: 'torso',
+          minStr: '',
+          weight: 0,
+          equipped: true,
+        })
+        break
+      case 'gear':
+        add('gear', { ...blank, qty: 1, weight: 0, note: '' })
+        break
+      default:
+        add(target, blank)
+    }
+    setFresh(id)
+  }
+
+  const addButton = (target: Exclude<PickTarget, 'ancestry'>) => (
+    <button onClick={() => setPicking(target)} className={BTN}>
+      {tc.add}
+    </button>
   )
 
   /** "Protótipo (G 2) · Preço 4.000", for enhanced items. */
@@ -299,6 +397,8 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
             <div>
               <Field label={tc.ancestry}>
                 <input
+                  id="name-ancestry"
+                  onBlur={() => setFresh('')}
                   value={c.ancestry.name}
                   // Typing a different name breaks the link to the book entry.
                   onChange={(e) => patch({ ancestry: { name: e.target.value } })}
@@ -306,8 +406,11 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
                 />
               </Field>
               <div className="mt-1 flex gap-3 text-xs">
-                <button onClick={() => setPicking('ancestry')} className="hover:underline">
-                  {tc.fromBooks}
+                <button
+                  onClick={() => setPicking('ancestry')}
+                  className="hover:underline"
+                >
+                  {tc.pick}
                 </button>
                 {c.ancestry.key && known.has(c.ancestry.key) && (
                   <EntryName name={tc.open} entryKey={c.ancestry.key} known={known} />
@@ -335,7 +438,9 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
                   <DieStepper
                     label={tc.attr[a]}
                     step={c.attributes[a]}
-                    onChange={(step) => patch({ attributes: { ...c.attributes, [a]: step } })}
+                    onChange={(step) =>
+                      patch({ attributes: { ...c.attributes, [a]: step } })
+                    }
                   />
                 </li>
               ))}
@@ -344,22 +449,8 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
           <PointsPanel c={c} onBonus={(bonus) => patch({ bonus })} />
         </div>
 
-        <Section
-          title={tc.skills}
-          actions={
-            <button onClick={() => setPicking('skills')} className={BTN}>
-              {tc.fromBooks}
-            </button>
-          }
-        >
+        <Section title={tc.skills} actions={addButton('skills')}>
           <SkillList c={c} lang={uiLang} known={known} edit={edit} drop={drop} />
-          <AddSkill
-            c={c}
-            lang={uiLang}
-            onAdd={(ref, name, attribute) =>
-              add('skills', { id: newId(), ref, name, attribute, step: 1 })
-            }
-          />
         </Section>
 
         <div className="space-y-4">
@@ -386,7 +477,9 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
               </select>
             </Field>
             <details className="mt-3">
-              <summary className="cursor-pointer text-sm font-semibold">{tc.adjustments}</summary>
+              <summary className="cursor-pointer text-sm font-semibold">
+                {tc.adjustments}
+              </summary>
               <p className="my-1 text-xs opacity-70">{tc.adjustmentsHint}</p>
               <div className="grid grid-cols-2 gap-2">
                 {MOD_KEYS.filter((k) => k !== 'load' || c.trackLoad).map((k) => (
@@ -428,7 +521,9 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
                     <select
                       value={a.type}
                       onChange={(e) =>
-                        edit('advances', a.id, { type: e.target.value as AdvanceType })
+                        edit('advances', a.id, {
+                          type: e.target.value as AdvanceType,
+                        })
                       }
                       aria-label={`${tc.advances} ${i + 1}`}
                       className={`${SELECT} !w-32 shrink-0`}
@@ -463,9 +558,7 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
           title={tc.hindrances}
           rows={c.hindrances}
           known={known}
-          actions={addButtons('hindrances', () =>
-            add('hindrances', { id: newId(), name: '', severity: 'minor' }),
-          )}
+          actions={addButton('hindrances')}
           onEdit={(rid, p) => edit('hindrances', rid, p)}
           onDrop={(rid) => drop('hindrances', rid)}
           severity
@@ -474,7 +567,7 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
           title={tc.edges}
           rows={c.edges}
           known={known}
-          actions={addButtons('edges', () => add('edges', { id: newId(), name: '' }))}
+          actions={addButton('edges')}
           onEdit={(rid, p) => edit('edges', rid, p)}
           onDrop={(rid) => drop('edges', rid)}
           warn={(row) => {
@@ -487,57 +580,46 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
           title={tc.abilities}
           rows={c.abilities}
           known={known}
-          actions={
-            <button onClick={() => add('abilities', { id: newId(), name: '' })} className={BTN}>
-              {tc.add}
-            </button>
-          }
+          actions={addButton('abilities')}
           onEdit={(rid, p) => edit('abilities', rid, p)}
           onDrop={(rid) => drop('abilities', rid)}
         />
       </div>
 
-      <Section
-        title={tc.weapons}
-        actions={addButtons('weapons', () =>
-          add('weapons', {
-            id: newId(),
-            name: '',
-            damage: '',
-            ap: '',
-            range: '',
-            rof: '',
-            shots: 0,
-            ammo: 0,
-            minStr: '',
-            weight: 0,
-            parry: 0,
-            ready: !c.weapons.some((w) => w.ready),
-            skillId: '',
-            note: '',
-          }),
-        )}
-      >
+      <Section title={tc.weapons} actions={addButton('weapons')}>
         <Rows empty={c.weapons.length === 0}>
           {c.weapons.map((w) => {
             const set = (p: Partial<typeof w>) => edit('weapons', w.id, p)
             return (
               <ItemRow
                 key={w.id}
+                rowId={w.id}
                 name={w.name}
                 entryKey={w.key}
                 known={known}
                 onName={(name) => set({ name })}
                 onDrop={() => drop('weapons', w.id)}
                 extra={
-                  <Toggle checked={w.ready} onChange={(ready) => set({ ready })} label={tc.ready} />
+                  <Toggle
+                    checked={w.ready}
+                    onChange={(ready) => set({ ready })}
+                    label={tc.ready}
+                  />
                 }
                 warning={strengthGap(c, w.minStr) > 0 ? tc.weakFor : undefined}
                 detail={gradeLine(w)}
               >
-                <Text label={tc.damage} value={w.damage} onChange={(damage) => set({ damage })} />
+                <Text
+                  label={tc.damage}
+                  value={w.damage}
+                  onChange={(damage) => set({ damage })}
+                />
                 <Text label={tc.ap} value={w.ap} onChange={(ap) => set({ ap })} />
-                <Text label={tc.range} value={w.range} onChange={(range) => set({ range })} />
+                <Text
+                  label={tc.range}
+                  value={w.range}
+                  onChange={(range) => set({ range })}
+                />
                 <Text label={tc.rof} value={w.rof} onChange={(rof) => set({ rof })} />
                 {c.trackAmmo && (
                   <Field label={tc.shots}>
@@ -549,7 +631,11 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
                     />
                   </Field>
                 )}
-                <Text label={tc.minStr} value={w.minStr} onChange={(minStr) => set({ minStr })} />
+                <Text
+                  label={tc.minStr}
+                  value={w.minStr}
+                  onChange={(minStr) => set({ minStr })}
+                />
                 <Field label={tc.parryBonus}>
                   <NumInput value={w.parry} onChange={(parry) => set({ parry })} />
                 </Field>
@@ -581,27 +667,14 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
       </Section>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Section
-          title={tc.armor}
-          actions={addButtons('armor', () =>
-            add('armor', {
-              id: newId(),
-              name: '',
-              armor: 0,
-              parry: 0,
-              slot: 'torso',
-              minStr: '',
-              weight: 0,
-              equipped: true,
-            }),
-          )}
-        >
+        <Section title={tc.armor} actions={addButton('armor')}>
           <Rows empty={c.armor.length === 0}>
             {c.armor.map((a) => {
               const set = (p: Partial<typeof a>) => edit('armor', a.id, p)
               return (
                 <ItemRow
                   key={a.id}
+                  rowId={a.id}
                   name={a.name}
                   entryKey={a.key}
                   known={known}
@@ -636,7 +709,11 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
                       ))}
                     </select>
                   </Field>
-                  <Text label={tc.minStr} value={a.minStr} onChange={(minStr) => set({ minStr })} />
+                  <Text
+                    label={tc.minStr}
+                    value={a.minStr}
+                    onChange={(minStr) => set({ minStr })}
+                  />
                   {weightField(a.weight, (weight) => set({ weight }))}
                 </ItemRow>
               )
@@ -644,12 +721,7 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
           </Rows>
         </Section>
 
-        <Section
-          title={tc.gear}
-          actions={addButtons('gear', () =>
-            add('gear', { id: newId(), name: '', qty: 1, weight: 0, note: '' }),
-          )}
-        >
+        <Section title={tc.gear} actions={addButton('gear')}>
           <div className="mb-3 flex flex-wrap items-end gap-4">
             <Text
               label={tc.money}
@@ -658,7 +730,9 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
               className="w-40"
             />
             {c.trackLoad && (
-              <p className={`text-sm ${d.encumbered ? 'font-semibold text-red-500' : ''}`}>
+              <p
+                className={`text-sm ${d.encumbered ? 'font-semibold text-red-500' : ''}`}
+              >
                 {tc.load}: {d.load} / {d.loadLimit} {c.weightUnit}
                 {d.encumbered && ` · ${tc.encumbered}`}
               </p>
@@ -670,6 +744,7 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
               return (
                 <ItemRow
                   key={g.id}
+                  rowId={g.id}
                   name={g.name}
                   entryKey={g.key}
                   known={known}
@@ -694,12 +769,7 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
         </Section>
       </div>
 
-      <Section
-        title={tc.powers}
-        actions={addButtons('powers', () =>
-          add('powers', { id: newId(), name: '', pp: '', range: '', duration: '', note: '' }),
-        )}
-      >
+      <Section title={tc.powers} actions={addButton('powers')}>
         <div className="mb-3 grid gap-3 sm:grid-cols-3">
           <Text
             label={tc.arcaneBackground}
@@ -708,7 +778,9 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
           />
           <Field label={tc.arcaneSkill}>
             <select
-              value={c.skills.some((s) => s.id === c.arcaneSkillId) ? c.arcaneSkillId : ''}
+              value={
+                c.skills.some((s) => s.id === c.arcaneSkillId) ? c.arcaneSkillId : ''
+              }
               onChange={(e) => patch({ arcaneSkillId: e.target.value })}
               className={SELECT}
             >
@@ -725,7 +797,11 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
               value={c.maxPP}
               min={0}
               onChange={(maxPP) =>
-                update(c.id, (x) => ({ ...x, maxPP, play: { ...x.play, pp: maxPP } }))
+                update(c.id, (x) => ({
+                  ...x,
+                  maxPP,
+                  play: { ...x.play, pp: maxPP },
+                }))
               }
             />
           </Field>
@@ -736,6 +812,7 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
             return (
               <ItemRow
                 key={p.id}
+                rowId={p.id}
                 name={p.name}
                 entryKey={p.key}
                 known={known}
@@ -743,7 +820,11 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
                 onDrop={() => drop('powers', p.id)}
               >
                 <Text label={tc.pp} value={p.pp} onChange={(pp) => set({ pp })} />
-                <Text label={tc.range} value={p.range} onChange={(range) => set({ range })} />
+                <Text
+                  label={tc.range}
+                  value={p.range}
+                  onChange={(range) => set({ range })}
+                />
                 <Text
                   label={tc.duration}
                   value={p.duration}
@@ -785,14 +866,28 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
         <EntryPicker
           key={picking}
           title={`${tc.pick}: ${picking === 'ancestry' ? tc.ancestry : tc[picking]}`}
-          onlyType={PICK_TYPE[picking]}
+          onlyType={picking === 'abilities' ? undefined : PICK_TYPE[picking]}
+          initialType="all"
           picked={pickedKeys()}
-          filter={characterItem}
+          filter={picking === 'abilities' ? isAbility : characterItem}
+          extra={picking === 'skills' ? standardSkills : undefined}
+          onCreate={createByHand}
           check={picking === 'edges' ? edgeCheck : undefined}
           onPick={(e) => pick(e)}
           // Escape closes only the dialog on top.
           onClose={() => !grading && setPicking(null)}
         />
+      )}
+      {newSkill !== null && (
+        <Modal title={tc.newSkill} onClose={() => setNewSkill(null)}>
+          <SkillForm
+            initialName={newSkill}
+            onAdd={(name, attribute) => {
+              add('skills', { id: newId(), name, attribute, step: 1 })
+              setNewSkill(null)
+            }}
+          />
+        </Modal>
       )}
       {configuring && (
         <Modal title={tc.settings} onClose={() => setConfiguring(false)}>
@@ -849,6 +944,7 @@ function Rows({ empty, children }: { empty: boolean; children: ReactNode }) {
 
 /** One piece of equipment or power: its name on top, its numbers below. */
 function ItemRow({
+  rowId,
   name,
   entryKey,
   known,
@@ -859,6 +955,7 @@ function ItemRow({
   detail,
   children,
 }: {
+  rowId: string
   name: string
   entryKey?: string
   known: Set<string>
@@ -872,7 +969,13 @@ function ItemRow({
   return (
     <li className="space-y-2 py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-3">
-        <NameCell name={name} entryKey={entryKey} known={known} onName={onName} />
+        <NameCell
+          rowId={rowId}
+          name={name}
+          entryKey={entryKey}
+          known={known}
+          onName={onName}
+        />
         {detail && <span className="text-xs opacity-75">{detail}</span>}
         {warning && <span className="text-xs text-red-500">{warning}</span>}
         <span className="ml-auto flex items-center gap-2">
@@ -889,11 +992,13 @@ function ItemRow({
 
 /** Book items keep their name; anything added by hand is renamed in place. */
 function NameCell({
+  rowId,
   name,
   entryKey,
   known,
   onName,
 }: {
+  rowId: string
   name: string
   entryKey?: string
   known: Set<string>
@@ -903,6 +1008,7 @@ function NameCell({
   if (entryKey) return <EntryName name={name} entryKey={entryKey} known={known} />
   return (
     <input
+      id={`name-${rowId}`}
       value={name}
       onChange={(e) => onName(e.target.value)}
       placeholder={t.characters.name}
@@ -941,6 +1047,7 @@ function TraitSection({
           <li key={r.id} className="space-y-1 py-2 first:pt-0 last:pb-0">
             <div className="flex items-center gap-2">
               <NameCell
+                rowId={r.id}
                 name={r.name}
                 entryKey={r.key}
                 known={known}
@@ -950,7 +1057,9 @@ function TraitSection({
                 {severity && (
                   <button
                     onClick={() =>
-                      onEdit(r.id, { severity: r.severity === 'major' ? 'minor' : 'major' })
+                      onEdit(r.id, {
+                        severity: r.severity === 'major' ? 'minor' : 'major',
+                      })
                     }
                     className="rounded-full border border-current px-2 py-0.5 text-xs opacity-80 hover:opacity-100"
                   >
@@ -1018,79 +1127,51 @@ function SkillList({
   )
 }
 
-/** Standard skills in a menu; "other" opens a name + attribute form. */
-function AddSkill({
-  c,
-  lang,
+/** Name and attribute of a skill the books do not have. */
+function SkillForm({
+  initialName,
   onAdd,
 }: {
-  c: Character
-  lang: string
-  onAdd: (ref: string | undefined, name: string, attribute: Attribute) => void
+  initialName: string
+  onAdd: (name: string, attribute: Attribute) => void
 }) {
   const { t } = useT()
   const tc = t.characters
-  const [custom, setCustom] = useState<{ name: string; attribute: Attribute } | null>(null)
-  const options = SKILLS.filter((s) => !c.skills.some((x) => x.ref === s.id))
-    .map((s) => ({ ...s, label: lang.startsWith('pt') ? s.pt : s.en }))
-    .sort((a, b) => a.label.localeCompare(b.label))
-
+  const [name, setName] = useState(initialName)
+  const [attribute, setAttribute] = useState<Attribute>('smarts')
   return (
-    <div className="mt-3 space-y-2">
-      <select
-        value=""
-        aria-label={tc.addSkill}
-        onChange={(e) => {
-          if (e.target.value === '*') return setCustom({ name: '', attribute: 'smarts' })
-          const s = SKILLS.find((x) => x.id === e.target.value)
-          if (s) onAdd(s.id, s.en, s.attribute)
-        }}
-        className={SELECT}
-      >
-        <option value="">{tc.addSkill}</option>
-        {options.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.label} ({tc.attr[s.attribute]})
-          </option>
-        ))}
-        <option value="*">{tc.customSkill}</option>
-      </select>
-      {custom && (
-        <form
-          className="flex flex-wrap gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!custom.name.trim()) return
-            onAdd(undefined, custom.name.trim(), custom.attribute)
-            setCustom(null)
-          }}
+    <form
+      className="flex flex-wrap items-end gap-2"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (name.trim()) onAdd(name.trim(), attribute)
+      }}
+    >
+      <Field label={tc.name} className="min-w-[10rem] flex-1">
+        <input
+          autoFocus
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className={INPUT}
+        />
+      </Field>
+      <Field label={tc.linkedAttribute} className="w-36">
+        <select
+          value={attribute}
+          onChange={(e) => setAttribute(e.target.value as Attribute)}
+          className={SELECT}
         >
-          <input
-            autoFocus
-            value={custom.name}
-            onChange={(e) => setCustom({ ...custom, name: e.target.value })}
-            placeholder={tc.name}
-            aria-label={tc.name}
-            className={`${INPUT} !w-36 flex-1`}
-          />
-          <select
-            value={custom.attribute}
-            onChange={(e) => setCustom({ ...custom, attribute: e.target.value as Attribute })}
-            aria-label={tc.attributes}
-            className={`${SELECT} !w-28`}
-          >
-            {ATTRIBUTES.map((a) => (
-              <option key={a} value={a}>
-                {tc.attr[a]}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className={BTN}>
-            {tc.add}
-          </button>
-        </form>
-      )}
-    </div>
+          {ATTRIBUTES.map((a) => (
+            <option key={a} value={a}>
+              {tc.attr[a]}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <button type="submit" disabled={!name.trim()} className={BTN_PRIMARY}>
+        {tc.add}
+      </button>
+    </form>
   )
 }
 
@@ -1136,11 +1217,16 @@ function PointsPanel({
       </p>
       <p className="mt-1 text-xs opacity-70">{tc.pointsHint}</p>
       <details className="mt-2">
-        <summary className="cursor-pointer text-sm font-semibold">{tc.bonusTitle}</summary>
+        <summary className="cursor-pointer text-sm font-semibold">
+          {tc.bonusTitle}
+        </summary>
         <div className="mt-1 grid grid-cols-3 gap-2">
           {(['attributes', 'skills', 'edges'] as const).map((k) => (
             <Field key={k} label={tc[k]}>
-              <NumInput value={c.bonus[k]} onChange={(n) => onBonus({ ...c.bonus, [k]: n })} />
+              <NumInput
+                value={c.bonus[k]}
+                onChange={(n) => onBonus({ ...c.bonus, [k]: n })}
+              />
             </Field>
           ))}
         </div>
@@ -1186,7 +1272,10 @@ function PortraitPicker({
           if (!file) return
           void fileToEntryImage(file, PORTRAIT_DIM).then((r) => {
             if (r.ok) onChange(r.dataUrl)
-            else showToast(r.error === 'tooBig' ? t.editor.imageTooBig : t.editor.imageInvalid)
+            else
+              showToast(
+                r.error === 'tooBig' ? t.editor.imageTooBig : t.editor.imageInvalid,
+              )
           })
         }}
       />

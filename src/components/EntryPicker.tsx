@@ -28,6 +28,8 @@ export function EntryPicker({
   title,
   filter,
   check,
+  extra,
+  onCreate,
 }: {
   onPick: (entry: SourcedEntry) => void
   onClose: () => void
@@ -41,10 +43,18 @@ export function EntryPicker({
   filter?: (entry: SourcedEntry) => boolean
   /** Whether an entry may be picked now, and what to say about it if not. */
   check?: (entry: SourcedEntry) => PickCheck
+  /** Entries listed besides those of the books. */
+  extra?: SourcedEntry[]
+  /** Adds something the books do not have; gets the text typed in the search. */
+  onCreate?: (typed: string) => void
 }) {
   const { t } = useT()
   const lang = useContentLang()
-  const entries = useResolvedEntries()
+  const fromBooks = useResolvedEntries()
+  const entries = useMemo(
+    () => (extra ? [...fromBooks, ...extra] : fromBooks),
+    [fromBooks, extra],
+  )
   const [query, setQuery] = useState('')
   const [type, setType] = useState<EntryType | 'all'>(onlyType ?? initialType)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -90,13 +100,27 @@ export function EntryPicker({
 
   return (
     <div className="fixed inset-0 z-[70] flex items-start justify-center p-3 sm:p-6">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden="true" />
+      <div
+        className="absolute inset-0 bg-black/50"
+        onClick={onClose}
+        aria-hidden="true"
+      />
       <div className="relative flex max-h-full w-full max-w-xl flex-col overflow-hidden st-panel rounded-lg border border-black/10 bg-parchment shadow-2xl dark:border-white/10 dark:bg-bar">
         <div className="flex shrink-0 items-center gap-2 border-b border-black/10 px-3 py-2 dark:border-white/10">
-          <h2 className="font-display text-sm font-bold">{title ?? t.encounters.pickTitle}</h2>
+          <h2 className="font-display text-sm font-bold">
+            {title ?? t.encounters.pickTitle}
+          </h2>
+          {onCreate && (
+            <button
+              onClick={() => onCreate(query.trim())}
+              className="ml-auto rounded border border-black/15 px-2 py-1 text-xs hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
+            >
+              {t.characters.createManually}
+            </button>
+          )}
           <button
             onClick={onClose}
-            className="ml-auto rounded px-2 py-1 text-sm hover:bg-black/5 dark:hover:bg-white/10"
+            className={`${onCreate ? '' : 'ml-auto'} rounded px-2 py-1 text-sm hover:bg-black/5 dark:hover:bg-white/10`}
           >
             {t.encounters.done}
           </button>
@@ -112,7 +136,11 @@ export function EntryPicker({
           />
           {check && (
             <div className="flex flex-wrap gap-x-4 gap-y-1">
-              <Toggle checked={onlyFree} onChange={setOnlyFree} label={t.ext.onlyAvailable} />
+              <Toggle
+                checked={onlyFree}
+                onChange={setOnlyFree}
+                label={t.ext.onlyAvailable}
+              />
               <Toggle
                 checked={ignoreRules}
                 onChange={setIgnoreRules}
