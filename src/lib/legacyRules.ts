@@ -1,8 +1,9 @@
 // Rules for books made before they could declare their own (`rules`): the
-// starship assembly and the item grades the app used to have built in. Written
-// in the book format, so nothing else has to know about them.
+// starship assembly, the item grades and the item modifications the app used to
+// have built in. Written in the book format, so nothing else has to know about
+// them.
 import type { Book } from '@/types/book'
-import type { BookRules, BuildDef, GradeRules } from '@/types/rules'
+import type { BookRules, BuildDef, FittingDef, GradeRules, Selector } from '@/types/rules'
 
 const t = (pt: string, en: string) => ({ 'pt-BR': pt, en })
 
@@ -95,9 +96,97 @@ const GRADES: GradeRules = {
   caps: { attack: 2, damage: 3, rolls: 2 },
 }
 
+const keys = (...slugs: string[]): Selector[] => slugs.map((s) => ({ key: `gear:sw-${s}` }))
+
+const weaponMods = (id: string, pt: string, en: string, hosts: Selector[]): FittingDef => ({
+  id,
+  name: t(pt, en),
+  part: { type: 'gear', tag: `modificacao-de-${id}` },
+  hosts,
+  except: [{ tag: 'explosivo' }],
+  // Many named weapons have no tag for what they are.
+  unsure: { type: 'weapon' },
+  maxGrade: 'premium',
+})
+
+const wornMods = (id: string, pt: string, en: string, hosts: Selector[]): FittingDef => ({
+  id,
+  name: t(pt, en),
+  part: { type: 'gear', tag: `modificacao-de-${id}` },
+  hosts,
+  maxGrade: 'premium',
+})
+
+const FOCUS = keys('focus-generator', 'ap-focus-generator', 'ap-focus-generator-chassis')
+const WRISTPAD = keys('wristpad', 'repelling-wristpad', 'ap-wristpad', 'ap-wristpad-chassis')
+const CLOTHES: Selector[] = [
+  { type: 'gear', tag: 'roupa' },
+  ...keys(
+    'all-temperature-cloak',
+    'ap-cape-of-the-orator',
+    'ap-cloak-chassis',
+    'ap-clothes-clandestine',
+    'ap-flightsuit',
+    'ap-jedi-knights-robe',
+    'ap-jedi-masters-robe',
+    'ap-jedi-padawans-robe',
+    'ap-jensaarai-cloak',
+    'ap-mantle-of-the-anomic',
+    'ap-pants-chassis',
+    'ap-sith-acolytes-robe',
+    'ap-sith-lords-robe',
+    'ap-sith-warriors-robe',
+    'ap-tunic-chassis',
+  ),
+]
+
+const FITTINGS: FittingDef[] = [
+  weaponMods('blaster', 'Modificações de blaster', 'Blaster modifications', [
+    { type: 'weapon', tag: 'blaster' },
+    { type: 'weapon', tag: 'projeteis' },
+    { key: 'weapon:sw-ap-blaster-chassis' },
+  ]),
+  weaponMods('arma-de-luz', 'Modificações de arma de luz', 'Lightweapon modifications', [
+    { type: 'weapon', tag: 'sabre-de-luz' },
+    { key: 'weapon:sw-ap-lightweapon-chassis' },
+    { key: 'weapon:sw-ap-darksaber' },
+    { key: 'weapon:sw-ap-inquisitor-saber' },
+  ]),
+  weaponMods('vibroarma', 'Modificações de vibroarma', 'Vibroweapon modifications', [
+    { type: 'weapon', tag: 'vibroarma' },
+    { key: 'weapon:sw-ap-vibroweapon-chassis' },
+    ...keys('ap-handwraps', 'ap-handwraps-chassis'),
+  ]),
+  wornMods('armadura', 'Modificações de armadura', 'Armor modifications', [
+    { type: 'armor' },
+    ...keys('ap-reinforced-chassis'),
+  ]),
+  wornMods('roupa', 'Modificações de roupa', 'Clothing modifications', CLOTHES),
+  wornMods('foco', 'Modificações de foco', 'Focus modifications', FOCUS),
+  wornMods('wristpad', 'Modificações de wristpad', 'Wristpad modifications', WRISTPAD),
+  {
+    id: 'amplificacao',
+    name: t('Amplificações', 'Augments'),
+    part: { type: 'gear', tag: 'amplificacao' },
+    hosts: [
+      { type: 'armor' },
+      { type: 'gear', tag: 'item-vestivel' },
+      ...CLOTHES,
+      ...FOCUS,
+      ...WRISTPAD,
+      ...keys('ap-reinforced-chassis'),
+    ],
+    maxGrade: 'premium',
+    perPerson: 2,
+  },
+]
+
 export function legacyRules(book: Book): BookRules {
   return {
     ...(book.entries.some((e) => e.key.startsWith('ship-hull:')) ? { builds: [SHIP] } : {}),
     ...(book.entries.some((e) => Array.isArray(e.fields?.grades)) ? { grades: GRADES } : {}),
+    ...(book.entries.some((e) => FITTINGS.some((f) => e.tags?.includes(f.part.tag ?? '')))
+      ? { fittings: FITTINGS }
+      : {}),
   }
 }
