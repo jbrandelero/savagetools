@@ -42,3 +42,16 @@ body {
 :where(.st-play) input[type='number']::-webkit-inner-spin-button {
   display: none;
 }
+
+/* A card pulled from the hand turns over as it comes up. */
+@media (prefers-reduced-motion: no-preference) {
+  .st-pulled-card {
+    animation: st-pull-card 0.22s ease-out;
+  }
+}
+@keyframes st-pull-card {
+  from {
+    opacity: 0;
+    transform: perspective(60rem) translateY(3rem) rotateY(-50deg) scale(0.7);
+  }
+}

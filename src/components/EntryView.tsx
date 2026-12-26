@@ -12,6 +12,7 @@ import { LinkedText } from './LinkedText'
 import { Prose } from './Prose'
 import { EntryExtras, EXTRA_FIELDS } from './EntryExtras'
 import { modifiersText as powerModifiers } from '@/lib/powerExtras'
+import type { SourcedEntry } from '@/types/entry'
 import { slugLabel } from '@/i18n/extensions'
 
 /**
@@ -35,15 +36,6 @@ export function EntryView({ entryKey }: { entryKey: string }) {
   }
 
   const name = resolveText(entry.name, lang)
-  const requirements = softBreaks(resolveText(entry.requirements, lang))
-  const fullDescription = softBreaks(resolveText(entry.description, lang))
-  const { body: description, mods: ownModifiers } = splitOutModifiers(fullDescription)
-  // A power built on another lists the modifiers of its base.
-  const modifiersText =
-    entry.type === 'power'
-      ? powerModifiers(entry, lang, (key) => resolved.find((e) => e.key === key))
-      : ownModifiers
-  const modifierItems = splitModifiers(modifiersText)
 
   return (
     <article className="space-y-4">
@@ -88,6 +80,36 @@ export function EntryView({ entryKey }: { entryKey: string }) {
 
       <VariationPicker group={group} currentSource={entry.source} />
 
+      <EntryBody entry={entry} />
+
+      {editing && (
+        <EntryEditor
+          initial={books[entry.source]?.entries.find((e) => e.id === entry.id) ?? entry}
+          defaultBookId={entry.source}
+          onClose={() => setEditing(false)}
+        />
+      )}
+    </article>
+  )
+}
+
+/** Everything a book says about an entry, below its heading. */
+export function EntryBody({ entry }: { entry: SourcedEntry }) {
+  const resolved = useResolvedEntries()
+  const lang = useContentLang()
+  const { t } = useT()
+  const requirements = softBreaks(resolveText(entry.requirements, lang))
+  const fullDescription = softBreaks(resolveText(entry.description, lang))
+  const { body: description, mods: ownModifiers } = splitOutModifiers(fullDescription)
+  // A power built on another lists the modifiers of its base.
+  const modifiersText =
+    entry.type === 'power'
+      ? powerModifiers(entry, lang, (key) => resolved.find((e) => e.key === key))
+      : ownModifiers
+  const modifierItems = splitModifiers(modifiersText)
+
+  return (
+    <>
       {requirements && (
         <section>
           <h2 className="font-display text-sm font-semibold uppercase tracking-wide opacity-70">
@@ -139,15 +161,7 @@ export function EntryView({ entryKey }: { entryKey: string }) {
         selfKey={entry.key}
         sourceId={entry.source}
       />
-
-      {editing && (
-        <EntryEditor
-          initial={books[entry.source]?.entries.find((e) => e.id === entry.id) ?? entry}
-          defaultBookId={entry.source}
-          onClose={() => setEditing(false)}
-        />
-      )}
-    </article>
+    </>
   )
 }
 

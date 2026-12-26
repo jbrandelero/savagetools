@@ -1,9 +1,19 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useCharacters } from '@/store/useCharacters'
 import { BookScopeContext } from '@/hooks/bookScope'
 import { useToast } from '@/store/useToast'
 import { useContentLang, useResolvedEntries, useT } from '@/hooks'
+import {
+  ATTRIBUTE_ICON,
+  gearIcon,
+  powerIcon,
+  skillIcon,
+  SLOT_ICON,
+  TYPE_ICON,
+  weaponIcon,
+} from '@/lib/playIcons'
+import { fold } from '@/lib/text'
 import { newId } from '@/lib/id'
 import { resolveText } from '@/lib/localized'
 import { powerName, powerSkill, upgradesAt, type Upgrade } from '@/lib/powerExtras'
@@ -34,6 +44,7 @@ import {
   type ModPart,
 } from '@/lib/dice'
 import { EntryWindowProvider } from '@/components/EntryWindows'
+import { GameIcon, type IconName } from '@/components/GameIcon'
 import { DeadIcon, FullscreenIcon, JokerIcon, ShakenIcon, SpellBookIcon } from '@/components/icons'
 import { RollCard, type Rolled } from '@/components/character/RollTray'
 import {
@@ -49,12 +60,18 @@ import {
 } from '@/components/character/ui'
 import {
   ConceptInfo,
-  InfoButton,
-  KnownKeys,
   Stepper,
   Tile,
   type Concept,
 } from '@/components/character/playUi'
+import {
+  BookEntries,
+  CardGrid,
+  PlayCard,
+  RollButton,
+  type Fact,
+} from '@/components/character/PlayCard'
+import { BookResults } from '@/components/character/PlayLookup'
 import { SpellBook } from '@/components/character/SpellBook'
 import { PlayShell, useFullscreen } from '@/components/character/PlayShell'
 import { useMedia } from '@/hooks/useMedia'
@@ -64,6 +81,8 @@ import {
   ATTRIBUTES,
   type Attribute,
   type Character,
+  type CharacterArmor,
+  type CharacterGear,
   type CharacterPower,
   type CharacterSkill,
   type CharacterTrait,
@@ -162,12 +181,16 @@ function Console({
   const saveFailed = useCharacters((s) => s.saveFailed)
   const showToast = useToast((s) => s.show)
   const entries = useResolvedEntries()
-  const known = useMemo(() => new Set(entries.map((e) => e.key)), [entries])
+  const byKey = useMemo(() => new Map(entries.map((e) => [e.key, e])), [entries])
   const fullscreen = useFullscreen()
   const sideStatus = useMedia('(min-width: 768px)')
   const sideRolls = useMedia('(min-width: 1024px)')
   const [tab, setTab] = useState<Tab>('traits')
-  const [spellBook, setSpellBook] = useState(false)
+  /** Open at a power's row id, or at the first one ('all'). */
+  const [spellBook, setSpellBook] = useState<string>()
+  const [query, setQuery] = useState('')
+  const [explain, setExplain] = useState(true)
+  const lookup = fold(useDeferredValue(query))
   const [modifier, setModifier] = useState(0)
   const [target, setTarget] = useState(4)
 
@@ -203,6 +226,12 @@ function Console({
       { label: tc.part.armor, value: agile ? d.armorPenalty : 0 },
       { label: tc.part.manual, value: modifier },
     ]
+  }
+
+  /** The sum of those, to show beside the die. */
+  const weight = (parts: ModPart[]) => {
+    const sum = parts.reduce((n, x) => n + x.value, 0)
+    return sum ? signed(sum) : ''
   }
 
   const push = (entry: Omit<Rolled, 'id' | 'who' | 'characterId'>) =>
@@ -413,17 +442,19 @@ function Console({
           <Tile
             on={c.play.shaken}
             onClick={() => play({ shaken: !c.play.shaken })}
-            info={<ConceptInfo concept="shaken" title={t.combat.shaken} className="w-9" />}
+            info={<ConceptInfo concept="shaken" title={t.combat.shaken} className="w-7" />}
           >
+            <ConceptIcon concept="shaken" className="h-5 w-5" />
             {t.combat.shaken}
           </Tile>
           <Tile
             on={c.play.incapacitated}
             onClick={() => play({ incapacitated: !c.play.incapacitated })}
             info={
-              <ConceptInfo concept="incapacitated" title={t.combat.incapacitated} className="w-9" />
+              <ConceptInfo concept="incapacitated" title={t.combat.incapacitated} className="w-7" />
             }
           >
+            <ConceptIcon concept="incapacitated" className="h-5 w-5" />
             {t.combat.incapacitated}
           </Tile>
           {c.play.shaken && (
@@ -446,8 +477,9 @@ function Console({
               on={c.play.states.includes(state)}
               onClass="border-brass bg-brass font-semibold text-ink"
               onClick={() => toggleState(state)}
-              info={<ConceptInfo concept={state} title={t.combat.states[state]} className="w-9" />}
+              info={<ConceptInfo concept={state} title={t.combat.states[state]} className="w-7" />}
             >
+              <ConceptIcon concept={state} className="h-5 w-5" />
               {t.combat.states[state]}
             </Tile>
           ))}
@@ -466,74 +498,113 @@ function Console({
     </Section>
   )
 
+  const skillCard = ({ s, label }: (typeof skills)[number]) => {
+    const parts = partsFor({ attribute: s.attribute, skillRef: s.ref })
+    return (
+      <PlayCard
+        key={s.id}
+        title={label}
+        badge={tc.attr[s.attribute]}
+        keys={[s.key, s.ref && `skill:${s.ref}`]}
+        icon={skillIcon(s)}
+        text={s.ref && t.play.skills[s.ref]}
+      >
+        <RollButton
+          die={stepLabel(s.step)}
+          modifier={weight(parts)}
+          label={`${t.play.roll}: ${label}`}
+          onClick={() => trait(label, s.step, parts)}
+        />
+      </PlayCard>
+    )
+  }
+
+  const unskilled = partsFor({ attribute: 'smarts' })
   const traits = (
-    <Section
-      title={tc.traits}
-      actions={<span className="text-xs opacity-60">{tc.traitsHint}</span>}
-    >
-      <div className="grid grid-cols-5 gap-1.5">
-        {ATTRIBUTES.map((a) => (
-          <Tile
-            key={a}
-            stacked
-            onClick={() => rollAttribute(a)}
-            info={<ConceptInfo concept={a} title={tc.attr[a]} className="w-full" />}
+    <>
+      <Section title={tc.attributes}>
+        <div className="grid grid-cols-5 gap-1.5">
+          {ATTRIBUTES.map((a) => {
+            const mod = weight(partsFor({ attribute: a }))
+            return (
+              <Tile
+                key={a}
+                stacked
+                onClick={() => rollAttribute(a)}
+                info={<ConceptInfo concept={a} title={tc.attr[a]} className="w-full" />}
+              >
+                <GameIcon
+                  name={ATTRIBUTE_ICON[a]}
+                  className="h-7 w-7 text-blood dark:text-brass"
+                />
+                <span className="font-display text-xl font-bold leading-none">
+                  {stepLabel(c.attributes[a])}
+                  {mod && (
+                    <span className="ml-1 text-xs text-red-600 dark:text-red-400">{mod}</span>
+                  )}
+                </span>
+                <span className="max-w-full truncate text-xs opacity-75">{tc.attr[a]}</span>
+              </Tile>
+            )
+          })}
+        </div>
+      </Section>
+      <Section
+        title={tc.skills}
+        actions={<span className="text-xs opacity-70">{tc.traitsHint}</span>}
+      >
+        <CardGrid>
+          {skills.map(skillCard)}
+          <PlayCard
+            title={tc.unskilled}
+            icon="dice-twenty-faces-one"
+            text={t.play.about.unskilled}
           >
-            <span className="font-display text-xl font-bold leading-none">
-              {stepLabel(c.attributes[a])}
-            </span>
-            <span className="max-w-full truncate text-xs opacity-75">{tc.attr[a]}</span>
-          </Tile>
-        ))}
-      </div>
-      <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-1.5">
-        {skills.map(({ s, label }) => (
-          <Tile
-            key={s.id}
-            onClick={() =>
-              trait(label, s.step, partsFor({ attribute: s.attribute, skillRef: s.ref }))
-            }
-            info={
-              <InfoButton
-                title={label}
-                keys={[s.key, s.ref && `skill:${s.ref}`]}
-                text={`${t.play.linkedTo} ${tc.attr[s.attribute]}.\n${t.play.noText}`}
-              />
-            }
+            <RollButton
+              die="d4−2"
+              modifier={weight(unskilled)}
+              label={`${t.play.roll}: ${tc.unskilled}`}
+              onClick={() => trait(tc.unskilled, 0, unskilled)}
+            />
+          </PlayCard>
+          <PlayCard
+            title={tc.runRoll}
+            icon="sprint"
+            text={t.play.about.run}
           >
-            <TraitFace label={label} die={stepLabel(s.step)} />
-          </Tile>
-        ))}
-        <Tile
-          dashed
-          onClick={() => trait(tc.unskilled, 0, partsFor({ attribute: 'smarts' }))}
-          info={<ConceptInfo concept="unskilled" title={tc.unskilled} />}
-        >
-          <TraitFace label={tc.unskilled} die="d4−2" />
-        </Tile>
-        <Tile dashed onClick={run} info={<ConceptInfo concept="run" title={tc.runRoll} />}>
-          <TraitFace label={tc.runRoll} die={`${now.pace}+d${c.runningDie}`} />
-        </Tile>
-      </div>
-    </Section>
+            <RollButton
+              die={`${now.pace}+d${c.runningDie}`}
+              label={`${t.play.roll}: ${tc.runRoll}`}
+              onClick={run}
+            />
+          </PlayCard>
+        </CardGrid>
+      </Section>
+    </>
   )
+
+  const weaponCard = (w: CharacterWeapon) => {
+    const { skill, ref } = attackSkill(c, w)
+    return (
+      <WeaponCard
+        key={w.id}
+        c={c}
+        w={w}
+        skill={`${skill ? skillName(skill, uiLang) : skillName({ ref, name: '' }, uiLang)} ${
+          skill ? stepLabel(skill.step) : 'd4−2'
+        }`}
+        onAttack={(shots) => attack(w, shots)}
+        onDamage={(raise) => damage(w, raise)}
+        onPatch={(x) => patchRow('weapons', w.id, x)}
+      />
+    )
+  }
 
   const combat = (
     <>
       <Section title={tc.weapons}>
         {c.weapons.length === 0 && <p className="text-sm opacity-70">{t.play.noWeapons}</p>}
-        <ul className="divide-y divide-black/10 dark:divide-white/10">
-          {c.weapons.map((w) => (
-            <WeaponRow
-              key={w.id}
-              c={c}
-              w={w}
-              onAttack={(shots) => attack(w, shots)}
-              onDamage={(raise) => damage(w, raise)}
-              onPatch={(p) => patchRow('weapons', w.id, p)}
-            />
-          ))}
-        </ul>
+        <CardGrid wide>{c.weapons.map(weaponCard)}</CardGrid>
       </Section>
       <HitPanel
         c={c}
@@ -549,12 +620,24 @@ function Console({
     </>
   )
 
+  const powerCard = (p: CharacterPower) => (
+    <PowerCard
+      key={p.id}
+      p={p}
+      pp={c.play.pp}
+      skill={powerSkill(c, p)}
+      upgrades={upgradesAt(p.key ? byKey.get(p.key) : undefined, d.rank)}
+      onActivate={(cost) => activate(p, cost)}
+      onBook={() => setSpellBook(p.id)}
+    />
+  )
+
   const powers = (
     <Section
       title={tc.powers}
       actions={
         <button
-          onClick={() => setSpellBook(true)}
+          onClick={() => setSpellBook('all')}
           aria-haspopup="dialog"
           className={`${BTN_PRIMARY} flex items-center gap-2`}
         >
@@ -563,90 +646,98 @@ function Console({
         </button>
       }
     >
-      <ul className="divide-y divide-black/10 dark:divide-white/10">
-        {c.powers.map((p) => (
-          <PowerRow
-            key={p.id}
-            p={p}
-            pp={c.play.pp}
-            skill={powerSkill(c, p)}
-            upgrades={upgradesAt(
-              entries.find((e) => e.key === p.key),
-              d.rank,
-            )}
-            onActivate={(cost) => activate(p, cost)}
-          />
-        ))}
-      </ul>
+      <CardGrid wide>{c.powers.map(powerCard)}</CardGrid>
     </Section>
   )
 
+  const abilities: CharacterTrait[] = c.ancestry.name
+    ? [{ id: 'ancestry', key: c.ancestry.key, name: c.ancestry.name }, ...c.abilities]
+    : c.abilities
+
+  const traitCard = (r: CharacterTrait) => (
+    <PlayCard
+      icon={
+        r.id === 'ancestry'
+          ? 'family-tree'
+          : c.edges.includes(r)
+            ? 'medal'
+            : r.severity
+              ? 'crossed-chains'
+              : 'dna2'
+      }
+      key={r.id}
+      title={r.name}
+      badge={r.severity && tc[r.severity]}
+      keys={[r.key]}
+      note={r.note}
+    />
+  )
+  const traitSection = (title: string, rows: CharacterTrait[]) =>
+    rows.length > 0 && (
+      <Section title={title}>
+        <CardGrid>{rows.map(traitCard)}</CardGrid>
+      </Section>
+    )
+
   const edges = (
     <>
-      <TraitList title={tc.edges} rows={c.edges} />
-      <TraitList title={tc.hindrances} rows={c.hindrances} />
-      <TraitList
-        title={tc.abilities}
-        rows={
-          c.ancestry.name
-            ? [{ id: 'ancestry', key: c.ancestry.key, name: c.ancestry.name }, ...c.abilities]
-            : c.abilities
-        }
-      />
-      {!c.edges.length && !c.hindrances.length && !c.abilities.length && !c.ancestry.name && (
+      {traitSection(tc.edges, c.edges)}
+      {traitSection(tc.hindrances, c.hindrances)}
+      {traitSection(tc.abilities, abilities)}
+      {!c.edges.length && !c.hindrances.length && !abilities.length && (
         <p className="text-sm opacity-70">{t.play.nothing}</p>
       )}
     </>
+  )
+
+  const armorCard = (a: CharacterArmor) => (
+    <PlayCard
+      key={a.id}
+      title={a.name}
+      icon={SLOT_ICON[a.slot]}
+      inPlay={a.equipped}
+      keys={[a.key]}
+      facts={[
+        [tc.armorValue, a.armor !== 0 && signed(a.armor)],
+        [tc.parryBonus, a.parry !== 0 && signed(a.parry)],
+        [tc.slot, tc.slots[a.slot]],
+        [tc.minStr, a.minStr],
+      ]}
+    >
+      <OnOff
+        on={a.equipped}
+        label={tc.equipped}
+        item={a.name}
+        onChange={(equipped) => patchRow('armor', a.id, { equipped })}
+      />
+    </PlayCard>
+  )
+  const gearCard = (g: CharacterGear) => (
+    <PlayCard
+      key={g.id}
+      title={g.name}
+      keys={[g.key]}
+      icon={gearIcon(g.name)}
+      note={g.note}
+    >
+      <PlusMinus
+        label={`${tc.qty}: ${g.name}`}
+        value={g.qty}
+        onChange={(qty) => patchRow('gear', g.id, { qty })}
+      />
+    </PlayCard>
   )
 
   const gear = (
     <>
       {c.armor.length > 0 && (
         <Section title={tc.armor}>
-          <ul className="divide-y divide-black/10 dark:divide-white/10">
-            {c.armor.map((a) => {
-              const facts = [
-                a.armor !== 0 && `${tc.armorValue} +${a.armor}`,
-                a.parry !== 0 && `${tc.parryBonus} ${signed(a.parry)}`,
-                tc.slots[a.slot],
-              ]
-              return (
-                <ItemLine
-                  key={a.id}
-                  item={a}
-                  facts={facts}
-                  action={
-                    <OnOff
-                      on={a.equipped}
-                      label={tc.equipped}
-                      item={a.name}
-                      onChange={(equipped) => patchRow('armor', a.id, { equipped })}
-                    />
-                  }
-                />
-              )
-            })}
-          </ul>
+          <CardGrid>{c.armor.map(armorCard)}</CardGrid>
         </Section>
       )}
       {c.gear.length > 0 && (
         <Section title={tc.gear}>
-          <ul className="divide-y divide-black/10 dark:divide-white/10">
-            {c.gear.map((g) => (
-              <ItemLine
-                key={g.id}
-                item={g}
-                facts={[g.note]}
-                action={
-                  <PlusMinus
-                    label={`${tc.qty}: ${g.name}`}
-                    value={g.qty}
-                    onChange={(qty) => patchRow('gear', g.id, { qty })}
-                  />
-                }
-              />
-            ))}
-          </ul>
+          <CardGrid>{c.gear.map(gearCard)}</CardGrid>
         </Section>
       )}
       {c.money && (
@@ -673,6 +764,93 @@ function Console({
       />
     </Section>
   )
+
+  /** Everything holding the character back, spelled out. */
+  const effects: [string, Concept][] = [
+    ...(c.play.incapacitated ? [[t.combat.incapacitated, 'incapacitated']] : []),
+    ...(c.play.shaken ? [[t.combat.shaken, 'shaken']] : []),
+    ...(c.play.wounds > 0 ? [[`${tc.wounds}: ${c.play.wounds}`, 'wounds']] : []),
+    ...(c.play.fatigue > 0 ? [[`${tc.fatigue}: ${c.play.fatigue}`, 'fatigue']] : []),
+    ...(Object.keys(t.combat.states) as (keyof typeof t.combat.states)[])
+      .filter((state) => c.play.states.includes(state))
+      .map((state) => [t.combat.states[state], state]),
+  ] as [string, Concept][]
+
+  const effectsPanel = effects.length > 0 && (
+    <section
+      aria-label={t.play.effects}
+      className="rounded border border-brass bg-brass/10 px-3 text-sm"
+    >
+      <button
+        onClick={() => setExplain(!explain)}
+        aria-expanded={explain}
+        className="flex w-full items-center gap-2 text-left"
+      >
+        <strong className="shrink-0 font-display">{t.play.effects}</strong>
+        <span className="min-w-0 flex-1 truncate">
+          {!explain && effects.map(([label]) => label).join(' · ')}
+        </span>
+        <span aria-hidden className="text-xs opacity-60">
+          {explain ? '▲' : '▼'}
+        </span>
+      </button>
+      {explain && (
+        <ul className="space-y-1 pb-2">
+          {effects.map(([label, concept]) => (
+            <li key={concept} className="flex gap-2 leading-snug">
+              <ConceptIcon concept={concept} className="mt-0.5 h-4 w-4" />
+              <span>
+                <strong>{label}</strong> — {t.play.about[concept]}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+
+  const found = (...texts: (string | undefined)[]) =>
+    texts.some((text) => text && fold(text).includes(lookup))
+  /** What the character has that answers the search, ready to use from there. */
+  const search = () => {
+    const mine = {
+      skills: skills.filter(({ s, label }) => found(label, s.name)),
+      weapons: c.weapons.filter((w) => found(w.name, w.note)),
+      powers: c.powers.filter((p) => found(p.name, p.alias, p.trapping, p.note)),
+      traits: [...c.edges, ...c.hindrances, ...abilities].filter((r) => found(r.name, r.note)),
+      armor: c.armor.filter((a) => found(a.name)),
+      gear: c.gear.filter((g) => found(g.name, g.note)),
+    }
+    const keys = Object.values(mine).flatMap((rows) =>
+      rows.flatMap((x) => {
+        const row = 's' in x ? x.s : x
+        return [row.key, 'ref' in row && row.ref ? `skill:${row.ref}` : undefined]
+      }),
+    )
+    return (
+      <>
+        {Object.values(mine).some((rows) => rows.length > 0) && (
+          <Section title={t.play.onSheet}>
+            <CardGrid>
+              {mine.skills.map(skillCard)}
+              {mine.traits.map(traitCard)}
+              {mine.armor.map(armorCard)}
+              {mine.gear.map(gearCard)}
+            </CardGrid>
+            {mine.weapons.length + mine.powers.length > 0 && (
+              <div className="mt-2.5">
+                <CardGrid wide>
+                  {mine.weapons.map(weaponCard)}
+                  {mine.powers.map(powerCard)}
+                </CardGrid>
+              </div>
+            )}
+          </Section>
+        )}
+        <BookResults query={lookup} skip={new Set(keys.filter((k): k is string => !!k))} />
+      </>
+    )
+  }
 
   const history = (
     <>
@@ -707,7 +885,7 @@ function Console({
   ]
 
   return (
-    <KnownKeys.Provider value={known}>
+    <BookEntries.Provider value={byKey}>
       <header className="st-panel flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-black/10 px-3 py-2 dark:border-white/10">
         <Link
           to={`/characters/${c.id}`}
@@ -742,8 +920,12 @@ function Console({
           {stats.map(([concept, label, value, changed]) => (
             <div
               key={concept}
-              className="st-stat flex flex-1 items-center rounded border border-black/10 pl-2.5 dark:border-white/10"
+              className="st-stat flex flex-1 items-center rounded sm:gap-1.5 border border-black/10 pl-2.5 dark:border-white/10"
             >
+              <ConceptIcon
+                concept={concept}
+                className="h-6 w-6 text-blood max-sm:hidden dark:text-brass"
+              />
               <div className="flex min-w-0 flex-1 flex-col-reverse py-0.5 text-center">
                 <dt className="truncate text-xs opacity-70">{label}</dt>
                 <dd
@@ -767,8 +949,26 @@ function Console({
       )}
 
       <div className="flex min-h-0 flex-1">
-        {sideStatus && <div className={`${PANE} w-[20.5rem] shrink-0`}>{status}</div>}
+        {sideStatus && <div className={`${PANE} w-[21.5rem] shrink-0`}>{status}</div>}
         <main className="st-main flex min-w-0 flex-1 flex-col">
+          <div className="relative shrink-0 px-3 pt-2">
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.play.lookup}
+              aria-label={t.play.lookup}
+              className={`${INPUT} !pr-11 !text-base`}
+            />
+            {query && (
+              <button
+                onClick={() => setQuery('')}
+                aria-label={t.play.clearLookup}
+                className="absolute bottom-0 right-3 w-11 opacity-70 hover:opacity-100"
+              >
+                ✕
+              </button>
+            )}
+          </div>
           <div
             role="tablist"
             className="flex shrink-0 overflow-x-auto border-b border-black/10 dark:border-white/10"
@@ -777,24 +977,31 @@ function Console({
               <button
                 key={key}
                 role="tab"
-                aria-selected={key === current}
+                aria-selected={!lookup && key === current}
                 onClick={(e) => {
                   setTab(key)
+                  setQuery('')
                   e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' })
                 }}
-                className={`shrink-0 grow border-b-2 px-1.5 text-sm ${
-                  key === current
+                className={`flex shrink-0 grow flex-col items-center justify-center gap-0.5 border-b-2 px-2 py-1 text-sm ${
+                  !lookup && key === current
                     ? 'border-blood font-semibold'
                     : 'border-transparent opacity-75 hover:opacity-100'
                 }`}
               >
+                <GameIcon name={TAB_ICON[key]} className="h-6 w-6" />
                 {t.play.tabs[key]}
               </button>
             ))}
           </div>
           {/* Keyed so each tab starts at its top. */}
-          <div key={current} role="tabpanel" className={`${PANE} min-h-0 flex-1 space-y-3`}>
-            {tabs[current]}
+          <div
+            key={lookup ? 'lookup' : current}
+            role="tabpanel"
+            className={`${PANE} min-h-0 flex-1 space-y-3`}
+          >
+            {!lookup && effectsPanel}
+            {lookup ? search() : tabs[current]}
           </div>
         </main>
         {sideRolls && (
@@ -821,16 +1028,53 @@ function Console({
         <SpellBook
           c={c}
           rank={d.rank}
-          onClose={() => setSpellBook(false)}
+          initialPower={spellBook === 'all' ? undefined : spellBook}
+          onClose={() => setSpellBook(undefined)}
           onCast={(p, cost, detail) => {
             activate(p, cost, detail)
             // Back to the console, where the roll and its payment are.
-            setSpellBook(false)
+            setSpellBook(undefined)
           }}
         />
       )}
-    </KnownKeys.Provider>
+    </BookEntries.Provider>
   )
+}
+
+const TAB_ICON: Record<Tab, IconName> = {
+  status: 'person',
+  traits: 'skills',
+  combat: 'crossed-swords',
+  powers: TYPE_ICON.power,
+  edges: 'medal',
+  gear: 'backpack',
+  notes: 'notebook',
+  rolls: 'rolling-dices',
+}
+
+const CONCEPT_ICON: Partial<Record<Concept, IconName>> = {
+  pace: 'running-shoe',
+  parry: 'sword-clash',
+  toughness: 'shield',
+  wounds: 'broken-heart',
+  fatigue: 'sleepy',
+  bennies: 'token',
+  powerPoints: 'magic-swirl',
+  conviction: 'flame',
+  shaken: 'helmet-head-shot',
+  incapacitated: 'dead-head',
+  distracted: 'star-swirl',
+  vulnerable: 'broken-shield',
+  stunned: 'knocked-out-stars',
+  entangled: 'spider-web',
+  bound: 'manacles',
+  prone: 'falling',
+  bleeding: 'bleeding-wound',
+}
+
+function ConceptIcon({ concept, className }: { concept: Concept; className?: string }) {
+  const name = CONCEPT_ICON[concept]
+  return name ? <GameIcon name={name} className={`shrink-0 ${className}`} /> : null
 }
 
 const PANE = 'overflow-y-auto overscroll-contain p-3'
@@ -838,15 +1082,6 @@ const PANE = 'overflow-y-auto overscroll-contain p-3'
 const MINI = '!min-h-0 h-7 w-9'
 
 type Tab = keyof typeof playEn.tabs
-
-function TraitFace({ label, die }: { label: string; die: string }) {
-  return (
-    <>
-      <span className="line-clamp-2 min-w-0 flex-1 break-words">{label}</span>
-      <span className="shrink-0 font-display text-base font-bold">{die}</span>
-    </>
-  )
-}
 
 /** Wounds or Fatigue. */
 function Track(props: {
@@ -859,11 +1094,15 @@ function Track(props: {
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="flex items-center text-sm">
+        <ConceptIcon
+          concept={props.kind === 'wound' ? 'wounds' : 'fatigue'}
+          className="mr-1.5 h-5 w-5 text-blood dark:text-brass"
+        />
         {props.label}
         <ConceptInfo
           concept={props.kind === 'wound' ? 'wounds' : 'fatigue'}
           title={props.label}
-          className={MINI}
+          className="!min-h-0 h-7 w-7"
         />
       </div>
       <Pips {...props} />
@@ -926,8 +1165,9 @@ function Counter({
   return (
     <div>
       <div className="flex items-center">
+        <ConceptIcon concept={concept} className="mr-1.5 h-5 w-5 text-blood dark:text-brass" />
         <span className="min-w-0 text-sm">{rest.label}</span>
-        <ConceptInfo concept={concept} title={rest.label} className="w-9" />
+        <ConceptInfo concept={concept} title={rest.label} className="w-7" />
         <span className="ml-auto">
           <PlusMinus {...rest} />
         </span>
@@ -1033,43 +1273,18 @@ function HitPanel({
   )
 }
 
-/** Name, facts and info button shared by everything a character owns. */
-function ItemLine({
-  item,
-  facts,
-  action,
-  children,
-}: {
-  item: { key?: string; name: string; note?: string }
-  facts: (string | false | undefined)[]
-  action?: ReactNode
-  children?: ReactNode
-}) {
-  const line = facts.filter(Boolean).join(' · ')
-  return (
-    <li className="space-y-2 py-2 first:pt-0 last:pb-0">
-      <div className="flex items-center gap-1">
-        <InfoButton title={item.name} keys={[item.key]} text={item.note || line} />
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">{item.name}</p>
-          {line && <p className="text-xs opacity-75">{line}</p>}
-        </div>
-        {action}
-      </div>
-      {children}
-    </li>
-  )
-}
-
-function WeaponRow({
+function WeaponCard({
   c,
   w,
+  skill,
   onAttack,
   onDamage,
   onPatch,
 }: {
   c: Character
   w: CharacterWeapon
+  /** Skill rolled to attack, with its die. */
+  skill: string
   onAttack: (shots: number) => void
   onDamage: (raise: boolean) => void
   onPatch: (p: Partial<CharacterWeapon>) => void
@@ -1080,29 +1295,31 @@ function WeaponRow({
   const [chosen, setShots] = useState(1)
   const shots = Math.min(chosen, rof)
   const rollable = parseDamage(w.damage, c.attributes.strength) !== null
-  const facts = [
-    w.damage,
-    w.ap && `${tc.ap} ${w.ap}`,
-    w.range,
-    w.rof && `${tc.rof} ${w.rof}`,
-    w.parry !== 0 && `${tc.parryBonus} ${signed(w.parry)}`,
-    w.note,
+  const facts: Fact[] = [
+    [tc.damage, w.damage],
+    [tc.ap, w.ap],
+    [tc.range, w.range],
+    [tc.rof, w.rof],
+    [tc.parryBonus, w.parry !== 0 && signed(w.parry)],
+    [tc.minStr, w.minStr],
+    [tc.attackSkill, skill],
   ]
   return (
-    <ItemLine
-      item={w}
+    <PlayCard
+      title={w.name}
+      icon={weaponIcon(w)}
+      inPlay={w.ready}
+      keys={[w.key]}
+      note={w.note}
       facts={facts}
-      action={
-        <OnOff
-          on={w.ready}
-          label={tc.ready}
-          item={w.name}
-          onChange={(ready) => onPatch({ ready })}
-        />
-      }
     >
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={() => onAttack(shots)} className={`${BTN_PRIMARY} px-5`}>
+        <button
+          data-play
+          onClick={() => onAttack(shots)}
+          className={`${BTN_PRIMARY} flex items-center gap-2 px-4`}
+        >
+          <GameIcon name="rolling-dices" className="h-5 w-5" />
           {tc.attack}
         </button>
         {rof > 1 && (
@@ -1126,14 +1343,20 @@ function WeaponRow({
         )}
         {rollable && (
           <>
-            <button onClick={() => onDamage(false)} className={`${BTN} px-3`}>
+            <button data-play onClick={() => onDamage(false)} className={`${BTN} px-3`}>
               {tc.damage}
             </button>
-            <button onClick={() => onDamage(true)} className={`${BTN} px-3`}>
+            <button data-play onClick={() => onDamage(true)} className={`${BTN} px-3`}>
               {tc.withRaise}
             </button>
           </>
         )}
+        <OnOff
+          on={w.ready}
+          label={tc.ready}
+          item={w.name}
+          onChange={(ready) => onPatch({ ready })}
+        />
         {c.trackAmmo && w.shots > 0 && (
           <span className="ml-auto flex items-center gap-2 text-sm">
             <span
@@ -1151,16 +1374,17 @@ function WeaponRow({
           </span>
         )}
       </div>
-    </ItemLine>
+    </PlayCard>
   )
 }
 
-function PowerRow({
+function PowerCard({
   p,
   pp,
   skill,
   upgrades,
   onActivate,
+  onBook,
 }: {
   p: CharacterPower
   pp: number
@@ -1168,6 +1392,8 @@ function PowerRow({
   /** Costlier versions the character's Rank allows. */
   upgrades: Upgrade[]
   onActivate: (cost: number) => void
+  /** Opens the spellbook at this power. */
+  onBook: () => void
 }) {
   const { t, uiLang } = useT()
   const tc = t.characters
@@ -1182,18 +1408,20 @@ function PowerRow({
     setVersion(next)
   }
   const name = powerName(p)
-  const facts = [
-    name !== p.name && p.name,
-    p.pp && `${tc.pp} ${p.pp}`,
-    p.range,
-    p.duration,
-    p.note,
-  ].concat(
-    skill && p.source ? skillName(skill, uiLang) : [],
-  )
   return (
-    <ItemLine item={{ ...p, name }} facts={facts}>
-      {p.trapping && <p className="whitespace-pre-line text-sm italic">{p.trapping}</p>}
+    <PlayCard
+      title={name}
+      icon={powerIcon(p.name)}
+      badge={name !== p.name && p.name}
+      keys={[p.key]}
+      facts={[
+        [tc.pp, p.pp],
+        [tc.range, p.range],
+        [tc.duration, p.duration],
+        [tc.arcaneSkill, skill && `${skillName(skill, uiLang)} ${stepLabel(skill.step)}`],
+      ]}
+      note={[p.trapping, p.note].filter(Boolean).join('\n')}
+    >
       {chosen && <p className="text-sm">{resolveText(chosen.text, lang)}</p>}
       <div className="flex flex-wrap items-end gap-2">
         {upgrades.length > 0 && (
@@ -1214,6 +1442,7 @@ function PowerRow({
         )}
         <Stepper label={tc.cost} value={cost} min={0} onChange={setCost} className="w-40" />
         <button
+          data-play
           onClick={() => onActivate(cost)}
           disabled={!skill || cost > pp}
           title={skill ? undefined : tc.arcaneSkill}
@@ -1221,22 +1450,17 @@ function PowerRow({
         >
           {tc.activate}
         </button>
+        <button
+          data-play
+          onClick={onBook}
+          aria-haspopup="dialog"
+          className={`${BTN} flex items-center gap-2 px-3`}
+        >
+          <SpellBookIcon className="h-5 w-5" />
+          {t.play.modifiersFor}
+        </button>
         {!skill && <span className="text-xs text-red-500">{tc.arcaneSkill}: —</span>}
       </div>
-    </ItemLine>
-  )
-}
-
-function TraitList({ title, rows }: { title: string; rows: CharacterTrait[] }) {
-  const { t } = useT()
-  if (rows.length === 0) return null
-  return (
-    <Section title={title}>
-      <ul className="divide-y divide-black/10 dark:divide-white/10">
-        {rows.map((r) => (
-          <ItemLine key={r.id} item={r} facts={[r.severity && t.characters[r.severity], r.note]} />
-        ))}
-      </ul>
-    </Section>
+    </PlayCard>
   )
 }

@@ -131,8 +131,11 @@ algum — não existe backend, conta de usuário ou telemetria.
 - **Modo de jogo**: rolagens com ases e Dado Selvagem já com as penalidades,
   ferimentos, fadiga, estados, Benes, Pontos de Poder, munição, dano sofrido e
   absorção. Troca rápida entre personagens. Ocupa a tela toda, sem o menu do
-  site, e é feito para tablet: botões grandes, tela cheia (F11 ou botão) e um
-  botão de informação em tudo, que abre a descrição em um cartão móvel.
+  site, e é feito para tablet: botões grandes e tela cheia (F11 ou botão).
+- **Consulta rápida** no modo de jogo: perícias, vantagens, armas, poderes e itens são
+  cartas com ícone, números e resumo; um toque puxa a carta com o texto completo. A
+  busca acha o que está na ficha (já com os botões de rolar) e as regras dos
+  livros. Os estados ativos aparecem explicados no topo.
 - **Livro de magias** no modo de jogo: escolha o poder, marque os modificadores,
   leia tudo descrito, conjure e favorite predefinições (as mesmas combinações do
   Construtor de Poderes), cada uma com o nome que você quiser.
@@ -294,6 +297,10 @@ formato de livro em JSON e à documentação que você está lendo.
 - Fontes das skins: Cinzel, EB Garamond, Orbitron, Rajdhani, Barlow e Barlow
   Condensed, via [Fontsource](https://fontsource.org/), sob a SIL Open Font
   License 1.1.
+- Ícones do modo de jogo: [game-icons.net](https://game-icons.net), de Lorc,
+  Delapouite, Lord Berandas, Skoll, sbed, John Colburn, Carl Olsen, DarkZaitzev
+  e Caro Asercion — [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/),
+  sem os fundos. A autoria de cada um está em `src/assets/game-icons.svg`.
 - Ícone do app: “Mighty spanner” de [Lorc](https://lorcblog.blogspot.com/) via
   [game-icons.net](https://game-icons.net/1x1/lorc/mighty-spanner.html) —
   [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
@@ -432,9 +439,13 @@ account and no telemetry.
 - **Play mode**: acing rolls with the Wild Die and current penalties applied,
   wounds, fatigue, states, Bennies, Power Points, ammunition, incoming damage
   and Soak rolls. Quick switching between characters. It takes the whole screen,
-  without the site's menu, and is made for tablets: big buttons, full screen
-  (F11 or a button) and an info button on everything, which opens the
-  description in a movable card.
+  without the site's menu, and is made for tablets: big buttons and full screen
+  (F11 or a button).
+- **Quick reference** in play mode: skills, edges, weapons, powers and items are
+  cards with an icon, numbers and a summary; a tap pulls up the card with the full
+  text. The
+  search finds what is on the sheet (with its roll buttons) and the rules in the
+  books. Active conditions are explained at the top.
 - **Spellbook** in play mode: pick a power, tick its modifiers, read all of them
   described, cast, and favorite presets (the same combinations as the Power
   Builder), each with a name of your choice.
@@ -593,6 +604,10 @@ format and the documentation you are reading.
 - Skin fonts: Cinzel, EB Garamond, Orbitron, Rajdhani, Barlow and Barlow
   Condensed, via [Fontsource](https://fontsource.org/), under the SIL Open Font
   License 1.1.
+- Play mode icons: [game-icons.net](https://game-icons.net), by Lorc, Delapouite,
+  Lord Berandas, Skoll, sbed, John Colburn, Carl Olsen, DarkZaitzev and Caro
+  Asercion — [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), without
+  their backgrounds. Each author is listed in `src/assets/game-icons.svg`.
 - App icon: “Mighty spanner” by [Lorc](https://lorcblog.blogspot.com/) via
   [game-icons.net](https://game-icons.net/1x1/lorc/mighty-spanner.html) —
   [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).

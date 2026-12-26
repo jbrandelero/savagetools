@@ -116,11 +116,14 @@ type Pane = 'powers' | 'modifiers' | 'description'
 export function SpellBook({
   c,
   rank,
+  initialPower,
   onCast,
   onClose,
 }: {
   c: Character
   rank: Rank
+  /** Row id of the power to open at. */
+  initialPower?: string
   onCast: (p: CharacterPower, cost: number, detail: string) => void
   onClose: () => void
 }) {
@@ -136,10 +139,10 @@ export function SpellBook({
   const showToast = useToast((s) => s.show)
   const labels = useLabels()
 
-  const [powerId, setPowerId] = useState(c.powers[0].id)
+  const [powerId, setPowerId] = useState(initialPower ?? c.powers[0].id)
   // Kept per power, so browsing the book does not undo what was ticked.
   const [drafts, setDrafts] = useState<Record<string, Selection>>({})
-  const [pane, setPane] = useState<Pane>('powers')
+  const [pane, setPane] = useState<Pane>(initialPower ? 'modifiers' : 'powers')
   const [naming, setNaming] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
 

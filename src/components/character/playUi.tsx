@@ -1,7 +1,8 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { useEntryWindow } from '@/hooks/entryWindows'
 import { useT } from '@/hooks'
 import { InfoIcon } from '@/components/icons'
+import { BookEntries } from './PlayCard'
 import { BTN, NumInput } from './ui'
 import type { playEn } from '@/i18n/play'
 
@@ -33,9 +34,6 @@ const CONCEPT_KEYS: Partial<Record<Concept, string[]>> = {
   takeHit: ['rule:applying-damage', 'rule:damage'],
 }
 
-/** Keys the character's books can open. */
-export const KnownKeys = createContext<Set<string>>(new Set())
-
 interface InfoProps {
   title: string
   /** Candidate book entries; the first one the books have is opened. */
@@ -49,7 +47,7 @@ interface InfoProps {
 export function InfoButton({ title, keys = [], text, className = 'w-11' }: InfoProps) {
   const { t } = useT()
   const open = useEntryWindow()
-  const known = useContext(KnownKeys)
+  const known = useContext(BookEntries)
   const key = keys.find((k) => k && known.has(k))
   return (
     <button

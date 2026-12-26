@@ -22,6 +22,80 @@ export const playEn = {
   nothing: 'Nothing here yet. Add it on the sheet.',
   noText: "None of this character's books describes this item.",
   linkedTo: 'Skill linked to',
+  lookup: 'Look up anything: skills, gear, rules…',
+  clearLookup: 'Clear search',
+  onSheet: 'On the sheet',
+  inBooks: 'In the books',
+  noResults: 'Nothing found.',
+  effects: 'In effect now',
+  roll: 'Roll',
+  modifiersFor: 'Modifiers',
+  skills: {
+    academics:
+      'History, law, literature and other scholarly subjects.',
+    athletics:
+      'Climbing, jumping, swimming, wrestling, throwing and catching.',
+    battle:
+      'Strategy and tactics; commanding troops.',
+    boating:
+      'Handling boats and ships.',
+    'common-knowledge':
+      'Everyday facts about the world, its people, places and customs.',
+    driving:
+      'Controlling ground vehicles.',
+    electronics:
+      'Using electronic devices and systems.',
+    faith:
+      'Arcane skill of those who draw power from a deity.',
+    fighting:
+      'Attacking in melee. Half of the die goes into Parry.',
+    focus:
+      'Arcane skill of those with an inborn gift.',
+    gambling:
+      'Playing games of chance, and spotting or pulling tricks in them.',
+    hacking:
+      'Programming and breaking into computer systems.',
+    healing:
+      'Treating Wounds, disease and poison; reading forensic clues.',
+    intimidation:
+      'Threatening and forcing others. Can Test a foe, resisted by Spirit.',
+    languages:
+      'Speaking and reading one language. Each language is its own skill.',
+    notice:
+      'Spotting, hearing and sensing what is around; reading people.',
+    occult:
+      'Knowledge of the supernatural, its creatures and rituals.',
+    performance:
+      'Singing, acting, playing and entertaining an audience.',
+    persuasion:
+      'Convincing others and improving their attitude.',
+    piloting:
+      'Controlling aircraft and spacecraft.',
+    psionics:
+      'Arcane skill of those who use the power of the mind.',
+    repair:
+      'Fixing machines and gadgets, or taking them apart.',
+    research:
+      'Finding information in libraries, archives and networks.',
+    riding:
+      'Mounting, controlling and fighting on a mount.',
+    science:
+      'Biology, chemistry, physics and other sciences.',
+    shooting:
+      'Attacking with bows, guns and other ranged weapons.',
+    spellcasting:
+      'Arcane skill of wizards and others who study magic.',
+    stealth:
+      'Hiding and moving unnoticed. Usually opposed by Notice.',
+    survival:
+      'Finding food, water and shelter; tracking and orientation.',
+    taunt:
+      'Mocking and provoking. Can Test a foe, resisted by Smarts.',
+    thievery:
+      'Picking locks and pockets, sleight of hand and disarming traps.',
+    'weird-science':
+      'Arcane skill of those who build strange devices.',
+  } as Record<string, string>,
   book: {
     title: 'Spellbook',
     modifiers: 'Modifiers',
@@ -98,6 +172,80 @@ export const playPt: typeof playEn = {
   nothing: 'Nada aqui ainda. Adicione na ficha.',
   noText: 'Nenhum livro deste personagem descreve este item.',
   linkedTo: 'Perícia ligada a',
+  lookup: 'Consultar: perícias, itens, regras…',
+  clearLookup: 'Limpar busca',
+  onSheet: 'Na ficha',
+  inBooks: 'Nos livros',
+  noResults: 'Nada encontrado.',
+  effects: 'Em efeito agora',
+  roll: 'Rolar',
+  modifiersFor: 'Modificadores',
+  skills: {
+    academics:
+      'História, direito, literatura e outros temas de estudo.',
+    athletics:
+      'Escalar, saltar, nadar, agarrar, arremessar e apanhar.',
+    battle:
+      'Estratégia e tática; comandar tropas.',
+    boating:
+      'Conduzir barcos e navios.',
+    'common-knowledge':
+      'O que se sabe no dia a dia sobre o mundo, seus povos, lugares e costumes.',
+    driving:
+      'Controlar veículos terrestres.',
+    electronics:
+      'Usar aparelhos e sistemas eletrônicos.',
+    faith:
+      'Perícia arcana de quem recebe poder de uma divindade.',
+    fighting:
+      'Atacar corpo a corpo. Metade do dado entra no Aparar.',
+    focus:
+      'Perícia arcana de quem tem um dom inato.',
+    gambling:
+      'Jogos de azar, e perceber ou aplicar truques neles.',
+    hacking:
+      'Programar e invadir sistemas de computador.',
+    healing:
+      'Tratar Ferimentos, doenças e venenos; ler pistas forenses.',
+    intimidation:
+      'Ameaçar e coagir. Serve para Testar um inimigo, que resiste com Espírito.',
+    languages:
+      'Falar e ler um idioma. Cada idioma é uma perícia própria.',
+    notice:
+      'Ver, ouvir e sentir o que está em volta; ler as intenções das pessoas.',
+    occult:
+      'Conhecer o sobrenatural, suas criaturas e rituais.',
+    performance:
+      'Cantar, atuar, tocar e entreter uma plateia.',
+    persuasion:
+      'Convencer os outros e melhorar a atitude deles.',
+    piloting:
+      'Controlar aeronaves e espaçonaves.',
+    psionics:
+      'Perícia arcana de quem usa o poder da mente.',
+    repair:
+      'Consertar máquinas e aparelhos, ou desmontá-los.',
+    research:
+      'Achar informação em bibliotecas, arquivos e redes.',
+    riding:
+      'Montar, controlar e lutar sobre uma montaria.',
+    science:
+      'Biologia, química, física e outras ciências.',
+    shooting:
+      'Atacar com arcos, armas de fogo e outras armas à distância.',
+    spellcasting:
+      'Perícia arcana de magos e de quem estuda magia.',
+    stealth:
+      'Esconder-se e mover-se sem ser notado. Em geral, contra Perceber.',
+    survival:
+      'Achar comida, água e abrigo; rastrear e se orientar.',
+    taunt:
+      'Zombar e provocar. Serve para Testar um inimigo, que resiste com Astúcia.',
+    thievery:
+      'Abrir fechaduras, bater carteiras, prestidigitação e desarmar armadilhas.',
+    'weird-science':
+      'Perícia arcana de quem constrói aparelhos estranhos.',
+  },
   book: {
     title: 'Livro de magias',
     modifiers: 'Modificadores',
