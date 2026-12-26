@@ -4,6 +4,8 @@ import { useLibrary, type PowerBuild } from '@/store/useLibrary'
 import { useResolvedEntries, useContentLang, useT } from '@/hooks'
 import { entryField, resolveText } from '@/lib/localized'
 import { sourceBadgeStyle } from '@/lib/sources'
+import { signed } from '@/lib/dice'
+import { upgradesOf } from '@/lib/powerExtras'
 import { categoryLabel } from '@/i18n/categories'
 import { FavoriteStar } from '@/components/FavoriteStar'
 import { EntryView } from '@/components/EntryView'
@@ -76,12 +78,15 @@ export function Favorites() {
 
   function modLabel(b: PowerBuild): string {
     const pool = customMods[b.powerKey] ?? []
+    const version = upgradesOf(byKey.get(b.powerKey))[b.version ?? -1]
     const names = [
+      ...(version ? [`${t.ext.version}: ${t.ranks[version.rank]}`] : []),
       ...b.own,
       ...b.gen.map((k) => resolveText(byKey.get(k)?.name, lang) || k),
       ...(b.customIds ?? []).map(
         (id) => pool.find((c) => c.id === id)?.name ?? '?',
       ),
+      ...(b.extra ? [`${signed(b.extra)} PP`] : []),
     ]
     return names.join(', ')
   }

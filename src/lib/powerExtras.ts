@@ -23,6 +23,14 @@ export function upgradesOf(entry: Entry | undefined): Upgrade[] {
   }))
 }
 
+/** What a saved combination costs beyond the power and its modifiers. */
+export function buildSurcharge(
+  entry: Entry | undefined,
+  b: { version?: number; extra?: number },
+): number {
+  return (upgradesOf(entry)[b.version ?? -1]?.pp ?? 0) + (b.extra ?? 0)
+}
+
 export function upgradesAt(entry: Entry | undefined, rank: Rank): Upgrade[] {
   return upgradesOf(entry).filter((u) => RANKS.indexOf(u.rank) <= RANKS.indexOf(rank))
 }

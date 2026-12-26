@@ -1,15 +1,10 @@
 import { useMemo, useState } from 'react'
-import { useResolvedEntries, useContentLang, useT } from '@/hooks'
+import { useResolvedEntries, useT } from '@/hooks'
+import { modValue, usePowerMods, type ModDesc } from '@/hooks/powerMods'
 import { useLibrary } from '@/store/useLibrary'
 import { useToast } from '@/store/useToast'
-import { resolveText } from '@/lib/localized'
-import {
-  costMin,
-  costVariable,
-  parseCostOptions,
-  parseModifiers,
-} from '@/lib/powerBuild'
-import { modifiersText } from '@/lib/powerExtras'
+import { costMin, costVariable } from '@/lib/powerBuild'
+import { buildSurcharge } from '@/lib/powerExtras'
 
 function newId(): string {
   try {
@@ -17,16 +12,6 @@ function newId(): string {
   } catch {
     return `b_${Date.now()}_${Math.floor(Math.random() * 1e6)}`
   }
-}
-
-interface ModDesc {
-  id: string // gen: entry key; own: "own:"+name; custom: "custom:"+id
-  label: string
-  cost: string | undefined
-  options: number[]
-  group: 'own' | 'gen' | 'custom'
-  desc?: string
-  customId?: string // for removable custom mods
 }
 
 export function PowerBuilderPanel({
@@ -37,12 +22,10 @@ export function PowerBuilderPanel({
   buildId?: string
 }) {
   const { t } = useT()
-  const lang = useContentLang()
   const entries = useResolvedEntries()
   const builds = useLibrary((s) => s.builds)
   const addBuild = useLibrary((s) => s.addBuild)
   const updateBuild = useLibrary((s) => s.updateBuild)
-  const customStore = useLibrary((s) => s.customMods[powerKey])
   const addCustomMod = useLibrary((s) => s.addCustomMod)
   const removeCustomMod = useLibrary((s) => s.removeCustomMod)
   const showToast = useToast((s) => s.show)
@@ -52,57 +35,9 @@ export function PowerBuilderPanel({
     [entries, powerKey],
   )
 
-  const generalMods: ModDesc[] = useMemo(
-    () =>
-      entries
-        .filter((e) => e.type === 'power' && e.category === 'modifier')
-        .sort((a, b) =>
-          resolveText(a.name, lang).localeCompare(resolveText(b.name, lang)),
-        )
-        .map((e) => {
-          const cost = e.fields?.cost as string | undefined
-          return {
-            id: e.key,
-            label: resolveText(e.name, lang),
-            cost,
-            options: parseCostOptions(cost),
-            group: 'gen' as const,
-            desc: resolveText(e.summary ?? e.description, lang),
-          }
-        }),
-    [entries, lang],
-  )
-
-  const ownMods: ModDesc[] = useMemo(
-    () =>
-      (power
-        ? parseModifiers(modifiersText(power, lang, (key) => entries.find((e) => e.key === key)))
-        : []
-      ).map(
-        (m) => ({
-          id: `own:${m.name}`,
-          label: m.name,
-          cost: m.cost,
-          options: parseCostOptions(m.cost),
-          group: 'own' as const,
-          desc: m.desc,
-        }),
-      ),
-    [power, entries, lang],
-  )
-
-  const customMods: ModDesc[] = useMemo(
-    () =>
-      (customStore ?? []).map((c) => ({
-        id: `custom:${c.id}`,
-        label: c.name,
-        cost: c.cost >= 0 ? `+${c.cost}` : String(c.cost),
-        options: [c.cost],
-        group: 'custom' as const,
-        desc: c.desc,
-        customId: c.id,
-      })),
-    [customStore],
+  const allMods = usePowerMods(power, powerKey)
+  const [ownMods, generalMods, customMods] = (['own', 'gen', 'custom'] as const).map((g) =>
+    allMods.filter((m) => m.group === g),
   )
 
   const existing = buildId ? builds.find((b) => b.id === buildId) : undefined
@@ -125,12 +60,10 @@ export function PowerBuilderPanel({
     ...own.map((n) => `own:${n}`),
     ...cus.map((id) => `custom:${id}`),
   ])
-  const allMods = [...ownMods, ...generalMods, ...customMods]
 
-  const valueOf = (m: ModDesc): number =>
-    choices[m.id] ?? m.options[0] ?? costMin(m.cost)
+  const valueOf = (m: ModDesc) => modValue(m, choices)
 
-  let total = costMin(basePP)
+  let total = costMin(basePP) + (existing ? buildSurcharge(power, existing) : 0)
   for (const m of allMods) if (selectedIds.has(m.id)) total += valueOf(m)
   if (total < 1) total = 1
   const variable = costVariable(basePP) || /\D/.test(basePP.replace(/^\+/, ''))

@@ -17,6 +17,8 @@ export interface Rolled {
   power?: { cost: number; paid: boolean }
   /** Soak roll: the hit waiting for its result. */
   soak?: { damage: number; ap: number; done: boolean }
+  /** What went into the roll, such as a power's modifiers. */
+  detail?: string
   /** AP shown next to a damage roll. */
   ap?: string
 }
@@ -92,6 +94,7 @@ export function RollCard({
             {r.label}
             {r.ap && <span className="font-normal opacity-70"> · {tc.ap} {r.ap}</span>}
           </div>
+          {r.detail && <div className="text-xs opacity-75">{r.detail}</div>}
           {verdict && (
             <div className={`text-sm ${failed ? 'text-red-600 dark:text-red-400' : ''}`}>
               {verdict}

@@ -34,7 +34,7 @@ import {
   type ModPart,
 } from '@/lib/dice'
 import { EntryWindowProvider } from '@/components/EntryWindows'
-import { DeadIcon, FullscreenIcon, JokerIcon, ShakenIcon } from '@/components/icons'
+import { DeadIcon, FullscreenIcon, JokerIcon, ShakenIcon, SpellBookIcon } from '@/components/icons'
 import { RollCard, type Rolled } from '@/components/character/RollTray'
 import {
   BTN,
@@ -55,6 +55,7 @@ import {
   Tile,
   type Concept,
 } from '@/components/character/playUi'
+import { SpellBook } from '@/components/character/SpellBook'
 import { PlayShell, useFullscreen } from '@/components/character/PlayShell'
 import { useMedia } from '@/hooks/useMedia'
 import type { playEn } from '@/i18n/play'
@@ -166,6 +167,7 @@ function Console({
   const sideStatus = useMedia('(min-width: 768px)')
   const sideRolls = useMedia('(min-width: 1024px)')
   const [tab, setTab] = useState<Tab>('traits')
+  const [spellBook, setSpellBook] = useState(false)
   const [modifier, setModifier] = useState(0)
   const [target, setTarget] = useState(4)
 
@@ -259,14 +261,14 @@ function Console({
     })
   }
 
-  const activate = (p: CharacterPower, cost: number) => {
+  const activate = (p: CharacterPower, cost: number, detail?: string) => {
     const arcane = powerSkill(c, p)
     if (!arcane) return
     trait(
       `${p.name} (${skillName(arcane, uiLang)})`,
       arcane.step,
       partsFor({ attribute: arcane.attribute, skillRef: arcane.ref }),
-      { target: 4, power: { cost, paid: false } },
+      { target: 4, power: { cost, paid: false }, detail },
     )
   }
 
@@ -548,7 +550,19 @@ function Console({
   )
 
   const powers = (
-    <Section title={tc.powers}>
+    <Section
+      title={tc.powers}
+      actions={
+        <button
+          onClick={() => setSpellBook(true)}
+          aria-haspopup="dialog"
+          className={`${BTN_PRIMARY} flex items-center gap-2`}
+        >
+          <SpellBookIcon className="h-6 w-6" />
+          {t.play.book.title}
+        </button>
+      }
+    >
       <ul className="divide-y divide-black/10 dark:divide-white/10">
         {c.powers.map((p) => (
           <PowerRow
@@ -801,6 +815,19 @@ function Console({
           </div>
           {rollSettings}
         </div>
+      )}
+
+      {spellBook && (
+        <SpellBook
+          c={c}
+          rank={d.rank}
+          onClose={() => setSpellBook(false)}
+          onCast={(p, cost, detail) => {
+            activate(p, cost, detail)
+            // Back to the console, where the roll and its payment are.
+            setSpellBook(false)
+          }}
+        />
       )}
     </KnownKeys.Provider>
   )

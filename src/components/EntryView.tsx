@@ -9,6 +9,7 @@ import { sourceBadgeStyle } from '@/lib/sources'
 import { categoryLabel } from '@/i18n/categories'
 import { softBreaks, splitOutModifiers, splitModifiers } from '@/lib/powerBuild'
 import { LinkedText } from './LinkedText'
+import { Prose } from './Prose'
 import { EntryExtras, EXTRA_FIELDS } from './EntryExtras'
 import { modifiersText as powerModifiers } from '@/lib/powerExtras'
 import { slugLabel } from '@/i18n/extensions'
@@ -99,23 +100,7 @@ export function EntryView({ entryKey }: { entryKey: string }) {
       )}
 
       {description && (
-        <section className="space-y-2 leading-relaxed">
-          {splitProse(description).map((para, i) => {
-            const m = para.match(/^([A-ZÀ-Ú][^:]{1,34}):\s+([\s\S]*)$/)
-            return (
-              <p key={i}>
-                {m ? (
-                  <>
-                    <strong className="font-semibold">{m[1]}:</strong>{' '}
-                    <LinkedText text={m[2]} selfKey={entry.key} sourceId={entry.source} />
-                  </>
-                ) : (
-                  <LinkedText text={para} selfKey={entry.key} sourceId={entry.source} />
-                )}
-              </p>
-            )
-          })}
-        </section>
+        <Prose text={description} selfKey={entry.key} sourceId={entry.source} />
       )}
 
       {modifierItems.length > 0 && (
@@ -164,37 +149,6 @@ export function EntryView({ entryKey }: { entryKey: string }) {
       )}
     </article>
   )
-}
-
-/**
- * Break a run-on description into readable paragraphs: at explicit line breaks,
- * before inline "Label:" sub-rules, and by grouping sentences in long walls.
- */
-function splitProse(text: string): string[] {
-  const t = softBreaks(text).trim()
-  if (!t) return []
-  const out: string[] = []
-  for (const raw of t.split(/\n+/)) {
-    // Break before a capitalized "Label:" that starts after a sentence end.
-    const segments = raw.split(
-      /(?<=[.!?"”)])\s+(?=[A-ZÀ-Ú][^.:!?]{1,34}:\s)/u,
-    )
-    for (const seg of segments) {
-      const s = seg.trim()
-      if (!s) continue
-      const hasLabel = /^[A-ZÀ-Ú][^:]{1,34}:\s/.test(s)
-      if (hasLabel || s.length <= 300) {
-        out.push(s)
-        continue
-      }
-      // Long unlabeled wall: group into paragraphs of two sentences.
-      const sentences = s.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ú"“])/u)
-      for (let i = 0; i < sentences.length; i += 2) {
-        out.push(sentences.slice(i, i + 2).join(' ').trim())
-      }
-    }
-  }
-  return out.filter(Boolean)
 }
 
 /** Split a special-abilities blob into "Label: text" items for list rendering. */

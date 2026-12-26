@@ -131,11 +131,13 @@ export function EntryWindowProvider({
     if (windows.length === 0) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
+      // Tells a dialog underneath that this key press is already spent.
+      e.preventDefault()
       const top = windows.reduce((a, b) => (b.z > a.z ? b : a))
       close(top.key)
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
   }, [windows, close])
 
   return (

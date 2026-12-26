@@ -57,6 +57,10 @@ export interface PowerBuild {
   choices?: Record<string, number>
   /** Ids of selected custom modifiers (defined per-power in `customMods`). */
   customIds?: string[]
+  /** Chosen costlier version: index in the power's `upgrades`. */
+  version?: number
+  /** Power Points adjusted by hand on top of the calculated cost. */
+  extra?: number
 }
 
 /** One reference inside an encounter: a compendium entry plus GM annotations. */

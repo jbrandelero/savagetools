@@ -94,3 +94,13 @@ export function FullscreenIcon({ className }: { className?: string }) {
     </svg>
   )
 }
+
+/** Open book with a star rising from it. */
+export function SpellBookIcon({ className }: { className?: string }) {
+  return (
+    <svg {...LINE} className={className}>
+      <path d="M12 21c-2.5-2-5.5-2.5-10-2.5V8c1.5 0 2.8.1 4 .3M12 21c2.5-2 5.5-2.5 10-2.5V8c-1.5 0-2.8.1-4 .3M12 21v-6" />
+      <path d="M12 1.5l1.5 3.8 3.8 1.5-3.8 1.5L12 12.1l-1.5-3.8-3.8-1.5 3.8-1.5z" />
+    </svg>
+  )
+}
