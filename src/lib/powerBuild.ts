@@ -41,12 +41,11 @@ export function splitModifiers(text: string): string[] {
 }
 
 /**
- * A power's OWN modifiers, taken ONLY from its "Modificadores" block — the same
+ * A power's modifiers, read ONLY from its "Modificadores" block — the same
  * items shown in the description's bullet list — so body text like "Exausto
  * (-2)" is never mistaken for a modifier.
  */
-export function extractBlockModifiers(desc: string): ParsedMod[] {
-  const { mods } = splitOutModifiers(softBreaks(desc))
+export function parseModifiers(mods: string): ParsedMod[] {
   if (!mods) return []
   const out: ParsedMod[] = []
   const seen = new Set<string>()

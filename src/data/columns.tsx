@@ -3,6 +3,7 @@ import type { EntryType, SourcedEntry } from '@/types/entry'
 import type { Dict } from '@/i18n'
 import { entryField as field, resolveText } from '@/lib/localized'
 import { categoryLabel } from '@/i18n/categories'
+import { slugLabel } from '@/i18n/extensions'
 
 export interface Column {
   key: string
@@ -10,6 +11,8 @@ export interface Column {
   /** Fixed width (Tailwind class fragment or CSS value). */
   width?: string
   align?: 'left' | 'right' | 'center'
+  /** From a book extension: shown only when some row has a value. */
+  optional?: boolean
   /** Sort/plain value. */
   value: (e: SourcedEntry, lang: string) => string
   /** Optional rich cell; falls back to value(). */
@@ -78,6 +81,7 @@ const MIDDLE: Record<EntryType, Column[]> = {
     { key: 'pp', label: (t) => t.fields.pp, width: '4rem', align: 'right', value: (e, lang) => field(e, 'pp', lang) },
     { key: 'range', label: (t) => t.fields.range, width: '8rem', value: (e, lang) => field(e, 'range', lang) },
     { key: 'duration', label: (t) => t.fields.duration, width: '8rem', value: (e, lang) => field(e, 'duration', lang) },
+    { key: 'alignment', label: (t) => t.fields.alignment, width: '7rem', optional: true, value: (e, lang) => slugLabel(field(e, 'alignment', lang), lang) },
   ],
   skill: [
     { key: 'attribute', label: (t) => t.fields.attribute, width: '8rem', value: (e, lang) => field(e, 'attribute', lang) },
@@ -106,6 +110,7 @@ const MIDDLE: Record<EntryType, Column[]> = {
   'setting-rule': [categoryColWide],
   bestiary: [
     { key: 'wildCard', label: (t) => t.fields.wildCard, width: '6rem', align: 'center', value: (e) => (e.fields?.wildCard ? '★' : '') },
+    { key: 'danger', label: (t) => t.fields.danger, width: '6rem', align: 'center', optional: true, value: (e, lang) => field(e, 'danger', lang) },
   ],
 }
 
@@ -121,7 +126,12 @@ const typeCol: Column = {
  * Columns for a browse view. `type === undefined` = the "All" view, which shows
  * a generic Name / Type / Source layout.
  */
-export function columnsFor(type: EntryType | undefined): Column[] {
+export function columnsFor(
+  type: EntryType | undefined,
+  rows: SourcedEntry[],
+  lang: string,
+): Column[] {
   if (!type) return [nameCol, typeCol]
-  return [nameCol, ...MIDDLE[type]]
+  const used = (c: Column) => !c.optional || rows.some((e) => c.value(e, lang))
+  return [nameCol, ...MIDDLE[type].filter(used)]
 }

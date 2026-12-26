@@ -130,6 +130,14 @@ algum — não existe backend, conta de usuário ou telemetria.
 - **Modo de jogo**: rolagens com ases e Dado Selvagem já com as penalidades,
   ferimentos, fadiga, estados, Benes, Pontos de Poder, munição, dano sofrido e
   absorção. Troca rápida entre personagens.
+- **Requisitos conferidos**: vantagens com `fields.req` ficam travadas até o
+  personagem cumprir as condições (dá para ignorar).
+
+### Naves
+
+- **Montador de naves** com os cascos e peças dos seus livros: confere Pontos de
+  Montagem, Suportes de Arma, suítes, casco mínimo e peças exigidas, e calcula o
+  preço. O link aparece em Equipamento quando um livro ativo tem cascos.
 
 ### Skins
 
@@ -216,6 +224,18 @@ npm run validate:books # valida todos os JSONs de livro contra o schema
   "fields": {}                    // dados por tipo (pp, damage, range, …)
 }
 ```
+
+Campos opcionais que o app entende em `fields`:
+
+| Campo | Onde | O que faz |
+|---|---|---|
+| `req` | vantagem | Condições estruturadas: `rank`, `edge`, `trait` + `die`, `power`, `any`, `text` |
+| `source`, `alignment`, `base`, `upgrades` | poder | Perícia arcana, alinhamento, poder que empresta os modificadores, versões superiores |
+| `traits` | ancestralidade | `[{code, value, name}]`; vão para a ficha |
+| `grades`, `slots` | equipamento | Graus do item; o app pergunta qual e calcula o preço |
+| `danger` | criatura | Nível de perigo, de 1 a 6 |
+
+No livro, `requires` lista os `id` dos livros de que ele depende.
 
 Só `id`, `type` e `name` são obrigatórios. **`id` e `key` são sempre em inglês**
 (estáveis entre idiomas) e são derivados automaticamente do tipo + nome em
@@ -403,6 +423,14 @@ account and no telemetry.
 - **Play mode**: acing rolls with the Wild Die and current penalties applied,
   wounds, fatigue, states, Bennies, Power Points, ammunition, incoming damage
   and Soak rolls. Quick switching between characters.
+- **Checked requirements**: edges with `fields.req` stay locked until the
+  character meets the conditions (can be ignored).
+
+### Ships
+
+- **Ship builder** using the hulls and parts in your books: checks Assembly
+  Points, hardpoints, suites, minimum hull and required parts, and works out the
+  price. The link shows up under Gear when an active book has hulls.
 
 ### Skins
 
@@ -487,6 +515,18 @@ npm run validate:books # validate every book JSON against the schema
   "fields": {}                    // type-specific data (pp, damage, range, …)
 }
 ```
+
+Optional `fields` the app understands:
+
+| Field | On | What it does |
+|---|---|---|
+| `req` | edge | Structured conditions: `rank`, `edge`, `trait` + `die`, `power`, `any`, `text` |
+| `source`, `alignment`, `base`, `upgrades` | power | Arcane skill, alignment, power that lends its modifiers, costlier versions |
+| `traits` | ancestry | `[{code, value, name}]`; copied to the sheet |
+| `grades`, `slots` | gear | Grades of the item; the app asks which and works out the price |
+| `danger` | creature | Danger level, 1 to 6 |
+
+On the book, `requires` lists the `id`s of the books it builds on.
 
 Only `id`, `type` and `name` are required. **`id` and `key` are always in
 English** (language-stable) and are auto-derived from type + the English name

@@ -6,9 +6,10 @@ import { resolveText } from '@/lib/localized'
 import {
   costMin,
   costVariable,
-  extractBlockModifiers,
   parseCostOptions,
+  parseModifiers,
 } from '@/lib/powerBuild'
+import { modifiersText } from '@/lib/powerExtras'
 
 function newId(): string {
   try {
@@ -74,7 +75,10 @@ export function PowerBuilderPanel({
 
   const ownMods: ModDesc[] = useMemo(
     () =>
-      (power ? extractBlockModifiers(resolveText(power.description, lang)) : []).map(
+      (power
+        ? parseModifiers(modifiersText(power, lang, (key) => entries.find((e) => e.key === key)))
+        : []
+      ).map(
         (m) => ({
           id: `own:${m.name}`,
           label: m.name,
@@ -84,7 +88,7 @@ export function PowerBuilderPanel({
           desc: m.desc,
         }),
       ),
-    [power, lang],
+    [power, entries, lang],
   )
 
   const customMods: ModDesc[] = useMemo(

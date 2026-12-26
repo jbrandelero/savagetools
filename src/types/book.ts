@@ -15,6 +15,8 @@ export interface BookMeta {
   core?: boolean
   /** Grouping label, e.g. "core" | "compendium" | "example" | "homebrew". */
   category?: string
+  /** Ids of the books this one builds on. */
+  requires?: string[]
   /** Cover image as a data: URI (base64). Lives in the book file. */
   cover?: string
 }
@@ -32,6 +34,7 @@ export interface Book {
   version?: string
   publisher?: string
   category?: string
+  requires?: string[]
   cover?: string
   entries: Entry[]
 }

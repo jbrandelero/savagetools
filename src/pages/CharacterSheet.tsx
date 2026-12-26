@@ -19,7 +19,13 @@ import {
   skillName,
   strengthGap,
 } from '@/lib/swade'
+import { checkRequirements, reqLabel } from '@/lib/requirements'
+import { GRADE_VALUE, gradesOf, slotsOf, type Grade } from '@/lib/grades'
+import { isShipKey } from '@/lib/ships'
+import { GradeDialog } from '@/components/character/GradeDialog'
 import {
+  graded,
+  toAncestryTraits,
   toArmor,
   toGear,
   toHindrance,
@@ -59,6 +65,9 @@ import {
 import type { EntryType, SourcedEntry } from '@/types/entry'
 
 const PORTRAIT_DIM = 256
+
+/** Starship parts share the gear and weapon types but nobody carries them. */
+const characterItem = (e: SourcedEntry) => !isShipKey(e.key)
 
 /** Lists on the sheet whose rows are plain `{ id, ... }` objects. */
 type ListKey =
@@ -123,7 +132,23 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
   const books = c.books ?? visibleBookIds(activeBooks)
   const entries = useResolvedEntries()
   const known = useMemo(() => new Set(entries.map((e) => e.key)), [entries])
+  const byKey = useMemo(() => new Map(entries.map((e) => [e.key, e])), [entries])
   const [picking, setPicking] = useState<PickTarget | null>(null)
+  const [grading, setGrading] = useState<SourcedEntry | null>(null)
+  const nameOf = (key: string) => resolveText(byKey.get(key)?.name, lang) || key
+  const words = { ranks: t.ranks, or: t.ext.or }
+
+  /** Structured requirements of an edge against this sheet. */
+  const edgeCheck = (e: SourcedEntry) => {
+    const { unmet, ask } = checkRequirements(c, e)
+    const say = (list: typeof unmet) => list.map((r) => reqLabel(r, words, nameOf)).join(', ')
+    const note = unmet.length
+      ? `${t.ext.requires}: ${say(unmet)}`
+      : ask.length
+        ? `${t.ext.askTable}: ${say(ask)}`
+        : undefined
+    return { blocked: unmet.length > 0, note }
+  }
   const d = derive(c)
 
   const patch = (p: Partial<Character>) => update(c.id, (x) => ({ ...x, ...p }))
@@ -140,11 +165,18 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
       [key]: (x[key] as { id: string }[]).filter((r) => r.id !== rowId),
     }))
 
-  const pick = (e: SourcedEntry) => {
+  const pick = (e: SourcedEntry, grade?: Grade) => {
+    const grades = gradesOf(e)
+    if (!grade && grades.length > 1) return setGrading(e)
+    const paid = graded(e, grade ?? grades[0])
     const name = resolveText(e.name, lang)
     switch (picking) {
       case 'ancestry':
-        patch({ ancestry: { key: e.key, name } })
+        patch({
+          ancestry: { key: e.key, name },
+          // The previous ancestry takes its traits along.
+          abilities: [...c.abilities.filter((a) => !a.ancestral), ...toAncestryTraits(e, lang)],
+        })
         setPicking(null)
         return
       case 'skills': {
@@ -161,16 +193,16 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
         add('hindrances', toHindrance(e, lang))
         break
       case 'powers':
-        add('powers', toPower(e, lang))
+        add('powers', toPower(e, lang, (key) => byKey.get(key)))
         break
       case 'weapons':
-        add('weapons', { ...toWeapon(e, lang), ready: !c.weapons.some((w) => w.ready) })
+        add('weapons', { ...toWeapon(e, lang), ...paid, ready: !c.weapons.some((w) => w.ready) })
         break
       case 'armor':
-        add('armor', toArmor(e, lang))
+        add('armor', { ...toArmor(e, lang), ...paid })
         break
       case 'gear':
-        add('gear', toGear(e, lang))
+        add('gear', { ...toGear(e, lang), ...paid })
         break
       default:
         return
@@ -200,6 +232,20 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
       )}
     </>
   )
+
+  /** "Protótipo (G 2) · Preço 4.000", for enhanced items. */
+  const gradeLine = (item: { key?: string; grade?: Grade; price?: number }) => {
+    if (!item.grade) return undefined
+    const entry = item.key ? byKey.get(item.key) : undefined
+    const slots = entry && slotsOf(entry, item.grade)
+    return [
+      `${t.ext.grades[item.grade]} (G ${GRADE_VALUE[item.grade]})`,
+      `${t.ext.price}: ${(item.price ?? 0).toLocaleString(uiLang)}`,
+      slots != null && `${t.ext.slots}: ${slots}`,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
 
   const weightField = (value: number, onChange: (n: number) => void) =>
     c.trackLoad && (
@@ -455,6 +501,11 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
           actions={addButtons('edges', () => add('edges', { id: newId(), name: '' }))}
           onEdit={(rid, p) => edit('edges', rid, p)}
           onDrop={(rid) => drop('edges', rid)}
+          warn={(row) => {
+            const entry = row.key ? byKey.get(row.key) : undefined
+            const state = entry && edgeCheck(entry)
+            return state?.blocked ? state.note : undefined
+          }}
         />
         <TraitSection
           title={tc.abilities}
@@ -506,6 +557,7 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
                   <Toggle checked={w.ready} onChange={(ready) => set({ ready })} label={tc.ready} />
                 }
                 warning={strengthGap(c, w.minStr) > 0 ? tc.weakFor : undefined}
+                detail={gradeLine(w)}
               >
                 <Text label={tc.damage} value={w.damage} onChange={(damage) => set({ damage })} />
                 <Text label={tc.ap} value={w.ap} onChange={(ap) => set({ ap })} />
@@ -587,6 +639,7 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
                     />
                   }
                   warning={strengthGap(c, a.minStr) > 0 ? tc.weakFor : undefined}
+                  detail={gradeLine(a)}
                 >
                   <Field label={tc.armorValue}>
                     <NumInput value={a.armor} onChange={(armor) => set({ armor })} />
@@ -646,6 +699,7 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
                   known={known}
                   onName={(name) => set({ name })}
                   onDrop={() => drop('gear', g.id)}
+                  detail={gradeLine(g)}
                 >
                   <Field label={tc.qty}>
                     <NumInput value={g.qty} min={0} onChange={(qty) => set({ qty })} />
@@ -757,8 +811,21 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
           title={`${tc.pick}: ${picking === 'ancestry' ? tc.ancestry : tc[picking]}`}
           onlyType={PICK_TYPE[picking]}
           picked={pickedKeys()}
-          onPick={pick}
-          onClose={() => setPicking(null)}
+          filter={characterItem}
+          check={picking === 'edges' ? edgeCheck : undefined}
+          onPick={(e) => pick(e)}
+          // Escape closes only the dialog on top.
+          onClose={() => !grading && setPicking(null)}
+        />
+      )}
+      {grading && (
+        <GradeDialog
+          entry={grading}
+          onChoose={(grade) => {
+            pick(grading, grade)
+            setGrading(null)
+          }}
+          onClose={() => setGrading(null)}
         />
       )}
     </div>
@@ -808,6 +875,7 @@ function ItemRow({
   onDrop,
   extra,
   warning,
+  detail,
   children,
 }: {
   name: string
@@ -817,12 +885,14 @@ function ItemRow({
   onDrop: () => void
   extra?: ReactNode
   warning?: string
+  detail?: string
   children: ReactNode
 }) {
   return (
     <li className="space-y-2 py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-3">
         <NameCell name={name} entryKey={entryKey} known={known} onName={onName} />
+        {detail && <span className="text-xs opacity-75">{detail}</span>}
         {warning && <span className="text-xs text-red-500">{warning}</span>}
         <span className="ml-auto flex items-center gap-2">
           {extra}
@@ -869,6 +939,7 @@ function TraitSection({
   onEdit,
   onDrop,
   severity,
+  warn,
 }: {
   title: string
   rows: CharacterTrait[]
@@ -877,6 +948,8 @@ function TraitSection({
   onEdit: (id: string, p: Partial<CharacterTrait>) => void
   onDrop: (id: string) => void
   severity?: boolean
+  /** Problem to point out under a row. */
+  warn?: (row: CharacterTrait) => string | undefined
 }) {
   const { t } = useT()
   const tc = t.characters
@@ -913,6 +986,7 @@ function TraitSection({
               aria-label={`${tc.note}: ${r.name}`}
               className={INPUT}
             />
+            {warn?.(r) && <p className="text-xs text-red-500">{warn(r)}</p>}
           </li>
         ))}
       </Rows>

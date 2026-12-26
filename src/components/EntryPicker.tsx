@@ -4,7 +4,13 @@ import { buildDocs, makeFuse, search } from '@/lib/search'
 import { resolveText } from '@/lib/localized'
 import { sourceBadgeStyle } from '@/lib/sources'
 import { categoryLabel } from '@/i18n/categories'
+import { Toggle } from '@/components/character/ui'
 import { ENTRY_TYPES, type EntryType, type SourcedEntry } from '@/types/entry'
+
+export interface PickCheck {
+  blocked: boolean
+  note?: string
+}
 
 /** Max rows listed when browsing a type with no query (keeps the DOM small). */
 const BROWSE_CAP = 300
@@ -20,6 +26,8 @@ export function EntryPicker({
   initialType = 'bestiary',
   onlyType,
   title,
+  filter,
+  check,
 }: {
   onPick: (entry: SourcedEntry) => void
   onClose: () => void
@@ -29,6 +37,10 @@ export function EntryPicker({
   /** Restrict the list to one type (hides the type chips). */
   onlyType?: EntryType
   title?: string
+  /** Leaves out entries that do not belong in this list. */
+  filter?: (entry: SourcedEntry) => boolean
+  /** Whether an entry may be picked now, and what to say about it if not. */
+  check?: (entry: SourcedEntry) => PickCheck
 }) {
   const { t } = useT()
   const lang = useContentLang()
@@ -49,9 +61,17 @@ export function EntryPicker({
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
+  const [onlyFree, setOnlyFree] = useState(false)
+  const [ignoreRules, setIgnoreRules] = useState(false)
   const pool = useMemo(
-    () => (type === 'all' ? entries : entries.filter((e) => e.type === type)),
-    [entries, type],
+    () =>
+      entries.filter(
+        (e) =>
+          (type === 'all' || e.type === type) &&
+          (!filter || filter(e)) &&
+          !(onlyFree && check?.(e).blocked),
+      ),
+    [entries, type, filter, check, onlyFree],
   )
   const fuse = useMemo(() => makeFuse(buildDocs(pool, lang)), [pool, lang])
 
@@ -90,7 +110,17 @@ export function EntryPicker({
             placeholder={t.omni.placeholder}
             className="w-full rounded border border-black/15 bg-white/70 px-3 py-2 text-sm outline-none focus:border-blood dark:border-white/15 dark:bg-white/5"
           />
-          {!onlyType && (
+          {check && (
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              <Toggle checked={onlyFree} onChange={setOnlyFree} label={t.ext.onlyAvailable} />
+              <Toggle
+                checked={ignoreRules}
+                onChange={setIgnoreRules}
+                label={t.ext.ignoreRequirements}
+              />
+            </div>
+          )}
+          {!onlyType && !filter && (
             <div className="flex flex-wrap gap-1">
               <TypeChip active={type === 'all'} onClick={() => setType('all')}>
                 {t.encounters.allTypes}
@@ -109,35 +139,53 @@ export function EntryPicker({
             <p className="p-4 text-center text-sm opacity-50">{t.omni.empty}</p>
           ) : (
             <ul className="divide-y divide-black/5 dark:divide-white/5">
-              {results.map((e) => (
-                <li key={e.source + ':' + e.key}>
-                  <button
-                    onClick={() => onPick(e)}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/5"
-                  >
-                    <span className="truncate font-medium">
-                      {resolveText(e.name, lang)}
-                    </span>
-                    {e.category && (
-                      <span className="truncate text-xs opacity-50">
-                        {categoryLabel(e.category, lang)}
-                      </span>
-                    )}
-                    <span className="ml-auto shrink-0 text-xs opacity-45">
-                      {t.types[e.type]}
-                    </span>
-                    <span
-                      style={sourceBadgeStyle(e.sourceAbbrev)}
-                      className="shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium"
+              {results.map((e) => {
+                const state = check?.(e)
+                const locked = !!state?.blocked && !ignoreRules
+                return (
+                  <li key={e.source + ':' + e.key}>
+                    <button
+                      onClick={() => onPick(e)}
+                      disabled={locked}
+                      className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm ${
+                        locked
+                          ? 'cursor-not-allowed opacity-60'
+                          : 'hover:bg-black/5 dark:hover:bg-white/5'
+                      }`}
                     >
-                      {e.sourceAbbrev}
-                    </span>
-                    <span className="w-4 shrink-0 text-center text-brass">
-                      {picked?.has(e.key) ? '✓' : '+'}
-                    </span>
-                  </button>
-                </li>
-              ))}
+                      <span className="truncate font-medium">
+                        {resolveText(e.name, lang)}
+                      </span>
+                      {e.category && (
+                        <span className="truncate text-xs opacity-50">
+                          {categoryLabel(e.category, lang)}
+                        </span>
+                      )}
+                      <span className="ml-auto shrink-0 text-xs opacity-45">
+                        {t.types[e.type]}
+                      </span>
+                      <span
+                        style={sourceBadgeStyle(e.sourceAbbrev)}
+                        className="shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium"
+                      >
+                        {e.sourceAbbrev}
+                      </span>
+                      <span className="w-4 shrink-0 text-center text-brass">
+                        {picked?.has(e.key) ? '✓' : locked ? '🔒' : '+'}
+                      </span>
+                    </button>
+                    {state?.note && (
+                      <p
+                        className={`-mt-1.5 px-3 pb-2 text-xs ${
+                          state.blocked ? 'text-red-500' : 'opacity-70'
+                        }`}
+                      >
+                        {state.note}
+                      </p>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           )}
         </div>

@@ -11,6 +11,14 @@ export function BookChooser({
 }) {
   const { t } = useT()
   const books = useVisibleManifest()
+  // Ticking a book also ticks the ones it builds on.
+  const withNeeds = (id: string, seen = new Set(selected)): string[] => {
+    if (seen.has(id)) return [...seen]
+    seen.add(id)
+    for (const need of books.find((b) => b.id === id)?.requires ?? [])
+      if (books.some((b) => b.id === need)) withNeeds(need, seen)
+    return [...seen]
+  }
   const count = books.filter((b) => selected.includes(b.id)).length
   return (
     <div className="space-y-1.5">
@@ -24,7 +32,7 @@ export function BookChooser({
                 onChange={(e) =>
                   onChange(
                     e.target.checked
-                      ? [...selected, b.id]
+                      ? withNeeds(b.id)
                       : selected.filter((id) => id !== b.id),
                   )
                 }

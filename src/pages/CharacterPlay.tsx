@@ -3,8 +3,10 @@ import { Link, useParams } from 'react-router-dom'
 import { useCharacters } from '@/store/useCharacters'
 import { BookScopeContext } from '@/hooks/bookScope'
 import { useToast } from '@/store/useToast'
-import { useResolvedEntries, useT } from '@/hooks'
+import { useContentLang, useResolvedEntries, useT } from '@/hooks'
 import { newId } from '@/lib/id'
+import { resolveText } from '@/lib/localized'
+import { powerSkill, upgradesAt, type Upgrade } from '@/lib/powerExtras'
 import {
   attackSkill,
   bulletsFor,
@@ -44,6 +46,7 @@ import {
   Portrait,
   SaveWarning,
   Section,
+  SELECT,
 } from '@/components/character/ui'
 import { NotFound } from '@/pages/CharacterSheet'
 import {
@@ -51,6 +54,7 @@ import {
   type Attribute,
   type Character,
   type CharacterPower,
+  type CharacterSkill,
   type CharacterTrait,
   type CharacterWeapon,
   type PlayState,
@@ -217,8 +221,8 @@ function Console({
     })
   }
 
-  const arcane = c.skills.find((s) => s.id === c.arcaneSkillId)
   const activate = (p: CharacterPower, cost: number) => {
+    const arcane = powerSkill(c, p)
     if (!arcane) return
     trait(
       `${p.name} (${skillName(arcane, uiLang)})`,
@@ -577,7 +581,11 @@ function Console({
                     p={p}
                     pp={c.play.pp}
                     known={known}
-                    canRoll={!!arcane}
+                    skill={powerSkill(c, p)}
+                    upgrades={upgradesAt(
+                      entries.find((e) => e.key === p.key),
+                      d.rank,
+                    )}
                     onActivate={(cost) => activate(p, cost)}
                   />
                 ))}
@@ -882,34 +890,65 @@ function PowerRow({
   p,
   pp,
   known,
-  canRoll,
+  skill,
+  upgrades,
   onActivate,
 }: {
   p: CharacterPower
   pp: number
   known: Set<string>
-  canRoll: boolean
+  skill: CharacterSkill | undefined
+  /** Costlier versions the character's Rank allows. */
+  upgrades: Upgrade[]
   onActivate: (cost: number) => void
 }) {
-  const { t } = useT()
+  const { t, uiLang } = useT()
   const tc = t.characters
+  const lang = useContentLang()
   // Printed cost to start with; modifiers raise it on the spot.
   const [cost, setCost] = useState(Math.max(1, Math.trunc(firstNumber(p.pp))))
+  const [version, setVersion] = useState(-1)
+  const chosen = upgrades[version]
+  const choose = (next: number) => {
+    // Swap one version's surcharge for the other's, keeping typed modifiers.
+    setCost((n) => Math.max(0, n - (chosen?.pp ?? 0) + (upgrades[next]?.pp ?? 0)))
+    setVersion(next)
+  }
   return (
     <li className="flex flex-wrap items-center gap-2 py-2.5 first:pt-0 last:pb-0">
       <div className="mr-auto min-w-0">
         <EntryName name={p.name} entryKey={p.key} known={known} />
         <p className="text-xs opacity-75">
-          {[p.pp && `${tc.pp} ${p.pp}`, p.range, p.duration, p.note].filter(Boolean).join(' · ')}
+          {[p.pp && `${tc.pp} ${p.pp}`, p.range, p.duration, p.note]
+            .concat(skill && p.source ? skillName(skill, uiLang) : [])
+            .filter(Boolean)
+            .join(' · ')}
         </p>
+        {chosen && <p className="text-xs">{resolveText(chosen.text, lang)}</p>}
       </div>
+      {upgrades.length > 0 && (
+        <Field label={t.ext.version} className="w-36">
+          <select
+            value={version}
+            onChange={(e) => choose(Number(e.target.value))}
+            className={SELECT}
+          >
+            <option value={-1}>{t.ext.versionBase}</option>
+            {upgrades.map((u, i) => (
+              <option key={i} value={i}>
+                {t.ranks[u.rank]} (+{u.pp})
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       <Field label={tc.cost} className="w-16">
         <NumInput value={cost} min={0} onChange={setCost} />
       </Field>
       <button
         onClick={() => onActivate(cost)}
-        disabled={!canRoll || cost > pp}
-        title={canRoll ? undefined : tc.arcaneSkill}
+        disabled={!skill || cost > pp}
+        title={skill ? undefined : tc.arcaneSkill}
         className={`${BTN_PRIMARY} self-end`}
       >
         {tc.activate}

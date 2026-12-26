@@ -62,8 +62,8 @@ export function Browse() {
   )
 
   const columns = useMemo(
-    () => (cat === 'modifier' ? MODIFIER_COLUMNS : columnsFor(activeType)),
-    [activeType, cat],
+    () => (cat === 'modifier' ? MODIFIER_COLUMNS : columnsFor(activeType, typed, lang)),
+    [activeType, cat, typed, lang],
   )
 
   const [creating, setCreating] = useState(false)

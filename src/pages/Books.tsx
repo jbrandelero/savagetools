@@ -8,6 +8,7 @@ import { langBadge } from '@/i18n'
 import { downloadText } from '@/lib/download'
 import { MAX_IMAGE_BYTES, readAsDataUrl } from '@/lib/image'
 import { Modal } from '@/components/Modal'
+import type { BookMeta } from '@/types/book'
 
 /** Editable book metadata — the shape the create/edit form works with. */
 interface BookMetaDraft {
@@ -191,6 +192,24 @@ function BookForm({
         </div>
       </div>
     </Modal>
+  )
+}
+
+/** Books this one builds on that are not there to back it up. */
+function BookNeeds({ book, active }: { book: BookMeta; active: string[] }) {
+  const { t } = useT()
+  const manifest = useLibrary((s) => s.manifest)
+  if (!active.includes(book.id)) return null
+  const lacking = (book.requires ?? []).filter((id) => !active.includes(id))
+  if (lacking.length === 0) return null
+  const say = (id: string) => {
+    const hit = manifest.find((x) => x.id === id)
+    return hit ? `${hit.title} (${t.ext.bookInactive})` : `${id} (${t.ext.bookMissing})`
+  }
+  return (
+    <div className="text-sm text-red-500">
+      ⚠ {t.ext.bookNeeds} {lacking.map(say).join(', ')}
+    </div>
   )
 }
 
@@ -409,6 +428,7 @@ export function Books() {
                         {t.books.entries} · {t.books.languages}:{' '}
                         {m.languages.join(', ')}
                       </div>
+                      <BookNeeds book={m} active={activeBookIds} />
                     </div>
                   </div>
                   <div className="flex items-center gap-2">

@@ -46,6 +46,9 @@ export function normalizeBook(raw: Partial<Book>, meta?: Partial<BookMeta>): Boo
     version: raw.version ?? meta?.version,
     publisher: raw.publisher ?? meta?.publisher,
     category: raw.category ?? meta?.category ?? 'homebrew',
+    requires: Array.isArray(raw.requires)
+      ? raw.requires.filter((r) => typeof r === 'string')
+      : undefined,
     // Every book carries a base64 cover; synthesize a placeholder when absent.
     cover: raw.cover ?? meta?.cover ?? placeholderCover(id, title, abbrev),
     entries,
@@ -88,6 +91,7 @@ export function bookToMeta(book: Book): BookMeta {
     version: book.version,
     publisher: book.publisher,
     category: book.category,
+    requires: book.requires,
     cover: book.cover,
     core: book.id === 'swade-core' || undefined,
   }

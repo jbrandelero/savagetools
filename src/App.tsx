@@ -10,6 +10,7 @@ import { Encounters } from '@/pages/Encounters'
 import { Characters } from '@/pages/Characters'
 import { CharacterSheet } from '@/pages/CharacterSheet'
 import { CharacterPlay } from '@/pages/CharacterPlay'
+import { ShipBuilder, Ships } from '@/pages/Ships'
 import { Skins } from '@/pages/Skins'
 import { useSkin } from '@/hooks/useSkin'
 import { useLibrary } from '@/store/useLibrary'
@@ -29,6 +30,8 @@ const router = createHashRouter([
       { path: 'characters', element: <Characters /> },
       { path: 'characters/:id', element: <CharacterSheet /> },
       { path: 'characters/:id/play', element: <CharacterPlay /> },
+      { path: 'ships', element: <Ships /> },
+      { path: 'ships/:id', element: <ShipBuilder /> },
       { path: 'skins', element: <Skins /> },
       { path: 'books', element: <Books /> },
     ],

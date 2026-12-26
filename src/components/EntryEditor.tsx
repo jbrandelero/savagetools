@@ -27,7 +27,7 @@ const TYPE_FIELDS: Partial<Record<EntryType, string[]>> = {
 const HAS_RANK: EntryType[] = ['edge', 'power']
 
 function localToStr(v: LocalizedText | undefined, lang: string): string {
-  return v == null ? '' : typeof v === 'string' ? v : resolveText(v, lang)
+  return v == null ? '' : typeof v === 'object' ? resolveText(v, lang) : String(v)
 }
 /** Merge an edited single-language value back into a localized map. */
 function mergeLocal(
@@ -126,10 +126,15 @@ export function EntryEditor({
     const key =
       keyOverride.trim() ||
       canonicalKey(type, localToStr(name, 'en') || nameStr)
-    const outFields: Record<string, unknown> = {}
+    // Fields without an input here (book extensions) survive the edit, and an
+    // untouched input keeps its original value, every language included.
+    const kept = type === initial?.type ? (initial.fields ?? {}) : {}
+    const outFields: Record<string, unknown> = { ...kept }
     for (const k of TYPE_FIELDS[type] ?? []) {
       const v = fields[k]?.trim()
+      if (v && v === localToStr(kept[k] as LocalizedText, contentLang).trim()) continue
       if (v) outFields[k] = v
+      else delete outFields[k]
     }
     if (type === 'bestiary') outFields.wildCard = fields._wildCard === '1'
 

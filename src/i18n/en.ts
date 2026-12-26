@@ -1,4 +1,5 @@
 import { charactersEn, skinsEn } from './characters'
+import { extEn, shipsEn } from './extensions'
 export const en = {
   appTitle: 'SavageTools',
   nav: {
@@ -287,6 +288,22 @@ export const en = {
     skills: 'Skills',
     pace: 'Pace',
     specialAbilities: 'Special Abilities',
+    source: 'Source',
+    alignment: 'Alignment',
+    base: 'Base power',
+    danger: 'Danger',
+    reach: 'Reach',
+    shields: 'Shields',
+    wounds: 'Wounds',
+    assemblyPoints: 'Assembly Points',
+    hardpoints: 'Hardpoints',
+    suites: 'Suites',
+    costMultiplier: 'Cost multiplier',
+    grade: 'Grade',
+    baseCost: 'Base cost',
+    minHull: 'Minimum hull',
+    requires: 'Requires',
+    hyperdrive: 'Class',
   },
   ranks: {
     novice: 'Novice',
@@ -303,6 +320,8 @@ export const en = {
     goToBooks: 'Go to Books',
   },
   skins: skinsEn,
+  ext: extEn,
+  ships: shipsEn,
   characters: charactersEn,
   back: 'Back',
   loading: 'Loading…',

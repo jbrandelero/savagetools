@@ -65,6 +65,9 @@ const CATS: Record<string, Pair> = {
   ammunition: { 'pt-BR': 'Munição', en: 'Ammunition' },
   adventuring: { 'pt-BR': 'Aventura', en: 'Adventuring' },
   clothing: { 'pt-BR': 'Vestuário', en: 'Clothing' },
+  'firearm-accessories': { 'pt-BR': 'Acessórios de Arma', en: 'Firearm Accessories' },
+  electronics: { 'pt-BR': 'Eletrônicos', en: 'Electronics' },
+  defense: { 'pt-BR': 'Defesa', en: 'Defense' },
   food: { 'pt-BR': 'Comida', en: 'Food' },
   // armor / weapon / vehicle
   medieval: { 'pt-BR': 'Medieval', en: 'Medieval' },

@@ -1,6 +1,8 @@
 // A player character sheet. Everything here is what the player wrote down;
 // derived numbers (Parry, Toughness, ...) are computed in lib/swade.ts.
 
+import type { Grade } from '@/lib/grades'
+
 export const ATTRIBUTES = ['agility', 'smarts', 'spirit', 'strength', 'vigor'] as const
 export type Attribute = (typeof ATTRIBUTES)[number]
 
@@ -29,6 +31,8 @@ export interface CharacterTrait {
   note?: string
   /** Hindrances only. */
   severity?: 'minor' | 'major'
+  /** Came with the ancestry, and leaves with it. */
+  ancestral?: boolean
 }
 
 export interface CharacterPower {
@@ -39,6 +43,8 @@ export interface CharacterPower {
   range: string
   duration: string
   note: string
+  /** Power source ("forca"), when the book names one: picks the arcane skill. */
+  source?: string
 }
 
 export interface CharacterWeapon {
@@ -61,6 +67,8 @@ export interface CharacterWeapon {
   /** Id of the skill used to attack; empty = Fighting or Shooting by range. */
   skillId: string
   note: string
+  grade?: Grade
+  price?: number
 }
 
 export const ARMOR_SLOTS = ['torso', 'head', 'arms', 'legs', 'shield'] as const
@@ -77,6 +85,8 @@ export interface CharacterArmor {
   minStr: string
   weight: number
   equipped: boolean
+  grade?: Grade
+  price?: number
 }
 
 export interface CharacterGear {
@@ -86,6 +96,9 @@ export interface CharacterGear {
   qty: number
   weight: number
   note: string
+  /** Enhanced items: the grade bought and what it cost. */
+  grade?: Grade
+  price?: number
 }
 
 export const ADVANCE_TYPES = ['edge', 'attribute', 'skills', 'hindrance', 'other'] as const

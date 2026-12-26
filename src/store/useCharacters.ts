@@ -11,6 +11,7 @@ import {
   type ModKey,
 } from '@/types/character'
 import { SKILLS } from '@/lib/swade'
+import { isGrade } from '@/lib/grades'
 import { newId } from '@/lib/id'
 
 export type NewCharacter = Pick<
@@ -49,6 +50,10 @@ const oneOf = <T extends string>(v: unknown, all: readonly T[], fallback: T): T 
   all.includes(v as T) ? (v as T) : fallback
 const step = (v: unknown, fallback = 1) => Math.min(20, Math.max(1, nat(v, fallback)))
 
+/** Grade and price of an enhanced item, when it has them. */
+const graded = (o: Raw) =>
+  isGrade(o.grade) ? { grade: o.grade, price: Math.max(0, num(o.price)) } : {}
+
 function trait(o: Raw): CharacterTrait {
   return {
     id: str(o.id) || newId(),
@@ -56,6 +61,7 @@ function trait(o: Raw): CharacterTrait {
     name: str(o.name),
     note: opt(o.note),
     severity: o.severity === 'major' || o.severity === 'minor' ? o.severity : undefined,
+    ancestral: o.ancestral === true || undefined,
   }
 }
 
@@ -103,6 +109,7 @@ export function normalizeCharacter(raw: unknown): Character {
       range: str(p.range),
       duration: str(p.duration),
       note: str(p.note),
+      source: opt(p.source),
     })),
     weapons: list(o.weapons, (w) => ({
       id: str(w.id) || newId(),
@@ -120,6 +127,7 @@ export function normalizeCharacter(raw: unknown): Character {
       weight: Math.max(0, num(w.weight)),
       skillId: str(w.skillId),
       note: str(w.note),
+      ...graded(w),
     })),
     armor: list(o.armor, (a) => ({
       id: str(a.id) || newId(),
@@ -131,6 +139,7 @@ export function normalizeCharacter(raw: unknown): Character {
       minStr: str(a.minStr),
       weight: Math.max(0, num(a.weight)),
       equipped: a.equipped !== false,
+      ...graded(a),
     })),
     gear: list(o.gear, (g) => ({
       id: str(g.id) || newId(),
@@ -139,6 +148,7 @@ export function normalizeCharacter(raw: unknown): Character {
       qty: nat(g.qty, 1),
       weight: Math.max(0, num(g.weight)),
       note: str(g.note),
+      ...graded(g),
     })),
     money: str(o.money),
     weightUnit: o.weightUnit === 'lb' ? 'lb' : 'kg',

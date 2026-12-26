@@ -13,6 +13,8 @@ import type { SourcedEntry } from '@/types/entry'
 import { catalogSkill, firstNumber, parseAttribute } from '@/lib/swade'
 import { entryField, resolveText } from '@/lib/localized'
 import { newId } from '@/lib/id'
+import { basePower } from '@/lib/powerExtras'
+import { gradePrice, type Grade } from '@/lib/grades'
 
 function base(e: SourcedEntry, lang: string) {
   return { id: newId(), key: e.key, name: resolveText(e.name, lang) }
@@ -22,6 +24,11 @@ function base(e: SourcedEntry, lang: string) {
 function field(e: SourcedEntry, name: string, lang: string): string {
   const v = entryField(e, name, lang).trim()
   return /^[-–—]*$/.test(v) ? '' : v
+}
+
+/** The grade chosen for an enhanced item, with its price. */
+export function graded(e: SourcedEntry, grade: Grade | undefined) {
+  return grade ? { grade, price: gradePrice(e, grade) } : {}
 }
 
 export function toTrait(e: SourcedEntry, lang: string): CharacterTrait {
@@ -42,13 +49,38 @@ export function toSkill(e: SourcedEntry, lang: string): CharacterSkill {
   }
 }
 
-export function toPower(e: SourcedEntry, lang: string): CharacterPower {
+/** What `fields.traits` of an ancestry grants, with its text as the note. */
+export function toAncestryTraits(e: SourcedEntry, lang: string): CharacterTrait[] {
+  const raw = e.fields?.traits
+  if (!Array.isArray(raw)) return []
+  const lines = resolveText(e.description, lang).split('\n')
+  return raw.flatMap((t) => {
+    const name = resolveText(t?.name, lang)
+    if (!name) return []
+    const at = lines.findIndex((l) => l.startsWith(`${name}:`))
+    // A trait granted twice has one line for each: use every line once.
+    const note = at < 0 ? '' : lines.splice(at, 1)[0].slice(name.length + 1).trim()
+    const pretty = name.charAt(0).toUpperCase() + name.slice(1).toLowerCase()
+    return [{ id: newId(), name: pretty, note, ancestral: true }]
+  })
+}
+
+/** `find` reaches the base power, which fills in what the entry leaves out. */
+export function toPower(
+  e: SourcedEntry,
+  lang: string,
+  find: (key: string) => SourcedEntry | undefined,
+): CharacterPower {
+  const from = basePower(e, find)
+  const read = (name: string) => field(e, name, lang) || (from ? field(from, name, lang) : '')
+  const source = e.fields?.source
   return {
     ...base(e, lang),
-    pp: field(e, 'pp', lang),
-    range: field(e, 'range', lang),
-    duration: field(e, 'duration', lang),
+    pp: read('pp'),
+    range: read('range'),
+    duration: read('duration'),
     note: '',
+    source: typeof source === 'string' ? source : undefined,
   }
 }
 
@@ -66,7 +98,9 @@ export function toWeapon(e: SourcedEntry, lang: string): CharacterWeapon {
     ammo: shots,
     minStr: field(e, 'minStr', lang),
     weight: Math.max(0, firstNumber(field(e, 'weight', lang))),
-    parry: parry ? firstNumber((parry[1] ?? parry[2]).replace(/\s/g, '')) : 0,
+    parry:
+      firstNumber(field(e, 'parry', lang)) ||
+      (parry ? firstNumber((parry[1] ?? parry[2]).replace(/\s/g, '')) : 0),
     ready: false,
     skillId: '',
     note,

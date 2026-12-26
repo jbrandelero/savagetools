@@ -9,6 +9,9 @@ import { sourceBadgeStyle } from '@/lib/sources'
 import { categoryLabel } from '@/i18n/categories'
 import { softBreaks, splitOutModifiers, splitModifiers } from '@/lib/powerBuild'
 import { LinkedText } from './LinkedText'
+import { EntryExtras, EXTRA_FIELDS } from './EntryExtras'
+import { modifiersText as powerModifiers } from '@/lib/powerExtras'
+import { slugLabel } from '@/i18n/extensions'
 
 /**
  * Full detail / stat block for one game object, resolved by canonical `key`.
@@ -33,8 +36,12 @@ export function EntryView({ entryKey }: { entryKey: string }) {
   const name = resolveText(entry.name, lang)
   const requirements = softBreaks(resolveText(entry.requirements, lang))
   const fullDescription = softBreaks(resolveText(entry.description, lang))
-  const { body: description, mods: modifiersText } =
-    splitOutModifiers(fullDescription)
+  const { body: description, mods: ownModifiers } = splitOutModifiers(fullDescription)
+  // A power built on another lists the modifiers of its base.
+  const modifiersText =
+    entry.type === 'power'
+      ? powerModifiers(entry, lang, (key) => resolved.find((e) => e.key === key))
+      : ownModifiers
   const modifierItems = splitModifiers(modifiersText)
 
   return (
@@ -114,7 +121,7 @@ export function EntryView({ entryKey }: { entryKey: string }) {
       {modifierItems.length > 0 && (
         <section>
           <h2 className="font-display text-sm font-semibold uppercase tracking-wide opacity-70">
-            {t.entry.modifiers}
+            {ownModifiers ? t.entry.modifiers : t.ext.baseModifiers}
           </h2>
           <ul className="mt-1 space-y-1">
             {modifierItems.map((item, i) => {
@@ -138,6 +145,8 @@ export function EntryView({ entryKey }: { entryKey: string }) {
           </ul>
         </section>
       )}
+
+      <EntryExtras entry={entry} />
 
       <FieldTable
         fields={entry.fields}
@@ -224,7 +233,9 @@ function FieldTable({
   if (!fields || Object.keys(fields).length === 0) return null
   const entries = Object.entries(fields)
   const special = fields.specialAbilities
-  const rows = entries.filter(([k]) => k !== 'specialAbilities')
+  const rows = entries.filter(
+    ([k]) => k !== 'specialAbilities' && !EXTRA_FIELDS.includes(k),
+  )
 
   const abilityItems =
     special != null
@@ -243,7 +254,7 @@ function FieldTable({
                 </th>
                 <td className="py-1 whitespace-pre-line">
                   <LinkedText
-                    text={formatValue(v, lang)}
+                    text={formatField(k, v, lang)}
                     selfKey={selfKey}
                     sourceId={sourceId}
                   />
@@ -292,6 +303,14 @@ function FieldTable({
       )}
     </div>
   )
+}
+
+const SLUG_FIELDS = ['source', 'alignment']
+
+function formatField(name: string, v: unknown, lang: string): string {
+  return typeof v === 'string' && SLUG_FIELDS.includes(name)
+    ? slugLabel(v, lang)
+    : formatValue(v, lang)
 }
 
 function formatValue(v: unknown, lang: string): string {

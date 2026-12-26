@@ -13,6 +13,7 @@
     "version": { "type": "string" },
     "publisher": { "type": "string" },
     "category": { "type": "string" },
+    "requires": { "type": "array", "items": { "type": "string" } },
     "cover": { "type": "string" },
     "entries": {
       "type": "array",

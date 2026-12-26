@@ -1,4 +1,5 @@
 import { charactersPt, skinsPt } from './characters'
+import { extPt, shipsPt } from './extensions'
 import type { Dict } from './en'
 
 export const ptBR: Dict = {
@@ -289,6 +290,22 @@ export const ptBR: Dict = {
     skills: 'Perícias',
     pace: 'Deslocamento',
     specialAbilities: 'Habilidades Especiais',
+    source: 'Fonte',
+    alignment: 'Alinhamento',
+    base: 'Poder base',
+    danger: 'Perigo',
+    reach: 'Alcance corporal',
+    shields: 'Escudos',
+    wounds: 'Ferimentos',
+    assemblyPoints: 'Pontos de Montagem',
+    hardpoints: 'Suportes de Arma',
+    suites: 'Vagas de Suíte',
+    costMultiplier: 'Multiplicador de custo',
+    grade: 'Grau',
+    baseCost: 'Custo base',
+    minHull: 'Casco mínimo',
+    requires: 'Exige',
+    hyperdrive: 'Classe',
   },
   ranks: {
     novice: 'Novato',
@@ -305,6 +322,8 @@ export const ptBR: Dict = {
     goToBooks: 'Ir para Livros',
   },
   skins: skinsPt,
+  ext: extPt,
+  ships: shipsPt,
   characters: charactersPt,
   back: 'Voltar',
   loading: 'Carregando…',

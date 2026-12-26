@@ -13,6 +13,7 @@ import type { SourcedEntry } from '@/types/entry'
 import { useT, useSourceName } from '@/hooks'
 import { sourceBadgeStyle } from '@/lib/sources'
 import { categoryLabel } from '@/i18n/categories'
+import { slugLabel } from '@/i18n/extensions'
 
 export interface FilterBoxProps {
   entries: SourcedEntry[]
@@ -35,6 +36,7 @@ export function FilterBox(props: FilterBoxProps): JSX.Element {
       return ranks[value] ?? value
     }
     if (key === 'category') return categoryLabel(value, lang)
+    if (key === 'tags') return slugLabel(value, lang)
     return value
   }
 
