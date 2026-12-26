@@ -10,6 +10,8 @@ export default {
   // 'selector' keeps `dark:` at single-class specificity, so one `.st-*` rule
   // in a skin or in the user's CSS is enough to override it.
   darkMode: 'selector',
+  // On touch screens a tap would leave `hover:` styles stuck.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {

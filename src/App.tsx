@@ -17,6 +17,8 @@ import { useLibrary } from '@/store/useLibrary'
 import { useT } from '@/hooks'
 
 const router = createHashRouter([
+  // Play mode takes the whole screen, outside the site's menu.
+  { path: '/characters/:id/play', element: <CharacterPlay /> },
   {
     path: '/',
     element: <Layout />,
@@ -29,7 +31,6 @@ const router = createHashRouter([
       { path: 'encounters', element: <Encounters /> },
       { path: 'characters', element: <Characters /> },
       { path: 'characters/:id', element: <CharacterSheet /> },
-      { path: 'characters/:id/play', element: <CharacterPlay /> },
       { path: 'ships', element: <Ships /> },
       { path: 'ships/:id', element: <ShipBuilder /> },
       { path: 'skins', element: <Skins /> },

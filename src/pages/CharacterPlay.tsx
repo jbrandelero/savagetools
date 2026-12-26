@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useCharacters } from '@/store/useCharacters'
 import { BookScopeContext } from '@/hooks/bookScope'
@@ -29,25 +29,35 @@ import {
   rollDamage,
   rollDie,
   rollTrait,
+  signed,
   stepLabel,
   type ModPart,
 } from '@/lib/dice'
 import { EntryWindowProvider } from '@/components/EntryWindows'
-import { DeadIcon, JokerIcon, ShakenIcon } from '@/components/icons'
+import { DeadIcon, FullscreenIcon, JokerIcon, ShakenIcon } from '@/components/icons'
 import { RollCard, type Rolled } from '@/components/character/RollTray'
 import {
   BTN,
   BTN_PRIMARY,
-  EntryName,
   Field,
   INPUT,
-  NumInput,
   Pips,
   Portrait,
   SaveWarning,
   Section,
   SELECT,
 } from '@/components/character/ui'
+import {
+  ConceptInfo,
+  InfoButton,
+  KnownKeys,
+  Stepper,
+  Tile,
+  type Concept,
+} from '@/components/character/playUi'
+import { PlayShell, useFullscreen } from '@/components/character/PlayShell'
+import { useMedia } from '@/hooks/useMedia'
+import type { playEn } from '@/i18n/play'
 import { NotFound } from '@/pages/CharacterSheet'
 import {
   ATTRIBUTES,
@@ -63,8 +73,9 @@ import {
 const LOG_SIZE = 20
 
 /**
- * Play mode: the sheet turned into a console. Everything here changes only the
- * character's `play` state (and ammunition); the build stays on the sheet.
+ * Play mode: the sheet turned into a console for a tablet on the table. It only
+ * changes the character's `play` state and the use of what they carry (what is
+ * in hand, worn, left); the build stays on the sheet.
  */
 export function CharacterPlay() {
   const { id } = useParams()
@@ -72,12 +83,21 @@ export function CharacterPlay() {
   const c = characters.find((x) => x.id === id)
   // The log outlives switching characters: one person may run several.
   const [log, setLog] = useState<Rolled[]>([])
-  if (!c) return <NotFound />
+  if (!c)
+    return (
+      <PlayShell>
+        <div className="p-4">
+          <NotFound />
+        </div>
+      </PlayShell>
+    )
   return (
     <BookScopeContext.Provider value={c.books}>
       <EntryWindowProvider contextId={`play:${c.id}`}>
-        {characters.length > 1 && <Switcher characters={characters} current={c.id} />}
-        <Console key={c.id} c={c} log={log} setLog={setLog} />
+        <PlayShell>
+          {characters.length > 1 && <Switcher characters={characters} current={c.id} />}
+          <Console key={c.id} c={c} log={log} setLog={setLog} />
+        </PlayShell>
       </EntryWindowProvider>
     </BookScopeContext.Provider>
   )
@@ -86,7 +106,10 @@ export function CharacterPlay() {
 function Switcher({ characters, current }: { characters: Character[]; current: string }) {
   const { t } = useT()
   return (
-    <nav aria-label={t.characters.otherCharacters} className="mb-3 flex gap-2 overflow-x-auto pb-1">
+    <nav
+      aria-label={t.characters.otherCharacters}
+      className="flex shrink-0 gap-2 overflow-x-auto border-b border-black/10 px-3 py-1.5 dark:border-white/10"
+    >
       {characters.map((c) => {
         const name = c.name || t.characters.unnamed
         return (
@@ -139,6 +162,10 @@ function Console({
   const showToast = useToast((s) => s.show)
   const entries = useResolvedEntries()
   const known = useMemo(() => new Set(entries.map((e) => e.key)), [entries])
+  const fullscreen = useFullscreen()
+  const sideStatus = useMedia('(min-width: 768px)')
+  const sideRolls = useMedia('(min-width: 1024px)')
+  const [tab, setTab] = useState<Tab>('traits')
   const [modifier, setModifier] = useState(0)
   const [target, setTarget] = useState(4)
 
@@ -146,8 +173,17 @@ function Console({
   const now = currentStats(c, d)
   const name = c.name || tc.unnamed
 
-  const play = (p: Partial<PlayState>) =>
-    update(c.id, (x) => ({ ...x, play: { ...x.play, ...p } }))
+  const play = (p: Partial<PlayState>) => update(c.id, (x) => ({ ...x, play: { ...x.play, ...p } }))
+
+  const patchRow = <K extends 'weapons' | 'armor' | 'gear'>(
+    list: K,
+    rowId: string,
+    p: Partial<Character[K][number]>,
+  ) =>
+    update(c.id, (x) => ({
+      ...x,
+      [list]: x[list].map((row) => (row.id === rowId ? { ...row, ...p } : row)),
+    }))
 
   /** Everything weighing on a Trait roll right now. */
   const partsFor = (opts: { attribute: Attribute; skillRef?: string }): ModPart[] => {
@@ -168,7 +204,9 @@ function Console({
   }
 
   const push = (entry: Omit<Rolled, 'id' | 'who' | 'characterId'>) =>
-    setLog((l) => [{ id: newId(), who: name, characterId: c.id, ...entry }, ...l].slice(0, LOG_SIZE))
+    setLog((l) =>
+      [{ id: newId(), who: name, characterId: c.id, ...entry }, ...l].slice(0, LOG_SIZE),
+    )
 
   const trait = (
     label: string,
@@ -305,34 +343,22 @@ function Console({
   )
 
   const rollSettings = (
-    <div className="flex gap-2">
-      <Field label={tc.modifier} className="flex-1">
-        <span className="flex gap-1">
-          <button
-            onClick={() => setModifier((m) => m - 1)}
-            aria-label={`${tc.modifier} −1`}
-            className={BTN}
-          >
-            −
-          </button>
-          <NumInput
-            value={modifier}
-            onChange={setModifier}
-            label={tc.modifier}
-            className="text-center"
-          />
-          <button
-            onClick={() => setModifier((m) => m + 1)}
-            aria-label={`${tc.modifier} +1`}
-            className={BTN}
-          >
-            +
-          </button>
-        </span>
-      </Field>
-      <Field label={tc.target} className="w-24">
-        <NumInput value={target} min={1} onChange={setTarget} className="text-center" />
-      </Field>
+    <div className="flex flex-wrap gap-x-3">
+      <Stepper
+        label={tc.modifier}
+        info={<ConceptInfo concept="modifier" title={tc.modifier} className={MINI} />}
+        value={modifier}
+        onChange={setModifier}
+        className="min-w-[9.5rem] flex-1"
+      />
+      <Stepper
+        label={tc.target}
+        info={<ConceptInfo concept="target" title={tc.target} className={MINI} />}
+        value={target}
+        min={1}
+        onChange={setTarget}
+        className="min-w-[9.5rem] flex-1"
+      />
     </div>
   )
 
@@ -340,344 +366,491 @@ function Console({
     .map((s) => ({ s, label: skillName(s, uiLang) }))
     .sort((a, b) => a.label.localeCompare(b.label))
 
-  return (
-    <div className="space-y-4">
-      <SaveWarning failed={saveFailed} />
+  const status = (
+    <Section title={tc.status}>
+      <div className="space-y-3">
+        <Track
+          label={tc.wounds}
+          kind="wound"
+          value={c.play.wounds}
+          max={d.maxWounds}
+          onChange={(wounds) => play({ wounds })}
+        />
+        <Track
+          label={tc.fatigue}
+          kind="fatigue"
+          value={c.play.fatigue}
+          max={FATIGUE_LEVELS}
+          onChange={(fatigue) => play({ fatigue })}
+        />
+        <Counter
+          label={tc.bennies}
+          concept="bennies"
+          value={c.play.bennies}
+          onChange={(bennies) => play({ bennies })}
+          minus={tc.spendBenny}
+          plus={tc.gainBenny}
+          tokens
+        />
+        {(c.maxPP > 0 || c.powers.length > 0) && (
+          <Counter
+            label={tc.powerPoints}
+            concept="powerPoints"
+            value={c.play.pp}
+            max={c.maxPP}
+            onChange={(pp) => play({ pp })}
+          />
+        )}
+        <Counter
+          label={tc.conviction}
+          concept="conviction"
+          value={c.play.conviction}
+          onChange={(conviction) => play({ conviction })}
+        />
+        <div className="grid grid-cols-2 gap-2">
+          <Tile
+            on={c.play.shaken}
+            onClick={() => play({ shaken: !c.play.shaken })}
+            info={<ConceptInfo concept="shaken" title={t.combat.shaken} className="w-9" />}
+          >
+            {t.combat.shaken}
+          </Tile>
+          <Tile
+            on={c.play.incapacitated}
+            onClick={() => play({ incapacitated: !c.play.incapacitated })}
+            info={
+              <ConceptInfo concept="incapacitated" title={t.combat.incapacitated} className="w-9" />
+            }
+          >
+            {t.combat.incapacitated}
+          </Tile>
+          {c.play.shaken && (
+            <>
+              <button onClick={() => rollAttribute('spirit', { target: 4 })} className={BTN}>
+                {tc.spiritRoll}
+              </button>
+              <button
+                onClick={() => play({ shaken: false, bennies: c.play.bennies - 1 })}
+                disabled={c.play.bennies < 1}
+                className={BTN}
+              >
+                {tc.unshake}
+              </button>
+            </>
+          )}
+          {(Object.keys(t.combat.states) as (keyof typeof t.combat.states)[]).map((state) => (
+            <Tile
+              key={state}
+              on={c.play.states.includes(state)}
+              onClass="border-brass bg-brass font-semibold text-ink"
+              onClick={() => toggleState(state)}
+              info={<ConceptInfo concept={state} title={t.combat.states[state]} className="w-9" />}
+            >
+              {t.combat.states[state]}
+            </Tile>
+          ))}
+        </div>
+        <button
+          onClick={() => {
+            play({ bennies: d.maxBennies })
+            showToast(tc.newSessionDone)
+          }}
+          title={tc.newSessionHint}
+          className={`${BTN} w-full`}
+        >
+          {tc.newSession}
+        </button>
+      </div>
+    </Section>
+  )
 
-      <header className="flex flex-wrap items-center gap-3">
-        <Portrait src={c.image} name={name} className="h-16 w-16" />
-        <div className="mr-auto min-w-0">
-          <h1 className="flex items-center gap-2 font-display text-2xl font-bold">
+  const traits = (
+    <Section
+      title={tc.traits}
+      actions={<span className="text-xs opacity-60">{tc.traitsHint}</span>}
+    >
+      <div className="grid grid-cols-5 gap-1.5">
+        {ATTRIBUTES.map((a) => (
+          <Tile
+            key={a}
+            stacked
+            onClick={() => rollAttribute(a)}
+            info={<ConceptInfo concept={a} title={tc.attr[a]} className="w-full" />}
+          >
+            <span className="font-display text-xl font-bold leading-none">
+              {stepLabel(c.attributes[a])}
+            </span>
+            <span className="max-w-full truncate text-xs opacity-75">{tc.attr[a]}</span>
+          </Tile>
+        ))}
+      </div>
+      <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-1.5">
+        {skills.map(({ s, label }) => (
+          <Tile
+            key={s.id}
+            onClick={() =>
+              trait(label, s.step, partsFor({ attribute: s.attribute, skillRef: s.ref }))
+            }
+            info={
+              <InfoButton
+                title={label}
+                keys={[s.key, s.ref && `skill:${s.ref}`]}
+                text={`${t.play.linkedTo} ${tc.attr[s.attribute]}.\n${t.play.noText}`}
+              />
+            }
+          >
+            <TraitFace label={label} die={stepLabel(s.step)} />
+          </Tile>
+        ))}
+        <Tile
+          dashed
+          onClick={() => trait(tc.unskilled, 0, partsFor({ attribute: 'smarts' }))}
+          info={<ConceptInfo concept="unskilled" title={tc.unskilled} />}
+        >
+          <TraitFace label={tc.unskilled} die="d4−2" />
+        </Tile>
+        <Tile dashed onClick={run} info={<ConceptInfo concept="run" title={tc.runRoll} />}>
+          <TraitFace label={tc.runRoll} die={`${now.pace}+d${c.runningDie}`} />
+        </Tile>
+      </div>
+    </Section>
+  )
+
+  const combat = (
+    <>
+      <Section title={tc.weapons}>
+        {c.weapons.length === 0 && <p className="text-sm opacity-70">{t.play.noWeapons}</p>}
+        <ul className="divide-y divide-black/10 dark:divide-white/10">
+          {c.weapons.map((w) => (
+            <WeaponRow
+              key={w.id}
+              c={c}
+              w={w}
+              onAttack={(shots) => attack(w, shots)}
+              onDamage={(raise) => damage(w, raise)}
+              onPatch={(p) => patchRow('weapons', w.id, p)}
+            />
+          ))}
+        </ul>
+      </Section>
+      <HitPanel
+        c={c}
+        onApply={(hit, ap) => {
+          update(c.id, (x) => ({ ...x, play: takeDamage(x, hit, ap).play }))
+          showToast(tc.hitApplied)
+        }}
+        onSoak={(hit, ap) => {
+          play({ bennies: c.play.bennies - 1 })
+          rollAttribute('vigor', { target: 4, soak: { damage: hit, ap, done: false } })
+        }}
+      />
+    </>
+  )
+
+  const powers = (
+    <Section title={tc.powers}>
+      <ul className="divide-y divide-black/10 dark:divide-white/10">
+        {c.powers.map((p) => (
+          <PowerRow
+            key={p.id}
+            p={p}
+            pp={c.play.pp}
+            skill={powerSkill(c, p)}
+            upgrades={upgradesAt(
+              entries.find((e) => e.key === p.key),
+              d.rank,
+            )}
+            onActivate={(cost) => activate(p, cost)}
+          />
+        ))}
+      </ul>
+    </Section>
+  )
+
+  const edges = (
+    <>
+      <TraitList title={tc.edges} rows={c.edges} />
+      <TraitList title={tc.hindrances} rows={c.hindrances} />
+      <TraitList
+        title={tc.abilities}
+        rows={
+          c.ancestry.name
+            ? [{ id: 'ancestry', key: c.ancestry.key, name: c.ancestry.name }, ...c.abilities]
+            : c.abilities
+        }
+      />
+      {!c.edges.length && !c.hindrances.length && !c.abilities.length && !c.ancestry.name && (
+        <p className="text-sm opacity-70">{t.play.nothing}</p>
+      )}
+    </>
+  )
+
+  const gear = (
+    <>
+      {c.armor.length > 0 && (
+        <Section title={tc.armor}>
+          <ul className="divide-y divide-black/10 dark:divide-white/10">
+            {c.armor.map((a) => {
+              const facts = [
+                a.armor !== 0 && `${tc.armorValue} +${a.armor}`,
+                a.parry !== 0 && `${tc.parryBonus} ${signed(a.parry)}`,
+                tc.slots[a.slot],
+              ]
+              return (
+                <ItemLine
+                  key={a.id}
+                  item={a}
+                  facts={facts}
+                  action={
+                    <OnOff
+                      on={a.equipped}
+                      label={tc.equipped}
+                      item={a.name}
+                      onChange={(equipped) => patchRow('armor', a.id, { equipped })}
+                    />
+                  }
+                />
+              )
+            })}
+          </ul>
+        </Section>
+      )}
+      {c.gear.length > 0 && (
+        <Section title={tc.gear}>
+          <ul className="divide-y divide-black/10 dark:divide-white/10">
+            {c.gear.map((g) => (
+              <ItemLine
+                key={g.id}
+                item={g}
+                facts={[g.note]}
+                action={
+                  <PlusMinus
+                    label={`${tc.qty}: ${g.name}`}
+                    value={g.qty}
+                    onChange={(qty) => patchRow('gear', g.id, { qty })}
+                  />
+                }
+              />
+            ))}
+          </ul>
+        </Section>
+      )}
+      {c.money && (
+        <p className="text-sm">
+          {tc.money}: <strong>{c.money}</strong>
+        </p>
+      )}
+      {!c.armor.length && !c.gear.length && !c.money && (
+        <p className="text-sm opacity-70">{t.play.nothing}</p>
+      )}
+    </>
+  )
+
+  const notes = (
+    <Section title={tc.notes}>
+      <textarea
+        value={c.notes}
+        onChange={(e) => {
+          const notes = e.target.value
+          update(c.id, (x) => ({ ...x, notes }))
+        }}
+        aria-label={tc.notes}
+        className={`${INPUT} h-[50dvh] resize-y !text-base`}
+      />
+    </Section>
+  )
+
+  const history = (
+    <>
+      <div aria-live="polite" className="space-y-2">
+        {log.length === 0 ? <p className="text-sm opacity-70">{tc.rollsEmpty}</p> : log.map(card)}
+      </div>
+      {log.length > 0 && (
+        <button onClick={() => setLog([])} className={`${BTN} mt-2 w-full`}>
+          {tc.clearRolls}
+        </button>
+      )}
+    </>
+  )
+
+  const tabs = {
+    ...(!sideStatus && { status }),
+    traits,
+    combat,
+    ...(c.powers.length > 0 && { powers }),
+    edges,
+    gear,
+    notes,
+    ...(!sideRolls && { rolls: <Section title={tc.rolls}>{history}</Section> }),
+  } as Partial<Record<Tab, ReactNode>>
+  // The chosen tab may become a column when the tablet turns.
+  const current = tabs[tab] ? tab : 'traits'
+
+  const stats: [Concept, string, ReactNode, boolean][] = [
+    ['pace', tc.pace, now.pace, now.pace !== d.pace],
+    ['parry', tc.parry, now.parry, now.parry !== d.parry],
+    ['toughness', tc.toughness, d.armor ? `${d.toughness} (${d.armor})` : d.toughness, false],
+  ]
+
+  return (
+    <KnownKeys.Provider value={known}>
+      <header className="st-panel flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-black/10 px-3 py-2 dark:border-white/10">
+        <Link
+          to={`/characters/${c.id}`}
+          aria-label={t.play.back}
+          title={t.play.back}
+          className={`${BTN} flex w-11 items-center justify-center text-lg`}
+        >
+          ←
+        </Link>
+        <Portrait src={c.image} name={name} className="h-11 w-11" />
+        <div className="min-w-0 flex-1">
+          <h1 className="flex items-center gap-2 font-display text-xl font-bold leading-tight">
             <span className="truncate">{name}</span>
             {c.wildCard && <JokerIcon className="h-5 w-5 shrink-0 text-brass" />}
           </h1>
-          <p className="text-sm opacity-70">
+          <p className="truncate text-sm opacity-70">
             {[t.ranks[d.rank], c.ancestry.name, c.concept].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <dl className="flex gap-2 text-center">
-          {(
-            [
-              [tc.pace, now.pace, now.pace !== d.pace],
-              [tc.parry, now.parry, now.parry !== d.parry],
-              [tc.toughness, d.armor ? `${d.toughness} (${d.armor})` : d.toughness, false],
-            ] as const
-          ).map(([label, value, changed]) => (
+        {fullscreen.canToggle && (
+          <button
+            onClick={fullscreen.toggle}
+            aria-label={fullscreen.on ? t.play.exitFullscreen : t.play.fullscreen}
+            title={fullscreen.on ? t.play.exitFullscreen : t.play.fullscreen}
+            aria-pressed={fullscreen.on}
+            className={`${BTN} flex w-11 items-center justify-center sm:order-last`}
+          >
+            <FullscreenIcon className="h-5 w-5" />
+          </button>
+        )}
+        <dl className="flex w-full gap-2 sm:w-auto">
+          {stats.map(([concept, label, value, changed]) => (
             <div
-              key={label}
-              className="st-stat st-panel flex min-w-[5rem] flex-col-reverse rounded border border-black/10 px-2 py-1 dark:border-white/10"
+              key={concept}
+              className="st-stat flex flex-1 items-center rounded border border-black/10 pl-2.5 dark:border-white/10"
             >
-              <dt className="text-xs opacity-70">{label}</dt>
-              <dd
-                className={`font-display text-2xl font-bold tabular-nums ${
-                  changed ? 'text-red-600 dark:text-red-400' : ''
-                }`}
-              >
-                {value}
-              </dd>
+              <div className="flex min-w-0 flex-1 flex-col-reverse py-0.5 text-center">
+                <dt className="truncate text-xs opacity-70">{label}</dt>
+                <dd
+                  className={`whitespace-nowrap font-display text-xl font-bold leading-tight tabular-nums ${
+                    changed ? 'text-red-600 dark:text-red-400' : ''
+                  }`}
+                >
+                  {value}
+                </dd>
+              </div>
+              <ConceptInfo concept={concept} title={label} className="w-10" />
             </div>
           ))}
         </dl>
-        <Link to={`/characters/${c.id}`} className={BTN}>
-          {tc.sheet}
-        </Link>
       </header>
 
-      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1.15fr_1fr]">
-        <div className="space-y-4">
-          <Section
-            title={tc.status}
-            actions={
+      {saveFailed && (
+        <div className="shrink-0 p-2">
+          <SaveWarning failed />
+        </div>
+      )}
+
+      <div className="flex min-h-0 flex-1">
+        {sideStatus && <div className={`${PANE} w-[20.5rem] shrink-0`}>{status}</div>}
+        <main className="st-main flex min-w-0 flex-1 flex-col">
+          <div
+            role="tablist"
+            className="flex shrink-0 overflow-x-auto border-b border-black/10 dark:border-white/10"
+          >
+            {(Object.keys(tabs) as Tab[]).map((key) => (
               <button
-                onClick={() => {
-                  play({ bennies: d.maxBennies })
-                  showToast(tc.newSessionDone)
+                key={key}
+                role="tab"
+                aria-selected={key === current}
+                onClick={(e) => {
+                  setTab(key)
+                  e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' })
                 }}
-                title={tc.newSessionHint}
-                className={BTN}
+                className={`shrink-0 grow border-b-2 px-1.5 text-sm ${
+                  key === current
+                    ? 'border-blood font-semibold'
+                    : 'border-transparent opacity-75 hover:opacity-100'
+                }`}
               >
-                {tc.newSession}
+                {t.play.tabs[key]}
               </button>
-            }
-          >
-            <div className="space-y-3">
-              <Pips
-                label={tc.wounds}
-                kind="wound"
-                value={c.play.wounds}
-                max={d.maxWounds}
-                onChange={(wounds) => play({ wounds })}
-              />
-              <Pips
-                label={tc.fatigue}
-                kind="fatigue"
-                value={c.play.fatigue}
-                max={FATIGUE_LEVELS}
-                onChange={(fatigue) => play({ fatigue })}
-              />
-              <div className="flex gap-2">
-                <StatusButton
-                  on={c.play.shaken}
-                  onClick={() => play({ shaken: !c.play.shaken })}
-                  icon={<ShakenIcon className="h-5 w-5" />}
-                  label={t.combat.shaken}
-                />
-                <StatusButton
-                  on={c.play.incapacitated}
-                  onClick={() => play({ incapacitated: !c.play.incapacitated })}
-                  icon={<DeadIcon className="h-5 w-5" />}
-                  label={t.combat.incapacitated}
-                />
-              </div>
-              {c.play.shaken && (
-                <div className="flex flex-wrap gap-2">
-                  <button onClick={() => rollAttribute('spirit', { target: 4 })} className={BTN}>
-                    {tc.spiritRoll}
-                  </button>
-                  <button
-                    onClick={() => play({ shaken: false, bennies: c.play.bennies - 1 })}
-                    disabled={c.play.bennies < 1}
-                    className={BTN}
-                  >
-                    {tc.unshake}
-                  </button>
-                </div>
-              )}
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label={tc.states}>
-                {Object.entries(t.combat.states).map(([state, label]) => {
-                  const on = c.play.states.includes(state)
-                  return (
-                    <button
-                      key={state}
-                      onClick={() => toggleState(state)}
-                      aria-pressed={on}
-                      className={`rounded-full border px-2.5 py-1 text-xs ${
-                        on
-                          ? 'border-brass bg-brass font-semibold text-ink'
-                          : 'border-black/20 opacity-80 hover:opacity-100 dark:border-white/20'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  )
-                })}
-              </div>
-              <Counter
-                label={tc.bennies}
-                value={c.play.bennies}
-                onChange={(bennies) => play({ bennies })}
-                minus={tc.spendBenny}
-                plus={tc.gainBenny}
-                tokens
-              />
-              {(c.maxPP > 0 || c.powers.length > 0) && (
-                <Counter
-                  label={tc.powerPoints}
-                  value={c.play.pp}
-                  max={c.maxPP}
-                  onChange={(pp) => play({ pp })}
-                />
-              )}
-              <Counter
-                label={tc.conviction}
-                value={c.play.conviction}
-                onChange={(conviction) => play({ conviction })}
-              />
-            </div>
-          </Section>
-          <HitPanel
-            c={c}
-            onApply={(hit, ap) => {
-              update(c.id, (x) => ({ ...x, play: takeDamage(x, hit, ap).play }))
-              showToast(tc.hitApplied)
-            }}
-            onSoak={(hit, ap) => {
-              play({ bennies: c.play.bennies - 1 })
-              rollAttribute('vigor', { target: 4, soak: { damage: hit, ap, done: false } })
-            }}
-          />
-        </div>
-
-        <div className="space-y-4">
-          <Section
-            title={tc.traits}
-            actions={<span className="text-xs opacity-60">{tc.traitsHint}</span>}
-          >
-            <div className="grid grid-cols-5 gap-1.5">
-              {ATTRIBUTES.map((a) => (
-                <button
-                  key={a}
-                  onClick={() => rollAttribute(a)}
-                  className="st-trait min-w-0 rounded border border-black/15 px-1 py-2 text-center hover:border-blood hover:bg-blood/10 dark:border-white/15"
-                >
-                  <span className="block font-display text-lg font-bold">
-                    {stepLabel(c.attributes[a])}
-                  </span>
-                  <span className="block truncate text-xs opacity-75">{tc.attr[a]}</span>
-                </button>
-              ))}
-            </div>
-            <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
-              {skills.map(({ s, label }) => (
-                <button
-                  key={s.id}
-                  onClick={() =>
-                    trait(label, s.step, partsFor({ attribute: s.attribute, skillRef: s.ref }))
-                  }
-                  className="st-trait flex min-w-0 items-center justify-between gap-2 rounded border border-black/15 px-2 py-1.5 text-left text-sm hover:border-blood hover:bg-blood/10 dark:border-white/15"
-                >
-                  <span className="truncate">{label}</span>
-                  <span className="font-display font-bold">{stepLabel(s.step)}</span>
-                </button>
-              ))}
-              <button
-                onClick={() => trait(tc.unskilled, 0, partsFor({ attribute: 'smarts' }))}
-                className="st-trait flex items-center justify-between gap-2 rounded border border-dashed border-black/25 px-2 py-1.5 text-left text-sm opacity-80 hover:border-blood hover:opacity-100 dark:border-white/25"
-              >
-                <span>{tc.unskilled}</span>
-                <span className="font-display font-bold">d4−2</span>
-              </button>
-              <button
-                onClick={run}
-                className="st-trait flex items-center justify-between gap-2 rounded border border-dashed border-black/25 px-2 py-1.5 text-left text-sm opacity-80 hover:border-blood hover:opacity-100 dark:border-white/25"
-              >
-                <span>{tc.runRoll}</span>
-                <span className="font-display font-bold">
-                  {now.pace}+d{c.runningDie}
-                </span>
-              </button>
-            </div>
-          </Section>
-
-          {c.weapons.length > 0 && (
-            <Section title={tc.weapons}>
-              <ul className="divide-y divide-black/10 dark:divide-white/10">
-                {c.weapons.map((w) => (
-                  <WeaponRow
-                    key={w.id}
-                    c={c}
-                    w={w}
-                    known={known}
-                    onAttack={(shots) => attack(w, shots)}
-                    onDamage={(raise) => damage(w, raise)}
-                    onPatch={(p) =>
-                      update(c.id, (x) => ({
-                        ...x,
-                        weapons: x.weapons.map((y) => (y.id === w.id ? { ...y, ...p } : y)),
-                      }))
-                    }
-                  />
-                ))}
-              </ul>
+            ))}
+          </div>
+          {/* Keyed so each tab starts at its top. */}
+          <div key={current} role="tabpanel" className={`${PANE} min-h-0 flex-1 space-y-3`}>
+            {tabs[current]}
+          </div>
+        </main>
+        {sideRolls && (
+          <div className={`${PANE} w-[18rem] shrink-0`}>
+            <Section title={tc.rolls}>
+              {rollSettings}
+              <div className="mt-3">{history}</div>
             </Section>
-          )}
-
-          {c.powers.length > 0 && (
-            <Section title={tc.powers}>
-              <ul className="divide-y divide-black/10 dark:divide-white/10">
-                {c.powers.map((p) => (
-                  <PowerRow
-                    key={p.id}
-                    p={p}
-                    pp={c.play.pp}
-                    known={known}
-                    skill={powerSkill(c, p)}
-                    upgrades={upgradesAt(
-                      entries.find((e) => e.key === p.key),
-                      d.rank,
-                    )}
-                    onActivate={(cost) => activate(p, cost)}
-                  />
-                ))}
-              </ul>
-            </Section>
-          )}
-        </div>
-
-        <div className="space-y-4 md:col-span-2 xl:col-span-1">
-          <Section
-            title={tc.rolls}
-            className="hidden md:block"
-            actions={
-              log.length > 0 && (
-                <button onClick={() => setLog([])} className={BTN}>
-                  {tc.clearRolls}
-                </button>
-              )
-            }
-          >
-            {rollSettings}
-            <div aria-live="polite" className="mt-3 max-h-[28rem] space-y-2 overflow-y-auto">
-              {log.length === 0 ? (
-                <p className="text-sm opacity-70">{tc.rollsEmpty}</p>
-              ) : (
-                log.map(card)
-              )}
-            </div>
-          </Section>
-
-          <ReadOnlyTraits title={tc.edges} rows={c.edges} known={known} />
-          <ReadOnlyTraits title={tc.hindrances} rows={c.hindrances} known={known} />
-          <ReadOnlyTraits title={tc.abilities} rows={c.abilities} known={known} />
-
-          <Section title={tc.notes}>
-            <textarea
-              value={c.notes}
-              onChange={(e) => {
-                const notes = e.target.value
-                update(c.id, (x) => ({ ...x, notes }))
-              }}
-              aria-label={tc.notes}
-              className={`${INPUT} h-32 resize-y`}
-            />
-          </Section>
-        </div>
+          </div>
+        )}
       </div>
 
-      {/* Phones: settings and the last result stay in reach at the bottom. */}
-      <div className="st-panel sticky -bottom-4 z-20 -mx-3 space-y-2 border-t border-black/15 bg-parchment p-3 md:hidden dark:border-white/15 dark:bg-raised">
-        {latest && card(latest, 0)}
-        {rollSettings}
+      {/* Upright tablets and phones: the dice stay in reach at the bottom. */}
+      {!sideRolls && (
+        <div className="st-panel grid max-h-[45dvh] shrink-0 items-end gap-3 overflow-y-auto border-t border-black/15 p-3 md:grid-cols-2 dark:border-white/15 dark:bg-raised">
+          <div aria-live="polite" className="empty:hidden md:order-last">
+            {latest && card(latest, 0)}
+          </div>
+          {rollSettings}
+        </div>
+      )}
+    </KnownKeys.Provider>
+  )
+}
+
+const PANE = 'overflow-y-auto overscroll-contain p-3'
+/** Info button beside a small label. */
+const MINI = '!min-h-0 h-7 w-9'
+
+type Tab = keyof typeof playEn.tabs
+
+function TraitFace({ label, die }: { label: string; die: string }) {
+  return (
+    <>
+      <span className="line-clamp-2 min-w-0 flex-1 break-words">{label}</span>
+      <span className="shrink-0 font-display text-base font-bold">{die}</span>
+    </>
+  )
+}
+
+/** Wounds or Fatigue. */
+function Track(props: {
+  label: string
+  value: number
+  max: number
+  onChange: (n: number) => void
+  kind: 'wound' | 'fatigue'
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center text-sm">
+        {props.label}
+        <ConceptInfo
+          concept={props.kind === 'wound' ? 'wounds' : 'fatigue'}
+          title={props.label}
+          className={MINI}
+        />
       </div>
+      <Pips {...props} />
     </div>
   )
 }
 
-function StatusButton({
-  on,
-  onClick,
-  icon,
-  label,
-}: {
-  on: boolean
-  onClick: () => void
-  icon: React.ReactNode
-  label: string
-}) {
-  return (
-    <button
-      onClick={onClick}
-      aria-pressed={on}
-      className={`flex flex-1 items-center justify-center gap-2 rounded border px-2 py-2 text-sm ${
-        on
-          ? 'border-blood bg-blood font-semibold text-on-accent'
-          : 'border-black/20 opacity-80 hover:opacity-100 dark:border-white/20'
-      }`}
-    >
-      {icon}
-      {label}
-    </button>
-  )
-}
-
-function Counter({
+function PlusMinus({
   label,
   value,
   max,
   onChange,
   minus,
   plus,
-  tokens,
 }: {
   label: string
   value: number
@@ -685,18 +858,15 @@ function Counter({
   onChange: (n: number) => void
   minus?: string
   plus?: string
-  /** Draw the value as poker chips. */
-  tokens?: boolean
 }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-24 shrink-0 text-sm">{label}</span>
+    <span className="flex shrink-0 items-center gap-1">
       <button
         onClick={() => onChange(value - 1)}
         disabled={value <= 0}
         aria-label={minus ?? `${label} −1`}
         title={minus}
-        className={`${BTN} h-8 w-8 !p-0`}
+        className={`${BTN} w-11 text-lg`}
       >
         −
       </button>
@@ -709,13 +879,35 @@ function Counter({
         disabled={max !== undefined && value >= max}
         aria-label={plus ?? `${label} +1`}
         title={plus}
-        className={`${BTN} h-8 w-8 !p-0`}
+        className={`${BTN} w-11 text-lg`}
       >
         +
       </button>
-      {tokens && (
-        <span aria-hidden className="flex min-w-0 flex-wrap gap-1">
-          {Array.from({ length: Math.min(value, 8) }, (_, i) => (
+    </span>
+  )
+}
+
+function Counter({
+  concept,
+  tokens,
+  ...rest
+}: Parameters<typeof PlusMinus>[0] & {
+  concept: Concept
+  /** Draw the value as poker chips. */
+  tokens?: boolean
+}) {
+  return (
+    <div>
+      <div className="flex items-center">
+        <span className="min-w-0 text-sm">{rest.label}</span>
+        <ConceptInfo concept={concept} title={rest.label} className="w-9" />
+        <span className="ml-auto">
+          <PlusMinus {...rest} />
+        </span>
+      </div>
+      {tokens && rest.value > 0 && (
+        <span aria-hidden className="mt-1 flex flex-wrap gap-1">
+          {Array.from({ length: Math.min(rest.value, 10) }, (_, i) => (
             <span
               key={i}
               className="st-benny h-5 w-5 rounded-full border-[3px] border-dashed border-parchment bg-blood ring-1 ring-blood"
@@ -724,6 +916,34 @@ function Counter({
         </span>
       )}
     </div>
+  )
+}
+
+function OnOff({
+  on,
+  label,
+  item,
+  onChange,
+}: {
+  on: boolean
+  label: string
+  item: string
+  onChange: (on: boolean) => void
+}) {
+  return (
+    <button
+      onClick={() => onChange(!on)}
+      aria-pressed={on}
+      aria-label={`${label}: ${item}`}
+      className={`shrink-0 rounded-full border px-3 text-xs ${
+        on
+          ? 'border-brass bg-brass font-semibold text-ink'
+          : 'border-black/20 opacity-75 dark:border-white/20'
+      }`}
+    >
+      {on ? '✓ ' : ''}
+      {label}
+    </button>
   )
 }
 
@@ -748,37 +968,35 @@ function HitPanel({
     setAp(0)
   }
   return (
-    <Section title={tc.takeHit}>
-      <div className="flex flex-wrap items-end gap-2">
-        <Field label={tc.hitDamage} className="w-20">
-          <NumInput value={damage} min={0} onChange={setDamage} />
-        </Field>
-        <Field label={tc.ap} className="w-20">
-          <NumInput value={ap} min={0} onChange={setAp} />
-        </Field>
-        {result && (
-          <p role="status" className="py-1 text-sm font-semibold">
-            {!result.shaken
-              ? tc.noEffect
-              : result.wounds
-                ? `${tc.hitWounds} ${result.wounds}${
-                    result.play.incapacitated ? ` · ${t.combat.incapacitated}` : ''
-                  }`
-                : tc.hitShaken}
-          </p>
-        )}
+    <Section title={tc.takeHit} actions={<ConceptInfo concept="takeHit" title={tc.takeHit} />}>
+      <div className="flex gap-3">
+        <Stepper
+          label={tc.hitDamage}
+          value={damage}
+          min={0}
+          onChange={setDamage}
+          className="flex-1"
+        />
+        <Stepper label={tc.ap} value={ap} min={0} onChange={setAp} className="flex-1" />
       </div>
+      {result && (
+        <p role="status" className="mt-2 text-sm font-semibold">
+          {!result.shaken
+            ? tc.noEffect
+            : result.wounds
+              ? `${tc.hitWounds} ${result.wounds}${
+                  result.play.incapacitated ? ` · ${t.combat.incapacitated}` : ''
+                }`
+              : tc.hitShaken}
+        </p>
+      )}
       {result?.shaken && (
         <div className="mt-2 flex flex-wrap gap-2">
           <button onClick={() => finish(onApply)} className={BTN_PRIMARY}>
             {tc.apply}
           </button>
           {result.wounds > 0 && c.wildCard && (
-            <button
-              onClick={() => finish(onSoak)}
-              disabled={c.play.bennies < 1}
-              className={BTN}
-            >
+            <button onClick={() => finish(onSoak)} disabled={c.play.bennies < 1} className={BTN}>
               {tc.soak}
             </button>
           )}
@@ -788,17 +1006,43 @@ function HitPanel({
   )
 }
 
+/** Name, facts and info button shared by everything a character owns. */
+function ItemLine({
+  item,
+  facts,
+  action,
+  children,
+}: {
+  item: { key?: string; name: string; note?: string }
+  facts: (string | false | undefined)[]
+  action?: ReactNode
+  children?: ReactNode
+}) {
+  const line = facts.filter(Boolean).join(' · ')
+  return (
+    <li className="space-y-2 py-2 first:pt-0 last:pb-0">
+      <div className="flex items-center gap-1">
+        <InfoButton title={item.name} keys={[item.key]} text={item.note || line} />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">{item.name}</p>
+          {line && <p className="text-xs opacity-75">{line}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
+    </li>
+  )
+}
+
 function WeaponRow({
   c,
   w,
-  known,
   onAttack,
   onDamage,
   onPatch,
 }: {
   c: Character
   w: CharacterWeapon
-  known: Set<string>
   onAttack: (shots: number) => void
   onDamage: (raise: boolean) => void
   onPatch: (p: Partial<CharacterWeapon>) => void
@@ -814,26 +1058,24 @@ function WeaponRow({
     w.ap && `${tc.ap} ${w.ap}`,
     w.range,
     w.rof && `${tc.rof} ${w.rof}`,
-    w.parry !== 0 && `${tc.parryBonus} ${w.parry > 0 ? '+' : ''}${w.parry}`,
-  ].filter(Boolean)
+    w.parry !== 0 && `${tc.parryBonus} ${signed(w.parry)}`,
+    w.note,
+  ]
   return (
-    <li className="space-y-1.5 py-2.5 first:pt-0 last:pb-0">
-      <div className="flex flex-wrap items-baseline gap-x-3">
-        <EntryName name={w.name} entryKey={w.key} known={known} />
-        <span className="text-xs opacity-75">{facts.join(' · ')}</span>
-        <label className="ml-auto flex items-center gap-1 text-xs">
-          <input
-            type="checkbox"
-            checked={w.ready}
-            onChange={(e) => onPatch({ ready: e.target.checked })}
-            style={{ accentColor: 'var(--st-accent)' }}
-          />
-          {tc.ready}
-        </label>
-      </div>
-      {w.note && <p className="text-xs opacity-75">{w.note}</p>}
+    <ItemLine
+      item={w}
+      facts={facts}
+      action={
+        <OnOff
+          on={w.ready}
+          label={tc.ready}
+          item={w.name}
+          onChange={(ready) => onPatch({ ready })}
+        />
+      }
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={() => onAttack(shots)} className={BTN_PRIMARY}>
+        <button onClick={() => onAttack(shots)} className={`${BTN_PRIMARY} px-5`}>
           {tc.attack}
         </button>
         {rof > 1 && (
@@ -844,7 +1086,7 @@ function WeaponRow({
                 onClick={() => setShots(n)}
                 aria-pressed={n === shots}
                 title={`${tc.shotsFired}: ${n}`}
-                className={`h-7 w-7 rounded border text-xs ${
+                className={`w-11 rounded border text-sm ${
                   n === shots
                     ? 'border-blood bg-blood/15 font-bold'
                     : 'border-black/15 dark:border-white/15'
@@ -857,10 +1099,10 @@ function WeaponRow({
         )}
         {rollable && (
           <>
-            <button onClick={() => onDamage(false)} className={BTN}>
+            <button onClick={() => onDamage(false)} className={`${BTN} px-3`}>
               {tc.damage}
             </button>
-            <button onClick={() => onDamage(true)} className={BTN}>
+            <button onClick={() => onDamage(true)} className={`${BTN} px-3`}>
               {tc.withRaise}
             </button>
           </>
@@ -875,28 +1117,26 @@ function WeaponRow({
             <button
               onClick={() => onPatch({ ammo: w.shots })}
               disabled={w.ammo >= w.shots}
-              className={BTN}
+              className={`${BTN} px-3`}
             >
               {tc.reload}
             </button>
           </span>
         )}
       </div>
-    </li>
+    </ItemLine>
   )
 }
 
 function PowerRow({
   p,
   pp,
-  known,
   skill,
   upgrades,
   onActivate,
 }: {
   p: CharacterPower
   pp: number
-  known: Set<string>
   skill: CharacterSkill | undefined
   /** Costlier versions the character's Rank allows. */
   upgrades: Upgrade[]
@@ -914,67 +1154,52 @@ function PowerRow({
     setCost((n) => Math.max(0, n - (chosen?.pp ?? 0) + (upgrades[next]?.pp ?? 0)))
     setVersion(next)
   }
+  const facts = [p.pp && `${tc.pp} ${p.pp}`, p.range, p.duration, p.note].concat(
+    skill && p.source ? skillName(skill, uiLang) : [],
+  )
   return (
-    <li className="flex flex-wrap items-center gap-2 py-2.5 first:pt-0 last:pb-0">
-      <div className="mr-auto min-w-0">
-        <EntryName name={p.name} entryKey={p.key} known={known} />
-        <p className="text-xs opacity-75">
-          {[p.pp && `${tc.pp} ${p.pp}`, p.range, p.duration, p.note]
-            .concat(skill && p.source ? skillName(skill, uiLang) : [])
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
-        {chosen && <p className="text-xs">{resolveText(chosen.text, lang)}</p>}
+    <ItemLine item={p} facts={facts}>
+      {chosen && <p className="text-sm">{resolveText(chosen.text, lang)}</p>}
+      <div className="flex flex-wrap items-end gap-2">
+        {upgrades.length > 0 && (
+          <Field label={t.ext.version} className="w-40">
+            <select
+              value={version}
+              onChange={(e) => choose(Number(e.target.value))}
+              className={`${SELECT} !text-base`}
+            >
+              <option value={-1}>{t.ext.versionBase}</option>
+              {upgrades.map((u, i) => (
+                <option key={i} value={i}>
+                  {t.ranks[u.rank]} (+{u.pp})
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        <Stepper label={tc.cost} value={cost} min={0} onChange={setCost} className="w-40" />
+        <button
+          onClick={() => onActivate(cost)}
+          disabled={!skill || cost > pp}
+          title={skill ? undefined : tc.arcaneSkill}
+          className={`${BTN_PRIMARY} px-5`}
+        >
+          {tc.activate}
+        </button>
+        {!skill && <span className="text-xs text-red-500">{tc.arcaneSkill}: —</span>}
       </div>
-      {upgrades.length > 0 && (
-        <Field label={t.ext.version} className="w-36">
-          <select
-            value={version}
-            onChange={(e) => choose(Number(e.target.value))}
-            className={SELECT}
-          >
-            <option value={-1}>{t.ext.versionBase}</option>
-            {upgrades.map((u, i) => (
-              <option key={i} value={i}>
-                {t.ranks[u.rank]} (+{u.pp})
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
-      <Field label={tc.cost} className="w-16">
-        <NumInput value={cost} min={0} onChange={setCost} />
-      </Field>
-      <button
-        onClick={() => onActivate(cost)}
-        disabled={!skill || cost > pp}
-        title={skill ? undefined : tc.arcaneSkill}
-        className={`${BTN_PRIMARY} self-end`}
-      >
-        {tc.activate}
-      </button>
-    </li>
+    </ItemLine>
   )
 }
 
-function ReadOnlyTraits({
-  title,
-  rows,
-  known,
-}: {
-  title: string
-  rows: CharacterTrait[]
-  known: Set<string>
-}) {
+function TraitList({ title, rows }: { title: string; rows: CharacterTrait[] }) {
+  const { t } = useT()
   if (rows.length === 0) return null
   return (
     <Section title={title}>
-      <ul className="space-y-1 text-sm">
+      <ul className="divide-y divide-black/10 dark:divide-white/10">
         {rows.map((r) => (
-          <li key={r.id}>
-            <EntryName name={r.name} entryKey={r.key} known={known} />
-            {r.note && <span className="opacity-75">: {r.note}</span>}
-          </li>
+          <ItemLine key={r.id} item={r} facts={[r.severity && t.characters[r.severity], r.note]} />
         ))}
       </ul>
     </Section>

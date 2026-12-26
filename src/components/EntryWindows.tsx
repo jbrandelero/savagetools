@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { EntryView } from './EntryView'
-import { EntryWindowContext, type OpenEntry } from '@/hooks/entryWindows'
+import { EntryWindowContext, type OpenEntry, type WindowText } from '@/hooks/entryWindows'
 import { useContentLang, useResolvedEntries, useT } from '@/hooks'
 import { resolveText } from '@/lib/localized'
 
@@ -14,6 +14,7 @@ interface WinState {
   h: number
   /** Stacking order; the highest is on top. */
   z: number
+  fallback?: WindowText
 }
 
 /** Open windows per context id, so switching contexts hides and restores them. */
@@ -27,11 +28,12 @@ function clamp(v: number, lo: number, hi: number): number {
 }
 
 /** Cascading default geometry for the n-th window of a context. */
-function defaultGeom(n: number): Omit<WinState, 'key' | 'z'> {
+function defaultGeom(n: number, key: string): Omit<WinState, 'key' | 'z'> {
   const vw = window.innerWidth
   const vh = window.innerHeight
   const w = Math.min(400, vw - 24)
-  const h = Math.min(460, vh - 120)
+  // A short reminder needs less room than a book entry.
+  const h = Math.min(key.startsWith('info:') ? 200 : 460, vh - 120)
   const step = 28 * (n % 6)
   return {
     w,
@@ -58,14 +60,14 @@ export function EntryWindowProvider({
   const windows = layouts[contextId] ?? []
 
   const open = useCallback<OpenEntry>(
-    (key) => {
+    (key, fallback) => {
       setLayouts((prev) => {
         const list = prev[contextId] ?? []
         const top = list.reduce((m, w) => Math.max(m, w.z), 0) + 1
         // Already open in this context: raise it instead of duplicating.
         const next = list.some((w) => w.key === key)
-          ? list.map((w) => (w.key === key ? { ...w, z: top } : w))
-          : [...list, { key, z: top, ...defaultGeom(list.length) }]
+          ? list.map((w) => (w.key === key ? { ...w, z: top, fallback } : w))
+          : [...list, { key, fallback, z: top, ...defaultGeom(list.length, key) }]
         return { ...prev, [contextId]: next }
       })
     },
@@ -108,6 +110,21 @@ export function EntryWindowProvider({
     },
     [contextId],
   )
+
+  // Turning the tablet must not leave a window out of reach.
+  useEffect(() => {
+    const refit = () =>
+      setLayouts((prev) => ({
+        ...prev,
+        [contextId]: (prev[contextId] ?? []).map((w) => ({
+          ...w,
+          x: clamp(w.x, 8 - w.w + 80, window.innerWidth - 80),
+          y: clamp(w.y, 0, window.innerHeight - 40),
+        })),
+      }))
+    window.addEventListener('resize', refit)
+    return () => window.removeEventListener('resize', refit)
+  }, [contextId])
 
   // Escape closes the topmost window of the current context.
   useEffect(() => {
@@ -163,7 +180,7 @@ function EntryWindow({
   const stopDrag = useRef<(() => void) | null>(null)
 
   const entry = entries.find((e) => e.key === win.key)
-  const title = entry ? resolveText(entry.name, lang) : win.key
+  const title = entry ? resolveText(entry.name, lang) : (win.fallback?.title ?? win.key)
 
   useEffect(() => () => stopDrag.current?.(), [])
 
@@ -207,7 +224,7 @@ function EntryWindow({
     <div
       style={{ left: win.x, top: win.y, width: win.w, height: win.h, zIndex: 80 + win.z }}
       onPointerDown={onFocus}
-      className="fixed flex flex-col overflow-hidden st-panel rounded-lg border border-black/15 bg-parchment shadow-2xl dark:border-white/15 dark:bg-raised"
+      className="fixed flex flex-col overflow-hidden st-panel rounded-lg border border-black/15 bg-parchment text-ink shadow-2xl dark:border-white/15 dark:bg-raised dark:text-parchment"
     >
       <div
         onPointerDown={begin('move')}
@@ -219,19 +236,23 @@ function EntryWindow({
           onClick={onClose}
           aria-label={t.encounters.close}
           title={t.encounters.close}
-          className="ml-auto rounded px-1.5 leading-none hover:bg-black/10 dark:hover:bg-white/10"
+          className="ml-auto rounded px-1.5 leading-none [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-11 hover:bg-black/10 dark:hover:bg-white/10"
         >
           ✕
         </button>
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto p-3">
-        <EntryView entryKey={win.key} />
+        {entry || !win.fallback ? (
+          <EntryView entryKey={win.key} />
+        ) : (
+          <p className="whitespace-pre-line leading-relaxed">{win.fallback.text}</p>
+        )}
       </div>
 
       <div
         onPointerDown={begin('resize')}
-        className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize touch-none select-none"
+        className="absolute bottom-0 right-0 h-4 w-4 [@media(pointer:coarse)]:h-8 [@media(pointer:coarse)]:w-8 cursor-nwse-resize touch-none select-none"
         style={{
           background:
             'linear-gradient(135deg, transparent 50%, currentColor 50%, currentColor 60%, transparent 60%, transparent 70%, currentColor 70%, currentColor 80%, transparent 80%)',

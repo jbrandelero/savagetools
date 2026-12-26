@@ -130,7 +130,9 @@ algum — não existe backend, conta de usuário ou telemetria.
   pontos de criação.
 - **Modo de jogo**: rolagens com ases e Dado Selvagem já com as penalidades,
   ferimentos, fadiga, estados, Benes, Pontos de Poder, munição, dano sofrido e
-  absorção. Troca rápida entre personagens.
+  absorção. Troca rápida entre personagens. Ocupa a tela toda, sem o menu do
+  site, e é feito para tablet: botões grandes, tela cheia (F11 ou botão) e um
+  botão de informação em tudo, que abre a descrição em um cartão móvel.
 - **Requisitos conferidos**: vantagens com `fields.req` ficam travadas até o
   personagem cumprir as condições (dá para ignorar).
 
@@ -424,7 +426,10 @@ account and no telemetry.
 - **Automatic math** for Parry, Toughness, Pace, load, Rank and creation points.
 - **Play mode**: acing rolls with the Wild Die and current penalties applied,
   wounds, fatigue, states, Bennies, Power Points, ammunition, incoming damage
-  and Soak rolls. Quick switching between characters.
+  and Soak rolls. Quick switching between characters. It takes the whole screen,
+  without the site's menu, and is made for tablets: big buttons, full screen
+  (F11 or a button) and an info button on everything, which opens the
+  description in a movable card.
 - **Checked requirements**: edges with `fields.req` stay locked until the
   character meets the conditions (can be ignored).
 

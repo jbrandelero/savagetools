@@ -67,3 +67,30 @@ export function GearIcon({ className }: { className?: string }) {
     </svg>
   )
 }
+
+const LINE = {
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+} as const
+
+export function InfoIcon({ className }: { className?: string }) {
+  return (
+    <svg {...LINE} className={className}>
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M12 11v5.5M12 7.2v.1" />
+    </svg>
+  )
+}
+
+export function FullscreenIcon({ className }: { className?: string }) {
+  return (
+    <svg {...LINE} className={className}>
+      <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
+    </svg>
+  )
+}

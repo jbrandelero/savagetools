@@ -22,3 +22,23 @@ body {
 * {
   scrollbar-width: thin;
 }
+
+/* Play mode is used with fingers: nothing to tap is shorter than 44px, and a
+   quick double tap never zooms. `:where` keeps custom CSS in charge. */
+:where(.st-play) :where(button, a, select, input:not([type='checkbox'])) {
+  min-height: 2.75rem;
+  touch-action: manipulation;
+}
+:where(.st-play) :where(button, a) {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The steppers have their own − and +. */
+:where(.st-play) input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+:where(.st-play) input[type='number']::-webkit-inner-spin-button {
+  display: none;
+}

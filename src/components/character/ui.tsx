@@ -222,26 +222,23 @@ export function Pips({
       ? 'border-blood bg-blood text-on-accent'
       : 'border-brass bg-brass text-ink'
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-24 shrink-0 text-sm">{label}</span>
-      <span className="flex flex-wrap gap-1.5">
-        {Array.from({ length: max }, (_, i) => (
-          <button
-            key={i}
-            // Clicking the last filled marker takes it back off.
-            onClick={() => onChange(value === i + 1 ? i : i + 1)}
-            aria-label={`${label} ${i + 1}`}
-            aria-pressed={value > i}
-            data-on={value > i}
-            className={`st-pip-${kind} h-8 w-8 rounded-full border text-sm leading-none ${
-              value > i ? on : 'border-black/30 hover:border-blood dark:border-white/30'
-            }`}
-          >
-            {value > i ? '✕' : `−${i + 1}`}
-          </button>
-        ))}
-      </span>
-    </div>
+    <span className="flex flex-wrap gap-1.5">
+      {Array.from({ length: max }, (_, i) => (
+        <button
+          key={i}
+          // Clicking the last filled marker takes it back off.
+          onClick={() => onChange(value === i + 1 ? i : i + 1)}
+          aria-label={`${label} ${i + 1}`}
+          aria-pressed={value > i}
+          data-on={value > i}
+          className={`st-pip-${kind} h-11 w-11 rounded-full border text-sm leading-none ${
+            value > i ? on : 'border-black/30 hover:border-blood dark:border-white/30'
+          }`}
+        >
+          {value > i ? '✕' : `−${i + 1}`}
+        </button>
+      ))}
+    </span>
   )
 }
 

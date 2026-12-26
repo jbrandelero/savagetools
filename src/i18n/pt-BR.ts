@@ -1,5 +1,6 @@
 import { charactersPt, skinsPt } from './characters'
 import { extPt, shipsPt } from './extensions'
+import { playPt } from './play'
 import type { Dict } from './en'
 
 export const ptBR: Dict = {
@@ -324,6 +325,7 @@ export const ptBR: Dict = {
   skins: skinsPt,
   ext: extPt,
   ships: shipsPt,
+  play: playPt,
   characters: charactersPt,
   back: 'Voltar',
   loading: 'Carregando…',

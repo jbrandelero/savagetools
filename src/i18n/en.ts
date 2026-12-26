@@ -1,5 +1,6 @@
 import { charactersEn, skinsEn } from './characters'
 import { extEn, shipsEn } from './extensions'
+import { playEn } from './play'
 export const en = {
   appTitle: 'SavageTools',
   nav: {
@@ -322,6 +323,7 @@ export const en = {
   skins: skinsEn,
   ext: extEn,
   ships: shipsEn,
+  play: playEn,
   characters: charactersEn,
   back: 'Back',
   loading: 'Loading…',
