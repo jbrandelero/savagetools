@@ -15,12 +15,208 @@
     "category": { "type": "string" },
     "requires": { "type": "array", "items": { "type": "string" } },
     "cover": { "type": "string" },
+    "rules": { "$ref": "#/definitions/rules" },
     "entries": {
       "type": "array",
       "items": { "$ref": "#/definitions/entry" }
     }
   },
   "definitions": {
+    "selector": {
+      "description": "Picks entries. Every field present has to match.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "prefix": { "type": "string" },
+        "key": { "type": "string" },
+        "type": { "type": "string" },
+        "category": { "type": "string" },
+        "tag": { "type": "string" }
+      }
+    },
+    "selectors": { "type": "array", "items": { "$ref": "#/definitions/selector" } },
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "rules": {
+      "description": "How the things of this book are put together. See src/types/rules.ts.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "grades": { "$ref": "#/definitions/grades" },
+        "builds": { "type": "array", "items": { "$ref": "#/definitions/build" } },
+        "fittings": { "type": "array", "items": { "$ref": "#/definitions/fitting" } }
+      }
+    },
+    "grades": {
+      "type": "object",
+      "required": ["scale"],
+      "additionalProperties": false,
+      "properties": {
+        "scale": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "value", "price"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "$ref": "#/definitions/localizedText" },
+              "value": { "type": "number" },
+              "price": { "type": "number" },
+              "rank": { "enum": ["novice", "seasoned", "veteran", "heroic", "legendary"] }
+            }
+          }
+        },
+        "discounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["match", "times"],
+            "additionalProperties": false,
+            "properties": {
+              "match": { "$ref": "#/definitions/selector" },
+              "times": { "type": "number" }
+            }
+          }
+        },
+        "caps": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attack": { "type": "number" },
+            "damage": { "type": "number" },
+            "rolls": { "type": "number" }
+          }
+        }
+      }
+    },
+    "partGroup": {
+      "type": "object",
+      "required": ["id", "name", "match"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "$ref": "#/definitions/localizedText" },
+        "match": { "$ref": "#/definitions/selector" },
+        "hint": { "$ref": "#/definitions/localizedText" },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "single": { "type": "boolean" },
+        "oneOfTags": { "$ref": "#/definitions/strings" },
+        "price": {
+          "type": "object",
+          "required": ["field"],
+          "additionalProperties": false,
+          "properties": {
+            "field": { "type": "string" },
+            "timesBase": { "type": "string" },
+            "timesPart": { "type": "string" },
+            "apart": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "buildLimit": {
+      "type": "object",
+      "required": ["id", "name", "total", "parts"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "$ref": "#/definitions/localizedText" },
+        "short": { "$ref": "#/definitions/localizedText" },
+        "total": { "type": "string" },
+        "readyTotal": { "type": "string" },
+        "parts": { "$ref": "#/definitions/strings" },
+        "match": { "$ref": "#/definitions/selector" },
+        "uses": { "type": "string" },
+        "extra": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["key", "add"],
+            "additionalProperties": false,
+            "properties": {
+              "key": { "type": "string" },
+              "add": { "type": "number" },
+              "once": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "required": ["id", "name", "base", "parts", "limits", "stats"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "$ref": "#/definitions/localizedText" },
+        "base": {
+          "type": "object",
+          "required": ["name", "match"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "$ref": "#/definitions/localizedText" },
+            "match": { "$ref": "#/definitions/selector" }
+          }
+        },
+        "ready": {
+          "type": "object",
+          "required": ["match"],
+          "additionalProperties": false,
+          "properties": {
+            "match": { "$ref": "#/definitions/selector" },
+            "asBase": { "type": "boolean" },
+            "scale": { "type": "string" }
+          }
+        },
+        "scale": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "$ref": "#/definitions/localizedText" },
+              "base": { "type": "string" }
+            }
+          }
+        },
+        "parts": { "type": "array", "items": { "$ref": "#/definitions/partGroup" } },
+        "limits": { "type": "array", "items": { "$ref": "#/definitions/buildLimit" } },
+        "needs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["match", "key"],
+            "additionalProperties": false,
+            "properties": {
+              "match": { "$ref": "#/definitions/selector" },
+              "key": { "type": "string" }
+            }
+          }
+        },
+        "stats": { "$ref": "#/definitions/strings" },
+        "related": { "$ref": "#/definitions/selectors" }
+      }
+    },
+    "fitting": {
+      "type": "object",
+      "required": ["id", "name", "part", "hosts"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "$ref": "#/definitions/localizedText" },
+        "part": { "$ref": "#/definitions/selector" },
+        "hosts": { "$ref": "#/definitions/selectors" },
+        "except": { "$ref": "#/definitions/selectors" },
+        "unsure": { "$ref": "#/definitions/selector" },
+        "maxGrade": { "type": "string" },
+        "perPerson": { "type": "number" }
+      }
+    },
     "localizedText": {
       "oneOf": [
         { "type": "string" },
@@ -64,6 +260,7 @@
         "description": { "$ref": "#/definitions/localizedText" },
         "page": { "type": "integer", "minimum": 0 },
         "image": { "type": "string" },
+        "imageFull": { "type": "string" },
         "tags": { "type": "array", "items": { "type": "string" } },
         "fields": { "type": "object" }
       }

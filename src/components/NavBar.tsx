@@ -5,17 +5,20 @@ import { Omnisearch } from './Omnisearch'
 import { ThemeToggle } from './ThemeToggle'
 import { LanguageMenu } from './LanguageSwitcher'
 import { SpannerIcon } from './SpannerIcon'
-import { useCategoriesByType, useContentLang, useResolvedEntries, useT } from '@/hooks'
+import { useActiveRules, useCategoriesByType, useContentLang, useT } from '@/hooks'
 import { usePwaInstall } from '@/hooks/usePwaInstall'
-import { useShips } from '@/store/useShips'
-import { isHull } from '@/lib/ships'
+import { useBuilds } from '@/store/useBuilds'
+import { buildsPath } from '@/pages/Builds'
+import { resolveText } from '@/lib/localized'
 import { categoryLabel } from '@/i18n/categories'
 import type { Dict } from '@/i18n'
 
 interface NavGroup {
   label: (t: Dict) => string
   types: EntryType[]
-  extra?: { to: string; label: (t: Dict) => string; ships?: boolean }[]
+  extra?: { to: string; label: (t: Dict) => string }[]
+  /** Links to what the active books let the user put together. */
+  builds?: boolean
 }
 
 // Top-nav dropdown groups, 5etools-style (pages grouped by theme).
@@ -30,7 +33,7 @@ const GROUPS: NavGroup[] = [
   {
     label: (t) => t.nav.gear,
     types: ['gear', 'weapon', 'armor'],
-    extra: [{ to: '/ships', label: (t) => t.ships.title, ships: true }],
+    builds: true,
   },
   { label: (t) => t.nav.bestiary, types: ['bestiary'] },
 ]
@@ -266,12 +269,17 @@ export function NavBar() {
   const catsByType = useCategoriesByType()
   const { canInstall, install } = usePwaInstall()
   const [menu, setMenu] = useState(false)
-  // Only some settings have starships; the link appears with their books.
-  const entries = useResolvedEntries()
-  const savedShips = useShips((s) => s.ships.length)
-  const hasShips = useMemo(
-    () => savedShips > 0 || entries.some((e) => isHull(e.key)),
-    [savedShips, entries],
+  // Only some settings have ships and the like; the links come with their books.
+  const { builds } = useActiveRules()
+  const saved = useBuilds((s) => s.builds.length)
+  const buildLinks = useMemo(
+    () =>
+      builds.length
+        ? builds.map((d) => ({ to: buildsPath(d.uid), label: resolveText(d.name, lang) }))
+        : saved
+          ? [{ to: '/builds', label: t.builds.title }]
+          : [],
+    [builds, saved, lang, t],
   )
 
   const topLink = ({ isActive }: { isActive: boolean }) =>
@@ -291,9 +299,10 @@ export function NavBar() {
         {/* Desktop nav */}
         <nav className="hidden items-center min-[1360px]:flex">
           {GROUPS.map((g) => {
-            const extra = g.extra
-              ?.filter((x) => !x.ships || hasShips)
-              .map((x) => ({ to: x.to, label: x.label(t) }))
+            const extra = [
+              ...(g.extra ?? []).map((x) => ({ to: x.to, label: x.label(t) })),
+              ...(g.builds ? buildLinks : []),
+            ]
             const soleCats =
               g.types.length === 1
                 ? menuCategories(g.types[0], catsByType.get(g.types[0]) ?? [])
@@ -414,17 +423,18 @@ export function NavBar() {
             >
               {t.nav.modifiers}
             </NavLink>
-            {hasShips && (
+            {buildLinks.map((x) => (
               <NavLink
-                to="/ships"
+                key={x.to}
+                to={x.to}
                 onClick={() => setMenu(false)}
                 className={({ isActive }) =>
                   `block py-1 text-sm ${isActive ? 'text-brass' : 'hover:text-brass'}`
                 }
               >
-                {t.ships.title}
+                {x.label}
               </NavLink>
-            )}
+            ))}
           </nav>
           <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-white/10 pt-3">
             <NavLink to="/browse" end onClick={() => setMenu(false)} className={topLink}>

@@ -2,6 +2,7 @@
 // derived numbers (Parry, Toughness, ...) are computed in lib/swade.ts.
 
 import type { Grade } from '@/lib/grades'
+import type { ItemEffects } from '@/lib/effects'
 
 export const ATTRIBUTES = ['agility', 'smarts', 'spirit', 'strength', 'vigor'] as const
 export type Attribute = (typeof ATTRIBUTES)[number]
@@ -23,6 +24,16 @@ export interface CharacterSkill {
   step: Step
 }
 
+/** One pick from an option list an edge or ancestry opens. */
+export interface TraitOption {
+  id: string
+  /** Key of the option within its list. */
+  key: string
+  name: string
+  text: string
+  effects?: ItemEffects
+}
+
 /** Edge, hindrance or special ability. */
 export interface CharacterTrait {
   id: string
@@ -33,6 +44,38 @@ export interface CharacterTrait {
   severity?: 'minor' | 'major'
   /** Came with the ancestry, and leaves with it. */
   ancestral?: boolean
+  options?: TraitOption[]
+  /** Key of the option this row was chosen as ("which subspecies"). */
+  option?: string
+  /** Numbers it changes, read from its text when it was added. */
+  effects?: ItemEffects
+  /** Steps it raised a trait on the sheet, taken back when it leaves. */
+  raised?: number
+}
+
+/** Something installed in a weapon, armor or other item. */
+export interface ItemMod {
+  id: string
+  key?: string
+  name: string
+  note: string
+  effects: ItemEffects
+  grade?: Grade
+  price?: number
+}
+
+/** What enhanced and modified items carry besides their own numbers. */
+export interface Enhanced {
+  /** Enhanced items: the grade bought and what it cost. */
+  grade?: Grade
+  price?: number
+  /** Ordinary item an enhanced version or a chassis was built from. */
+  baseKey?: string
+  /** What the item itself adds, on top of the numbers above. */
+  effects?: ItemEffects
+  mods?: ItemMod[]
+  /** Modification slots; 1 unless the item says otherwise. */
+  slots?: number
 }
 
 export interface CharacterPower {
@@ -51,7 +94,7 @@ export interface CharacterPower {
   source?: string
 }
 
-export interface CharacterWeapon {
+export interface CharacterWeapon extends Enhanced {
   id: string
   key?: string
   name: string
@@ -71,14 +114,14 @@ export interface CharacterWeapon {
   /** Id of the skill used to attack; empty = Fighting or Shooting by range. */
   skillId: string
   note: string
-  grade?: Grade
-  price?: number
+  /** Natural weapon of the ancestry, and leaves with it. */
+  ancestral?: boolean
 }
 
 export const ARMOR_SLOTS = ['torso', 'head', 'arms', 'legs', 'shield'] as const
 export type ArmorSlot = (typeof ARMOR_SLOTS)[number]
 
-export interface CharacterArmor {
+export interface CharacterArmor extends Enhanced {
   id: string
   key?: string
   name: string
@@ -89,20 +132,18 @@ export interface CharacterArmor {
   minStr: string
   weight: number
   equipped: boolean
-  grade?: Grade
-  price?: number
+  note: string
 }
 
-export interface CharacterGear {
+export interface CharacterGear extends Enhanced {
   id: string
   key?: string
   name: string
   qty: number
   weight: number
   note: string
-  /** Enhanced items: the grade bought and what it cost. */
-  grade?: Grade
-  price?: number
+  /** In use, so that what it changes counts. */
+  equipped: boolean
 }
 
 export const ADVANCE_TYPES = ['edge', 'attribute', 'skills', 'hindrance', 'other'] as const

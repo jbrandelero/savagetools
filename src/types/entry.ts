@@ -64,6 +64,8 @@ export interface Entry {
   page?: number
   /** Illustration as a base64 `data:` URI — the app stores no file paths. */
   image?: string
+  /** Larger picture for the entry's own page; `image` stands in if it fails. */
+  imageFull?: string
   tags?: string[]
   /** Type-specific structured data (power points, damage, range, ...). */
   fields?: Record<string, unknown>

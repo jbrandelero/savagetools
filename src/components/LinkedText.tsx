@@ -162,6 +162,7 @@ function EntryLink({
                   <img
                     src={entry.image}
                     alt=""
+                    onError={(e) => (e.currentTarget.hidden = true)}
                     className="h-12 w-12 shrink-0 rounded border border-black/10 object-cover dark:border-white/10"
                   />
                 )}

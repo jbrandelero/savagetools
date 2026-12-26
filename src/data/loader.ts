@@ -2,6 +2,7 @@ import type { Book, BookMeta, Manifest } from '@/types/book'
 import type { Entry } from '@/types/entry'
 import { canonicalKey } from '@/lib/slug'
 import { resolveText } from '@/lib/localized'
+import { readRules } from '@/lib/rules'
 
 const BASE = import.meta.env.BASE_URL || '/'
 const DATA = `${BASE}data`.replace(/\/{2,}/g, '/')
@@ -36,6 +37,8 @@ export function normalizeBook(raw: Partial<Book>, meta?: Partial<BookMeta>): Boo
   if (!id) throw new Error('Book is missing an "id".')
   const langHint = raw.languages?.[0] ?? meta?.languages?.[0] ?? 'pt-BR'
   const entries: Entry[] = raw.entries.map((e) => normalizeEntry(e, langHint))
+  const { rules, dropped } = readRules(raw.rules)
+  if (dropped.length) console.warn(`${id}: rules ignored: ${dropped.join(', ')}`)
   const title = raw.title ?? meta?.title ?? id
   const abbrev = raw.abbrev ?? meta?.abbrev ?? id.slice(0, 4).toUpperCase()
   return {
@@ -51,6 +54,7 @@ export function normalizeBook(raw: Partial<Book>, meta?: Partial<BookMeta>): Boo
       : undefined,
     // Every book carries a base64 cover; synthesize a placeholder when absent.
     cover: raw.cover ?? meta?.cover ?? placeholderCover(id, title, abbrev),
+    ...(rules ? { rules } : {}),
     entries,
   }
 }

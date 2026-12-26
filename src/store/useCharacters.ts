@@ -9,10 +9,12 @@ import {
   type Attribute,
   type Character,
   type CharacterTrait,
+  type Enhanced,
   type ModKey,
 } from '@/types/character'
 import { SKILLS } from '@/lib/swade'
-import { isGrade } from '@/lib/grades'
+import { EFFECT_NUMBERS, type ItemEffects } from '@/lib/effects'
+import { magazine } from '@/lib/equipped'
 import { newId } from '@/lib/id'
 
 export type NewCharacter = Pick<
@@ -25,6 +27,8 @@ interface CharactersState {
   /** Set when the browser refused the last save (storage full). */
   saveFailed: boolean
   create: (options: NewCharacter) => string
+  /** Adds a sheet made elsewhere, such as a ready-made character. */
+  add: (c: Character) => string
   update: (id: string, fn: (c: Character) => Character) => void
   duplicate: (id: string, name: string) => string | undefined
   remove: (id: string) => void
@@ -51,9 +55,54 @@ const oneOf = <T extends string>(v: unknown, all: readonly T[], fallback: T): T 
   all.includes(v as T) ? (v as T) : fallback
 const step = (v: unknown, fallback = 1) => Math.min(20, Math.max(1, nat(v, fallback)))
 
+function effects(raw: unknown): ItemEffects {
+  const o = obj(raw)
+  const out: ItemEffects = {}
+  for (const k of EFFECT_NUMBERS) if (num(o[k])) out[k] = num(o[k])
+  if (/^\d?d\d+(\+\d?d\d+)*$/.test(str(o.dice))) out.dice = str(o.dice)
+  if (num(o.rof)) out.rof = nat(o.rof)
+  if (num(o.rangeTimes)) out.rangeTimes = nat(o.rangeTimes)
+  if (/^d\d+$/.test(str(o.natural))) out.natural = str(o.natural)
+  if (Array.isArray(o.start) && typeof o.start[0] === 'string')
+    out.start = [o.start[0], step(o.start[1])]
+  const attrs = obj(o.attributes)
+  const raised = ATTRIBUTES.filter((a) => num(attrs[a]))
+  if (raised.length) out.attributes = Object.fromEntries(raised.map((a) => [a, step(attrs[a])]))
+  const raise = obj(o.raise)
+  const higher = ATTRIBUTES.filter((a) => num(raise[a]))
+  if (higher.length) out.raise = Object.fromEntries(higher.map((a) => [a, nat(raise[a])]))
+  if (o.bare) out.bare = effects(o.bare)
+  const rolls = Object.entries(obj(o.rolls)).filter(([, n]) => num(n))
+  if (rolls.length) out.rolls = Object.fromEntries(rolls.map(([k, n]) => [k, num(n)]))
+  return out
+}
+const someEffects = (o: Raw) => {
+  const e = effects(o.effects)
+  return Object.keys(e).length ? { effects: e } : {}
+}
+
 /** Grade and price of an enhanced item, when it has them. */
 const graded = (o: Raw) =>
-  isGrade(o.grade) ? { grade: o.grade, price: Math.max(0, num(o.price)) } : {}
+  opt(o.grade) ? { grade: opt(o.grade), price: Math.max(0, num(o.price)) } : {}
+
+const enhanced = (o: Raw): Enhanced => ({
+  ...graded(o),
+  ...someEffects(o),
+  ...(opt(o.baseKey) ? { baseKey: opt(o.baseKey) } : {}),
+  ...(o.slots != null ? { slots: nat(o.slots, 1) } : {}),
+  ...(Array.isArray(o.mods) && o.mods.length
+    ? {
+        mods: list(o.mods, (m) => ({
+          id: str(m.id) || newId(),
+          key: opt(m.key),
+          name: str(m.name),
+          note: str(m.note),
+          effects: effects(m.effects),
+          ...graded(m),
+        })),
+      }
+    : {}),
+})
 
 function trait(o: Raw): CharacterTrait {
   return {
@@ -63,6 +112,20 @@ function trait(o: Raw): CharacterTrait {
     note: opt(o.note),
     severity: o.severity === 'major' || o.severity === 'minor' ? o.severity : undefined,
     ancestral: o.ancestral === true || undefined,
+    raised: nat(o.raised) || undefined,
+    option: opt(o.option),
+    ...someEffects(o),
+    ...(Array.isArray(o.options) && o.options.length
+      ? {
+          options: list(o.options, (x) => ({
+            id: str(x.id) || newId(),
+            key: str(x.key),
+            name: str(x.name),
+            text: str(x.text),
+            ...someEffects(x),
+          })),
+        }
+      : {}),
   }
 }
 
@@ -124,14 +187,16 @@ export function normalizeCharacter(raw: unknown): Character {
       range: str(w.range),
       rof: str(w.rof),
       shots: nat(w.shots),
-      ammo: Math.min(nat(w.shots), nat(w.ammo, nat(w.shots))),
+      // A modification may hold more than the printed magazine.
+      ammo: Math.min(magazine({ ...enhanced(w), shots: nat(w.shots) }), nat(w.ammo, nat(w.shots))),
       minStr: str(w.minStr),
       parry: num(w.parry),
       ready: w.ready === true,
       weight: Math.max(0, num(w.weight)),
       skillId: str(w.skillId),
       note: str(w.note),
-      ...graded(w),
+      ancestral: w.ancestral === true || undefined,
+      ...enhanced(w),
     })),
     armor: list(o.armor, (a) => ({
       id: str(a.id) || newId(),
@@ -143,7 +208,8 @@ export function normalizeCharacter(raw: unknown): Character {
       minStr: str(a.minStr),
       weight: Math.max(0, num(a.weight)),
       equipped: a.equipped !== false,
-      ...graded(a),
+      note: str(a.note),
+      ...enhanced(a),
     })),
     gear: list(o.gear, (g) => ({
       id: str(g.id) || newId(),
@@ -152,7 +218,8 @@ export function normalizeCharacter(raw: unknown): Character {
       qty: nat(g.qty, 1),
       weight: Math.max(0, num(g.weight)),
       note: str(g.note),
-      ...graded(g),
+      equipped: g.equipped !== false,
+      ...enhanced(g),
     })),
     money: str(o.money),
     weightUnit: o.weightUnit === 'lb' ? 'lb' : 'kg',
@@ -218,6 +285,12 @@ export const useCharacters = create<CharactersState>()(
             step: 1,
           })),
         })
+        set({ characters: [...get().characters, c] })
+        return c.id
+      },
+
+      add: (raw) => {
+        const c = normalizeCharacter(raw)
         set({ characters: [...get().characters, c] })
         return c.id
       },

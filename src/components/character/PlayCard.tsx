@@ -11,6 +11,9 @@ export const BookEntries = createContext<Map<string, SourcedEntry>>(new Map())
 
 export type Fact = [label: string, value: string | number | false | undefined]
 
+/** Something that comes with it, with a text of its own to read at the table. */
+export type Extra = [name: string, text: string]
+
 /** Cards laid out on the table; `wide` ones carry more controls. */
 export function CardGrid({ wide, children }: { wide?: boolean; children: ReactNode }) {
   return (
@@ -38,6 +41,7 @@ export function PlayCard({
   keys = [],
   text,
   note,
+  extras = [],
   facts = [],
   inPlay,
   children,
@@ -51,6 +55,8 @@ export function PlayCard({
   text?: string
   /** The player's own words. */
   note?: string
+  /** Modifications and chosen options. */
+  extras?: Extra[]
   facts?: Fact[]
   /** In hand or worn: the card stands out. */
   inPlay?: boolean
@@ -81,6 +87,13 @@ export function PlayCard({
     </dl>
   )
 
+  const added = extras.map(([name, words], i) => (
+    <span key={i} className="block text-sm leading-snug">
+      <strong className="font-semibold">{name}</strong>
+      {words && <span className="opacity-75">: {words}</span>}
+    </span>
+  ))
+
   return (
     <>
       <article
@@ -108,7 +121,8 @@ export function PlayCard({
             <span className="line-clamp-4 text-sm leading-snug opacity-90">{preview}</span>
           )}
           {note && <span className="line-clamp-3 text-sm italic leading-snug">{note}</span>}
-          {!preview && !note && shown.length === 0 && <span className="text-sm opacity-60">{t.play.noText}</span>}
+          {added}
+          {!preview && !note && !added.length && shown.length === 0 && <span className="text-sm opacity-60">{t.play.noText}</span>}
         </button>
         {(numbers || children) && (
           <div className="relative mt-2 space-y-2">
@@ -122,6 +136,7 @@ export function PlayCard({
         <PulledCard title={title} icon={icon} badge={badge} onClose={() => setOpen(false)}>
           {numbers}
           {note && <p className="whitespace-pre-line italic">{note}</p>}
+          {added}
           {summary && !body.includes(summary) && <p className="font-medium">{summary}</p>}
           {entry ? (
             // Links inside the text are not finger-sized buttons.
@@ -244,7 +259,7 @@ export function RollButton({
       <GameIcon name="rolling-dices" className="h-5 w-5 opacity-80" />
       <span className="whitespace-nowrap font-display text-lg font-bold">{die}</span>
       {modifier && (
-        <span className="text-sm font-semibold text-red-600 dark:text-red-400">{modifier}</span>
+        <span className={`text-sm font-semibold ${modifier.startsWith('+') ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{modifier}</span>
       )}
     </button>
   )

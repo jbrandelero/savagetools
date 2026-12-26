@@ -143,12 +143,24 @@ algum — não existe backend, conta de usuário ou telemetria.
   definidos na ficha.
 - **Requisitos conferidos**: vantagens com `fields.req` ficam travadas até o
   personagem cumprir as condições (dá para ignorar).
+- **Modificações de item**: instale peças em armas, armaduras e equipamento. A
+  ficha confere espaços e grau, e soma ao jogo os efeitos fixos (ataque, dano,
+  PA, distância, tiros, Aparar, Armadura, atributos). Efeitos que dependem da
+  situação aparecem como texto ao lado do item.
+- **Itens "conforme a base"** (chassis e armas genéricas) perguntam qual é o item
+  de base.
+- **Raça, arquétipo e antecedente** aplicam seus traços na ficha, e as listas de
+  opções (manobras, votos, sub-raças) viram menus na Vantagem.
+- **Personagens prontos** do bestiário viram ficha com um clique.
+- **Filtro por era** nos livros que usam `fields.era`.
 
-### Naves
+### Montador
 
-- **Montador de naves** com os cascos e peças dos seus livros: confere Pontos de
-  Montagem, Suportes de Arma, suítes, casco mínimo e peças exigidas, e calcula o
-  preço. O link aparece em Equipamento quando um livro ativo tem cascos.
+- **Naves, veículos ou o que o cenário tiver**: o livro declara a base, as peças e
+  os limites (`rules.builds`), e o app confere tudo, calcula o preço e mostra os
+  números com o efeito das peças. Dá para partir de uma base vazia ou de um
+  modelo pronto. Cada montador ganha um link em Equipamento quando o livro dele
+  está ativo.
 
 ### Skins
 
@@ -199,6 +211,7 @@ npm run dev            # http://localhost:5173
 npm run build          # typecheck + build de produção
 npm run typecheck      # só a checagem de tipos
 npm run validate:books # valida todos os JSONs de livro contra o schema
+npm run validate:books -- ../meus-livros   # o mesmo, para uma pasta ou arquivo seu
 ```
 
 ## Formato do livro
@@ -244,9 +257,57 @@ Campos opcionais que o app entende em `fields`:
 | `source`, `alignment`, `base`, `upgrades` | poder | Perícia arcana, alinhamento, poder que empresta os modificadores, versões superiores |
 | `traits` | ancestralidade | `[{code, value, name}]`; vão para a ficha |
 | `grades`, `slots` | equipamento | Graus do item; o app pergunta qual e calcula o preço |
+| `effects` | item, modificação, peça | Efeitos fixos, somados sozinhos; ver abaixo |
+| `fittings` | item | Ids dos encaixes (`rules.fittings`) que ele aceita além dos previstos nas regras |
 | `danger` | criatura | Nível de perigo, de 1 a 6 |
+| `rank` | equipamento aprimorado | Estágio mínimo para usar |
+| `era` | qualquer | Lista de eras; alimenta o filtro |
+
+Cada item de `effects` diz o que muda: `{"stat": "damage", "add": "G"}`. `add` soma,
+`times` multiplica e `set` troca o valor. O número pode ser fixo, `"G"` ou `"2G"`
+(conforme o grau), ou uma lista com um valor por grau. `stat: "roll"` e
+`"attribute"` pedem `trait`. Sem `effects`, o app ainda tenta ler `fields.notes` em
+português ("Dano +G"). Efeito que depende da situação fica só no texto.
+
+`imageFull`, no próprio item, é a versão grande de `image`.
 
 No livro, `requires` lista os `id` dos livros de que ele depende.
+
+### Regras do cenário
+
+O app não conhece nenhum cenário pelo nome. O que um livro tem de próprio vai no
+bloco `rules`, ao lado de `entries`:
+
+```jsonc
+"rules": {
+  "grades": {                       // graus de qualidade
+    "scale": [{ "id": "standard", "name": "Padrão", "value": 1, "price": 500 }]
+  },
+  "builds": [{                      // coisas montadas a partir de uma base
+    "id": "vehicle",
+    "name": "Veículos",
+    "base": { "name": "Porte", "match": { "prefix": "vehicle-chassis" } },
+    "parts": [{
+      "id": "mod", "name": "Modificações",
+      "match": { "prefix": "vehicle-mod" }, "price": { "field": "cost" }
+    }],
+    "limits": [{                    // total: campo da base; uses: campo da peça
+      "id": "points", "name": "Pontos", "total": "points", "uses": "points",
+      "parts": ["mod"]
+    }],
+    "stats": ["handling", "topSpeed", "toughness"]
+  }],
+  "fittings": [{                    // peças que entram em itens da ficha
+    "id": "blaster", "name": "Modificações de blaster",
+    "part": { "tag": "blaster-mod" }, "hosts": [{ "type": "weapon", "tag": "blaster" }]
+  }]
+}
+```
+
+Um seletor (`match`, `part`, `hosts`) escolhe itens por `prefix` da chave, `key`,
+`type`, `category` e `tag`; tudo o que estiver escrito precisa bater. Todos os
+campos estão comentados em `src/types/rules.ts`. Um bloco com erro é ignorado e a
+página Livros avisa qual foi.
 
 Só `id`, `type` e `name` são obrigatórios. **`id` e `key` são sempre em inglês**
 (estáveis entre idiomas) e são derivados automaticamente do tipo + nome em
@@ -453,12 +514,23 @@ account and no telemetry.
   the sheet.
 - **Checked requirements**: edges with `fields.req` stay locked until the
   character meets the conditions (can be ignored).
+- **Item modifications**: install parts in weapons, armor and gear. The sheet
+  checks slots and grade, and adds the constant effects in play (attack, damage,
+  AP, range, shots, Parry, Armor, attributes). Situational effects show as text
+  next to the item.
+- **"As the base" items** (chassis and generic weapons) ask for the base item.
+- **Ancestry, archetype and background** apply their traits to the sheet, and
+  option lists (maneuvers, vows, sub-species) become menus on the edge.
+- **Ready-made characters** in the bestiary become a sheet in one click.
+- **Era filter** for books that use `fields.era`.
 
-### Ships
+### Builder
 
-- **Ship builder** using the hulls and parts in your books: checks Assembly
-  Points, hardpoints, suites, minimum hull and required parts, and works out the
-  price. The link shows up under Gear when an active book has hulls.
+- **Ships, vehicles or whatever the setting has**: the book declares the base, the
+  parts and the limits (`rules.builds`), and the app checks it all, works out the
+  price and shows the numbers with what the parts change. Start from an empty
+  base or from a ready-made model. Each builder gets a link under Gear while its
+  book is active.
 
 ### Skins
 
@@ -507,6 +579,7 @@ npm run dev            # http://localhost:5173
 npm run build          # typecheck + production build
 npm run typecheck      # type check only
 npm run validate:books # validate every book JSON against the schema
+npm run validate:books -- ../my-books      # the same, for a folder or file of yours
 ```
 
 ## Book format
@@ -552,9 +625,57 @@ Optional `fields` the app understands:
 | `source`, `alignment`, `base`, `upgrades` | power | Arcane skill, alignment, power that lends its modifiers, costlier versions |
 | `traits` | ancestry | `[{code, value, name}]`; copied to the sheet |
 | `grades`, `slots` | gear | Grades of the item; the app asks which and works out the price |
+| `effects` | item, modification, part | Constant effects, added on their own; see below |
+| `fittings` | item | Ids of the fittings (`rules.fittings`) it takes besides those the rules give it |
 | `danger` | creature | Danger level, 1 to 6 |
+| `rank` | enhanced gear | Lowest rank that can use it |
+| `era` | any | List of eras; feeds the filter |
+
+Each item of `effects` says what changes: `{"stat": "damage", "add": "G"}`. `add`
+adds, `times` multiplies and `set` replaces. The number can be fixed, `"G"` or
+`"2G"` (by grade), or a list with one value per grade. `stat: "roll"` and
+`"attribute"` need a `trait`. Without `effects` the app still tries to read the
+Portuguese `fields.notes` ("Dano +G"). Situational effects stay as text.
+
+`imageFull`, on the entry itself, is the large version of `image`.
 
 On the book, `requires` lists the `id`s of the books it builds on.
+
+### Setting rules
+
+The app knows no setting by name. What a book has of its own goes in the `rules`
+block, next to `entries`:
+
+```jsonc
+"rules": {
+  "grades": {                       // quality grades
+    "scale": [{ "id": "standard", "name": "Padrão", "value": 1, "price": 500 }]
+  },
+  "builds": [{                      // things put together from a base
+    "id": "vehicle",
+    "name": "Veículos",
+    "base": { "name": "Porte", "match": { "prefix": "vehicle-chassis" } },
+    "parts": [{
+      "id": "mod", "name": "Modificações",
+      "match": { "prefix": "vehicle-mod" }, "price": { "field": "cost" }
+    }],
+    "limits": [{                    // total: field of the base; uses: field of the part
+      "id": "points", "name": "Pontos", "total": "points", "uses": "points",
+      "parts": ["mod"]
+    }],
+    "stats": ["handling", "topSpeed", "toughness"]
+  }],
+  "fittings": [{                    // parts that go into items on a sheet
+    "id": "blaster", "name": "Modificações de blaster",
+    "part": { "tag": "blaster-mod" }, "hosts": [{ "type": "weapon", "tag": "blaster" }]
+  }]
+}
+```
+
+A selector (`match`, `part`, `hosts`) picks entries by key `prefix`, `key`, `type`,
+`category` and `tag`; everything written has to match. Every field is commented in
+`src/types/rules.ts`. A block with a mistake is ignored, and the Books page says
+which one.
 
 Only `id`, `type` and `name` are required. **`id` and `key` are always in
 English** (language-stable) and are auto-derived from type + the English name

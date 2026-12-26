@@ -8,13 +8,25 @@ import type {
   CharacterSkill,
   CharacterTrait,
   CharacterWeapon,
+  Enhanced,
+  ItemMod,
+  TraitOption,
 } from '@/types/character'
 import type { SourcedEntry } from '@/types/entry'
-import { catalogSkill, firstNumber, parseAttribute } from '@/lib/swade'
+import { catalogSkill, firstNumber, parseAttribute, SKILLS } from '@/lib/swade'
 import { entryField, resolveText } from '@/lib/localized'
 import { newId } from '@/lib/id'
 import { basePower } from '@/lib/powerExtras'
-import { gradePrice, type Grade } from '@/lib/grades'
+import { gradePrice, gradesOf, gradeValue, slotsOf, type Grade } from '@/lib/grades'
+import { sheetEffects, statesEffects } from '@/lib/entryEffects'
+import {
+  ATTRIBUTE_NAMES,
+  hasEffects,
+  readEffects,
+  readNaturalWeapon,
+  type ItemEffects,
+} from '@/lib/effects'
+import { fold } from '@/lib/text'
 
 function base(e: SourcedEntry, lang: string) {
   return { id: newId(), key: e.key, name: resolveText(e.name, lang) }
@@ -26,9 +38,102 @@ function field(e: SourcedEntry, name: string, lang: string): string {
   return /^[-–—]*$/.test(v) ? '' : v
 }
 
-/** The grade chosen for an enhanced item, with its price. */
-export function graded(e: SourcedEntry, grade: Grade | undefined) {
-  return grade ? { grade, price: gradePrice(e, grade) } : {}
+const TRAITS = new Set([
+  ...SKILLS.flatMap((s) => [fold(s.pt), fold(s.en)]),
+  ...Object.keys(ATTRIBUTE_NAMES),
+  'usar a forca',
+  'use the force',
+  'tecnologia',
+])
+const isTrait = (name: string) => TRAITS.has(name)
+
+const some = (effects: ItemEffects) => (hasEffects(effects) ? { effects } : {})
+
+/**
+ * The grade chosen for an enhanced item, with its price, its slots and what it
+ * adds to the numbers printed for it.
+ */
+export function graded(e: SourcedEntry, grade: Grade | undefined, lang: string): Enhanced {
+  const g = grade ? gradeValue(grade, e) : 1
+  if (statesEffects(e)) {
+    const slots = slotsOf(e, grade)
+    return {
+      ...(grade ? { grade, price: gradePrice(e, grade) } : {}),
+      ...(slots !== undefined ? { slots } : {}),
+      ...some(sheetEffects(e, g)),
+    }
+  }
+  if (!grade) return {}
+  const effects = readEffects(field(e, 'notes', lang), g, isTrait)
+  // Printed numbers, and the Parry `toWeapon` finds in the notes, already count.
+  if (e.type === 'weapon') delete effects.parry
+  if (e.type === 'armor' && firstNumber(field(e, 'armor', lang))) delete effects.armor
+  return {
+    grade,
+    price: gradePrice(e, grade),
+    slots: slotsOf(e, grade),
+    ...some(effects),
+  }
+}
+
+/** Names the grades an item comes in, once one of them was chosen. */
+const GRADE_LIST = /\s*Graus:[^.]*\.\s*$/
+
+export function toMod(e: SourcedEntry, lang: string, grade: Grade | undefined): ItemMod {
+  const note = field(e, 'notes', lang).replace(GRADE_LIST, '')
+  const g = grade ? gradeValue(grade, e) : 1
+  return {
+    ...base(e, lang),
+    note,
+    effects: statesEffects(e) ? sheetEffects(e, g) : readEffects(note, g, isTrait),
+    ...(grade ? { grade, price: gradePrice(e, grade) } : {}),
+  }
+}
+
+/** An enhanced version of `from`: its numbers under the enhanced item's name. */
+export function rebased<T extends CharacterWeapon | CharacterArmor>(
+  e: SourcedEntry,
+  from: T,
+  lang: string,
+): T {
+  const own = field(e, 'notes', lang).replace(GRADE_LIST, '')
+  return {
+    ...from,
+    name: `${resolveText(e.name, lang)} (${from.name})`,
+    key: e.key,
+    baseKey: from.key,
+    note: [from.note, own].filter(Boolean).join(' '),
+  }
+}
+
+export interface OptionList {
+  entry: SourcedEntry
+  options: (Omit<TraitOption, 'id'> & { rank?: string })[]
+}
+
+/** The options of a rule that lists them (`fields.options`). */
+export function optionsOf(entry: SourcedEntry | undefined, lang: string): OptionList | undefined {
+  const raw = entry?.fields?.options
+  if (!entry || !Array.isArray(raw)) return undefined
+  return {
+    entry,
+    options: raw.map((o) => {
+      const text = resolveText(o?.text, lang)
+      return {
+        key: String(o?.key ?? ''),
+        name: resolveText(o?.name, lang),
+        text,
+        rank: typeof o?.rank === 'string' ? o.rank : undefined,
+        ...some(readEffects(text, 1, isTrait)),
+      }
+    }),
+  }
+}
+
+/** Key of the option list an edge or ancestry opens. */
+export function optionListKey(e: SourcedEntry | undefined): string | undefined {
+  const key = e?.fields?.optionList ?? e?.fields?.variants
+  return typeof key === 'string' ? key : undefined
 }
 
 export function toTrait(e: SourcedEntry, lang: string): CharacterTrait {
@@ -61,7 +166,12 @@ export function toAncestryTraits(e: SourcedEntry, lang: string): CharacterTrait[
     // A trait granted twice has one line for each: use every line once.
     const note = at < 0 ? '' : lines.splice(at, 1)[0].slice(name.length + 1).trim()
     const pretty = name.charAt(0).toUpperCase() + name.slice(1).toLowerCase()
-    return [{ id: newId(), name: pretty, note, ancestral: true }]
+    const size = name.match(/^(?:tamanho|size) ([+-]\d)$/i)
+    // Toughness already follows Size.
+    const effects = size ? { size: Number(size[1]) } : readEffects(note, 1, isTrait)
+    const natural = readNaturalWeapon(note)
+    if (natural) effects.natural = natural
+    return [{ id: newId(), name: pretty, note, ancestral: true, ...some(effects) }]
   })
 }
 
@@ -86,7 +196,10 @@ export function toPower(
 
 export function toWeapon(e: SourcedEntry, lang: string): CharacterWeapon {
   const shots = Math.max(0, Math.trunc(firstNumber(field(e, 'shots', lang))))
-  const note = field(e, 'notes', lang)
+  const reach = field(e, 'reach', lang)
+  const printed = field(e, 'notes', lang)
+  const note =
+    reach && !/alcance|reach/i.test(printed) ? `${printed} Alcance +${reach}.`.trim() : printed
   const parry = note.match(/(?:aparar|parry)\s*([+\-−]\s*\d)|([+\-−]\s*\d)\s*(?:de\s+)?(?:aparar|parry)/i)
   return {
     ...base(e, lang),
@@ -128,6 +241,9 @@ export function toArmor(e: SourcedEntry, lang: string): CharacterArmor {
     minStr: field(e, 'minStr', lang),
     weight: Math.max(0, firstNumber(field(e, 'weight', lang))),
     equipped: true,
+    note: [field(e, 'cover', lang) && `Cobertura ${field(e, 'cover', lang)}.`, field(e, 'notes', lang)]
+      .filter(Boolean)
+      .join(' '),
   }
 }
 
@@ -136,6 +252,8 @@ export function toGear(e: SourcedEntry, lang: string): CharacterGear {
     ...base(e, lang),
     qty: 1,
     weight: Math.max(0, firstNumber(field(e, 'weight', lang))),
-    note: '',
+    // Enhanced gear is its text; ordinary gear is known by its name.
+    note: gradesOf(e).length ? field(e, 'notes', lang).replace(GRADE_LIST, '') : '',
+    equipped: true,
   }
 }
