@@ -4,6 +4,7 @@ import type { Book, BookMeta } from '@/types/book'
 import type { Entry, SourcedEntry } from '@/types/entry'
 import { bookToMeta, loadAllBooks, loadManifest, normalizeBook } from '@/data/loader'
 import { setGradeBooks } from '@/lib/grades'
+import { setVocabulary } from '@/lib/vocabulary'
 import { slugify } from '@/lib/slug'
 import { newId } from '@/lib/id'
 import { parseVideoId } from '@/lib/youtube'
@@ -81,6 +82,8 @@ export interface EncounterItem {
   wounds?: number[]
   /** How many wounds a copy can take before going down (per copy). */
   maxWounds?: number[]
+  /** Shield levels lost, one entry per copy in play. */
+  shields?: number[]
   /** Fatigue levels taken, one entry per copy in play. */
   fatigue?: number[]
   /** Shaken state, one entry per copy in play. */
@@ -247,6 +250,13 @@ interface LibraryState extends PersistedState {
     max: number,
   ) => void
   /** Set the Fatigue level of one copy of an item. */
+  setItemShields: (
+    encounterId: string,
+    sceneId: string,
+    itemId: string,
+    copy: number,
+    lost: number,
+  ) => void
   setItemFatigue: (
     encounterId: string,
     sceneId: string,
@@ -615,6 +625,16 @@ export const useLibrary = create<LibraryState>()(
           }),
         }),
 
+      setItemShields: (encounterId, sceneId, itemId, copy, lost) =>
+        set({
+          encounters: mapItem(get().encounters, encounterId, sceneId, itemId, (it) => {
+            const next = (it.shields ?? []).slice()
+            while (next.length <= copy) next.push(0)
+            next[copy] = lost
+            return { ...it, shields: next }
+          }),
+        }),
+
       setItemMaxWounds: (encounterId, sceneId, itemId, copy, max) =>
         set({
           encounters: mapItem(get().encounters, encounterId, sceneId, itemId, (it) => {
@@ -677,6 +697,7 @@ export const useLibrary = create<LibraryState>()(
             items: sc.items.map((it) => ({
               ...it,
               wounds: [],
+              shields: [],
               fatigue: [],
               shaken: [],
               incapacitated: [],
@@ -930,9 +951,11 @@ function mapItem(
   }))
 }
 
-// First in line, so that whatever renders next already finds the new scales.
+// First in line, so that whatever renders next already finds the new words.
 useLibrary.subscribe((s, before) => {
-  if (s.books !== before.books) setGradeBooks(s.books)
+  if (s.books === before.books) return
+  setGradeBooks(s.books)
+  setVocabulary(s.books)
 })
 
 interface EntrySource {

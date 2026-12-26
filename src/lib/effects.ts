@@ -3,6 +3,7 @@
 // the thing is added to a sheet, and kept there as `ItemEffects`. Anything that
 // depends on the situation ("contra alvos Feridos") is left to the text.
 import type { Attribute, Step } from '@/types/character'
+import type { LocalizedText } from '@/types/entry'
 import { fold } from '@/lib/text'
 
 /** Plain amounts added to a value. */
@@ -31,8 +32,23 @@ export const EFFECT_NUMBERS = [
   'naturalArmor',
   /** Edges granted for free. */
   'edges',
+  /** Melee Reach. */
+  'reach',
+  /** Flying Pace. */
+  'fly',
 ] as const
 export type EffectNumber = (typeof EFFECT_NUMBERS)[number]
+
+/** Something that only counts in a situation the table has to judge. */
+export interface Situational {
+  /** What it changes: "damage", "roll", "any-roll", "powerRoll"… */
+  stat: string
+  /** Folded skill or attribute, for "roll". */
+  trait?: string
+  add: number
+  /** The situation, in the book's words. */
+  text: LocalizedText
+}
 
 export type ItemEffects = Partial<Record<EffectNumber, number>> & {
   /** Extra damage dice: "1d4". */
@@ -53,6 +69,10 @@ export type ItemEffects = Partial<Record<EffectNumber, number>> & {
   start?: [string, Step]
   /** Damage of a natural weapon. */
   natural?: string
+  situational?: Situational[]
+  /** Properties (keys of their rules) it gives the item, or takes from it. */
+  grants?: string[]
+  removes?: string[]
 }
 
 /** Attributes as the books name them, without accents. */
@@ -116,7 +136,8 @@ const SENTENCES: [RegExp, (e: ItemEffects, m: RegExpMatchArray, g: number) => vo
 
 const CONNECTOR = /^(?:\s*,\s*|\s+)(?:e\s+)?/
 /** "Soma +1 em Eletrônica e Tecnologia (+2 com Valor de Grau 3)" */
-const ROLLS = /^(?:soma|sofre)?\s*([+-]\d)(?: em rolagens de| em) ([a-z][a-z, ]*)(?: \(([+-]\d) com valor de grau (\d)\))?/
+// The list ends in a letter, so that the space before a parenthesis is left to it.
+const ROLLS = /^(?:soma|sofre)?\s*([+-]\d)(?: em rolagens de| em) ([a-z][a-z, ]*[a-z])(?: \(([+-]\d) com valor de grau (\d)\))?/
 
 const ONLY_WHEN = /^(?:blaster|arma branca|invocacao)\b/
 
@@ -264,6 +285,9 @@ export function mergeEffects(all: (ItemEffects | undefined)[]): ItemEffects {
       out.raise = { ...out.raise, [key]: (out.raise?.[key] ?? 0) + n }
     }
     if (e.natural) out.natural = e.natural
+    if (e.situational) out.situational = [...(out.situational ?? []), ...e.situational]
+    if (e.grants) out.grants = [...new Set([...(out.grants ?? []), ...e.grants])]
+    if (e.removes) out.removes = [...new Set([...(out.removes ?? []), ...e.removes])]
     for (const [a, step] of Object.entries(e.attributes ?? {})) {
       const key = a as Attribute
       out.attributes = { ...out.attributes, [key]: Math.max(out.attributes?.[key] ?? 0, step) }

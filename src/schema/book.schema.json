@@ -44,7 +44,13 @@
       "properties": {
         "grades": { "$ref": "#/definitions/grades" },
         "builds": { "type": "array", "items": { "$ref": "#/definitions/build" } },
-        "fittings": { "type": "array", "items": { "$ref": "#/definitions/fitting" } }
+        "fittings": { "type": "array", "items": { "$ref": "#/definitions/fitting" } },
+        "trackers": { "type": "array", "items": { "$ref": "#/definitions/tracker" } },
+        "powerSources": { "type": "array", "items": { "$ref": "#/definitions/powerSource" } },
+        "labels": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/definitions/localizedText" }
+        }
       }
     },
     "grades": {
@@ -217,6 +223,29 @@
         "perPerson": { "type": "number" }
       }
     },
+    "tracker": {
+      "type": "object",
+      "required": ["id", "name", "max"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "$ref": "#/definitions/localizedText" },
+        "min": { "type": "integer" },
+        "max": { "type": "integer" },
+        "when": { "$ref": "#/definitions/selectors" },
+        "rule": { "type": "string" }
+      }
+    },
+    "powerSource": {
+      "type": "object",
+      "required": ["id", "name", "skill"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "$ref": "#/definitions/localizedText" },
+        "skill": { "type": "string" }
+      }
+    },
     "localizedText": {
       "oneOf": [
         { "type": "string" },
@@ -262,6 +291,7 @@
         "image": { "type": "string" },
         "imageFull": { "type": "string" },
         "tags": { "type": "array", "items": { "type": "string" } },
+        "autolink": { "type": "boolean" },
         "fields": { "type": "object" }
       }
     }

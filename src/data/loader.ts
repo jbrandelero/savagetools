@@ -4,6 +4,7 @@ import { canonicalKey } from '@/lib/slug'
 import { resolveText } from '@/lib/localized'
 import { readRules } from '@/lib/rules'
 
+const CORE_ID = 'swade-core'
 const BASE = import.meta.env.BASE_URL || '/'
 const DATA = `${BASE}data`.replace(/\/{2,}/g, '/')
 
@@ -48,7 +49,7 @@ export function normalizeBook(raw: Partial<Book>, meta?: Partial<BookMeta>): Boo
     languages: raw.languages ?? meta?.languages ?? [langHint],
     version: raw.version ?? meta?.version,
     publisher: raw.publisher ?? meta?.publisher,
-    category: raw.category ?? meta?.category ?? 'homebrew',
+    category: raw.category ?? meta?.category ?? (id === CORE_ID ? 'core' : 'homebrew'),
     requires: Array.isArray(raw.requires)
       ? raw.requires.filter((r) => typeof r === 'string')
       : undefined,
@@ -97,7 +98,7 @@ export function bookToMeta(book: Book): BookMeta {
     category: book.category,
     requires: book.requires,
     cover: book.cover,
-    core: book.id === 'swade-core' || undefined,
+    core: book.id === CORE_ID || undefined,
   }
 }
 

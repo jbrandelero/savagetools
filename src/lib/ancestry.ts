@@ -100,6 +100,31 @@ export function newSkill(name: string, skills: SourcedEntry[], lang: string) {
   return hit && { id: newId(), ref: hit.id, name: hit.en, attribute: hit.attribute, step: 1 }
 }
 
+/** Settle what a trait leaves to choose ("d6 in Science or Healing"). */
+export function chooseTrait(
+  c: Character,
+  trait: CharacterTrait,
+  name: string,
+  skills: SourcedEntry[],
+  lang: string,
+): Character {
+  if (!trait.choose) return c
+  const { start: _, ...effects } = trait.effects ?? {}
+  const next: CharacterTrait = {
+    ...trait,
+    raised: undefined,
+    effects: name ? { ...effects, start: [fold(name), (trait.choose.die - 2) / 2] } : effects,
+  }
+  const at = c.abilities.findIndex((a) => a.id === trait.id)
+  const out = addAncestryTrait(dropTrait(c, trait), next, skills, lang)
+  // It comes back at the end of the list: put it where it was.
+  const row = out.abilities[out.abilities.length - 1]
+  return {
+    ...out,
+    abilities: [...out.abilities.slice(0, at), row, ...out.abilities.slice(at, -1)],
+  }
+}
+
 export function setAncestry(
   c: Character,
   e: SourcedEntry,

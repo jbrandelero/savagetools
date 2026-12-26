@@ -195,9 +195,10 @@ function Builder({ build, def }: { build: SavedBuild; def: ActiveBuild }) {
       case 'max':
         return `${text(i.name)}: ${tb.issues[i.rule]}`
       case 'scale':
-        return `${nameOf(i.key)} ${tb.issues.scale} ${baseName} ${text(i.name)}`
+      case 'scaleMax':
+        return `${nameOf(i.key)} ${tb.issues[i.rule]} ${baseName} ${text(i.name)}`
       case 'requires':
-        return `${nameOf(i.key)} ${tb.issues.requires} ${nameOf(i.missing)}`
+        return `${nameOf(i.key)} ${tb.issues.requires} ${i.missing.map(nameOf).join(` ${t.ext.or} `)}`
       case 'unknown':
         return `${i.key} ${tb.issues.unknown}`
     }

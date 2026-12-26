@@ -49,6 +49,8 @@ export interface CharacterTrait {
   option?: string
   /** Numbers it changes, read from its text when it was added. */
   effects?: ItemEffects
+  /** Traits to choose from, one of which starts at `die`. */
+  choose?: { from: string[]; die: number }
   /** Steps it raised a trait on the sheet, taken back when it leaves. */
   raised?: number
 }
@@ -76,6 +78,7 @@ export interface Enhanced {
   mods?: ItemMod[]
   /** Modification slots; 1 unless the item says otherwise. */
   slots?: number
+  charges?: { max: number; left: number }
 }
 
 export interface CharacterPower {
@@ -194,6 +197,8 @@ export interface PlayState {
   bennies: number
   pp: number
   conviction: number
+  /** Setting trackers (`rules.trackers`) by id. */
+  trackers: Record<string, number>
 }
 
 export interface Character {
@@ -227,6 +232,8 @@ export interface Character {
   trackLoad: boolean
   /** Books the character is built from; absent = whatever is active. */
   books?: string[]
+  /** Era the campaign takes place in, for books that use them. */
+  era?: string
   runningDie: number
   advances: CharacterAdvance[]
   mods: Record<ModKey, number>

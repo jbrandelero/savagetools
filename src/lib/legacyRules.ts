@@ -3,7 +3,14 @@
 // have built in. Written in the book format, so nothing else has to know about
 // them.
 import type { Book } from '@/types/book'
-import type { BookRules, BuildDef, FittingDef, GradeRules, Selector } from '@/types/rules'
+import type {
+  BookRules,
+  BuildDef,
+  FittingDef,
+  GradeRules,
+  PowerSourceDef,
+  Selector,
+} from '@/types/rules'
 
 const t = (pt: string, en: string) => ({ 'pt-BR': pt, en })
 
@@ -180,6 +187,16 @@ const FITTINGS: FittingDef[] = [
     perPerson: 2,
   },
 ]
+
+const SOURCES: PowerSourceDef[] = [
+  { id: 'forca', name: t('Força', 'Force'), skill: 'skill:sw-usar-a-forca' },
+  { id: 'tecnologia', name: t('Tecnologia', 'Tech'), skill: 'skill:sw-tecnologia' },
+]
+
+/** Books with some rules of their own may still be older than these. */
+export function legacySources(book: Book): PowerSourceDef[] {
+  return SOURCES.filter((s) => book.entries.some((e) => e.key === s.skill))
+}
 
 export function legacyRules(book: Book): BookRules {
   return {

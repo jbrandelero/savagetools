@@ -1,13 +1,15 @@
 // Reads the `rules` a book declares and answers what they say about an entry.
 import type { Book } from '@/types/book'
-import type { Entry, SourcedEntry } from '@/types/entry'
+import type { Entry, LocalizedText, SourcedEntry } from '@/types/entry'
 import type {
   BookRules,
   BuildDef,
   FittingDef,
   GradeRules,
   PartGroup,
+  PowerSourceDef,
   Selector,
+  TrackerDef,
 } from '@/types/rules'
 import { legacyRules } from '@/lib/legacyRules'
 
@@ -85,6 +87,18 @@ const isFitting = (v: unknown): v is FittingDef =>
   maybe(v.maxGrade, isStr) &&
   maybe(v.perPerson, isNum)
 
+const isTracker = (v: unknown): v is TrackerDef =>
+  named(v) &&
+  isNum(v.max) &&
+  maybe(v.min, isNum) &&
+  maybe(v.when, (w) => every(w, isSelector)) &&
+  maybe(v.rule, isStr)
+
+const isSource = (v: unknown): v is PowerSourceDef => named(v) && isStr(v.skill)
+
+const isLabels = (v: unknown): v is Record<string, LocalizedText> =>
+  isObj(v) && Object.values(v).every(isText)
+
 /** Keeps the blocks that make sense, and names the ones left out. */
 export function readRules(raw: unknown): { rules?: BookRules; dropped: string[] } {
   if (raw === undefined) return { dropped: [] }
@@ -105,12 +119,18 @@ export function readRules(raw: unknown): { rules?: BookRules; dropped: string[] 
   }
   const builds = list('builds', isBuild)
   const fittings = list('fittings', isFitting)
+  const trackers = list('trackers', isTracker)
+  const powerSources = list('powerSources', isSource)
+  if (raw.labels !== undefined && !isLabels(raw.labels)) dropped.push('labels')
   if (raw.grades !== undefined && !isGrades(raw.grades)) dropped.push('grades')
   return {
     rules: {
       ...(isGrades(raw.grades) ? { grades: raw.grades } : {}),
       ...(builds.length ? { builds } : {}),
       ...(fittings.length ? { fittings } : {}),
+      ...(trackers.length ? { trackers } : {}),
+      ...(powerSources.length ? { powerSources } : {}),
+      ...(isLabels(raw.labels) ? { labels: raw.labels } : {}),
     },
     dropped,
   }
@@ -136,6 +156,7 @@ export type ActiveBuild = BuildDef & {
 export interface ActiveRules {
   builds: ActiveBuild[]
   fittings: FittingDef[]
+  trackers: TrackerDef[]
 }
 
 export function activeRules(books: Book[]): ActiveRules {
@@ -144,6 +165,7 @@ export function activeRules(books: Book[]): ActiveRules {
       (rulesOf(b).builds ?? []).map((d) => ({ ...d, uid: `${b.id}:${d.id}` })),
     ),
     fittings: books.flatMap((b) => rulesOf(b).fittings ?? []),
+    trackers: books.flatMap((b) => rulesOf(b).trackers ?? []),
   }
 }
 

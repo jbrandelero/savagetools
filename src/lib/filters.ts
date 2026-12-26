@@ -1,6 +1,7 @@
 import type { SourcedEntry } from '@/types/entry'
 import { resolveText } from './localized'
-import { ERA_ORDER, erasOf, EVERY_ERA } from './eras'
+import { erasOf, EVERY_ERA } from './eras'
+import { eraRank } from './vocabulary'
 
 // Tri-state faceted filtering, 5etools-style.
 //   0 = ignore, 1 = require (blue), -1 = exclude (red)
@@ -96,7 +97,7 @@ export function facetOptions(
   for (const e of entries) {
     for (const v of facetValues(e, key)) if (!seen.includes(v)) seen.push(v)
   }
-  if (key === 'era') return seen.sort((a, b) => ERA_ORDER.indexOf(a) - ERA_ORDER.indexOf(b))
+  if (key === 'era') return seen.sort((a, b) => eraRank(a) - eraRank(b))
   return key === 'tags' ? seen.sort((a, b) => a.localeCompare(b)) : seen
 }
 

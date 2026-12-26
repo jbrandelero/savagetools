@@ -65,8 +65,9 @@ export function basesOf(def: BuildDef, entries: SourcedEntry[]): SourcedEntry[] 
 export type BuildIssue =
   | { rule: 'base' }
   | { rule: 'limit' | 'min' | 'max'; name: LocalizedText }
-  | { rule: 'scale'; key: string; name: LocalizedText }
-  | { rule: 'requires'; key: string; missing: string }
+  | { rule: 'scale' | 'scaleMax'; key: string; name: LocalizedText }
+  /** Any one of `missing` would do. */
+  | { rule: 'requires'; key: string; missing: string[] }
   | { rule: 'unknown'; key: string }
 
 export interface Meter {
@@ -90,12 +91,22 @@ export function partIssues(def: BuildDef, build: Build, part: Entry, find: Find)
   const base = find(build.base)
   if (def.scale && min >= 0 && base && scaleOf(def, base) < min)
     issues.push({ rule: 'scale', key: part.key, name: def.scale[min].name })
-  const installed = new Set([build.base, ...build.parts.map((p) => p.key)])
+  const max = def.scale?.findIndex((s) => s.id === part.fields?.maxHull) ?? -1
+  if (def.scale && max >= 0 && base && scaleOf(def, base) > max)
+    issues.push({ rule: 'scaleMax', key: part.key, name: def.scale[max].name })
+  // A ready-made thing also counts as the base of its size.
+  const size = def.scale?.[scaleOf(def, base)]?.base
+  const installed = new Set([build.base, size, ...build.parts.map((p) => p.key)])
   const own = Array.isArray(part.fields?.requires) ? part.fields.requires : []
   const needs = (def.needs ?? []).filter((n) => matches(part, n.match)).map((n) => n.key)
   for (const missing of [...own, ...needs])
     if (typeof missing === 'string' && !installed.has(missing))
-      issues.push({ rule: 'requires', key: part.key, missing })
+      issues.push({ rule: 'requires', key: part.key, missing: [missing] })
+  const any = Array.isArray(part.fields?.requiresAny)
+    ? part.fields.requiresAny.filter((k): k is string => typeof k === 'string')
+    : []
+  if (any.length && !any.some((k) => installed.has(k)))
+    issues.push({ rule: 'requires', key: part.key, missing: any })
   return issues
 }
 
@@ -202,6 +213,7 @@ export function statsOf(
   const effects = build.parts
     .filter((p) => !p.factory)
     .flatMap((p) => Array(p.qty).fill(effectList(find(p.key))).flat())
+    .filter((e) => e.when === undefined)
   const total = (stat: string) =>
     effects.reduce((n, e) => n + (e.stat === stat ? effectNumber(e.add, 1) : 0), 0)
   return names.flatMap((name) => {

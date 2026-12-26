@@ -152,6 +152,7 @@ export function EntryEditor({
       // A new picture replaces both sizes.
       ...(initial?.imageFull && image === initial.image ? { imageFull: initial.imageFull } : {}),
       ...(Object.keys(outFields).length ? { fields: outFields } : {}),
+      ...(initial?.autolink === false ? { autolink: false } : {}),
       tags: tags.split(',').map((x) => x.trim()).filter(Boolean),
     }
 

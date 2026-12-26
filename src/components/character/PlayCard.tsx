@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useContentLang, useT } from '@/hooks'
 import { EntryBody } from '@/components/EntryView'
 import { GameIcon, type IconName } from '@/components/GameIcon'
-import { resolveText } from '@/lib/localized'
+import { entryField, resolveText } from '@/lib/localized'
 import { softBreaks, splitOutModifiers } from '@/lib/powerBuild'
 import type { SourcedEntry } from '@/types/entry'
 
@@ -73,7 +73,9 @@ export function PlayCard({
   const body = entry
     ? splitOutModifiers(softBreaks(resolveText(entry.description, lang))).body
     : ''
-  const preview = summary || body || text || ''
+  // Gear often has its whole text in the notes; an item's own note repeats them.
+  const printed = entry && !note ? entryField(entry, 'notes', lang) : ''
+  const preview = summary || body || printed || text || ''
   const shown = facts.filter(([, value]) => value !== undefined && value !== false && value !== '')
 
   const numbers = shown.length > 0 && (
