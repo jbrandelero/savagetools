@@ -6,7 +6,7 @@ import { BookScopeContext } from '@/hooks/bookScope'
 import { SettingsFields } from '@/components/character/SettingsFields'
 import { Modal } from '@/components/Modal'
 import { useToast } from '@/store/useToast'
-import { useContentLang, useResolvedEntries, useT } from '@/hooks'
+import { useActiveRules, useContentLang, useResolvedEntries, useT } from '@/hooks'
 import { resolveText } from '@/lib/localized'
 import { fileToEntryImage } from '@/lib/image'
 import { newId } from '@/lib/id'
@@ -26,12 +26,12 @@ import { checkRequirements, reqLabel } from '@/lib/requirements'
 import { gradesOf, type Grade } from '@/lib/grades'
 import { equipped, itemEffects, magazine } from '@/lib/equipped'
 import { hasEffects } from '@/lib/effects'
-import { fitsBase, isShipUpgradeKey, modKind, needsBase, type HostList } from '@/lib/itemMods'
+import { fitsBase, needsBase, type HostList } from '@/lib/itemMods'
 import { addAncestryTrait, dropTrait, setAncestry } from '@/lib/ancestry'
 import { applyArcaneBackground } from '@/lib/arcane'
 import { applyTemplate, isTemplate } from '@/lib/readyCharacter'
 import { optionListsFor } from '@/lib/options'
-import { isShipKey } from '@/lib/ships'
+import { belongsToBuild } from '@/lib/rules'
 import { GradeDialog } from '@/components/character/GradeDialog'
 import { gradeLine, ModPanel, ModPicker, PlayLine } from '@/components/character/ItemMods'
 import { OptionPicker, TraitOptions } from '@/components/character/OptionPicker'
@@ -79,8 +79,6 @@ import type { EntryType, SourcedEntry } from '@/types/entry'
 
 const PORTRAIT_DIM = 256
 
-/** Starship parts share the gear and weapon types but nobody carries them. */
-const characterItem = (e: SourcedEntry) => !isShipKey(e.key) && !isShipUpgradeKey(e.key)
 const ABILITY_CATEGORIES = ['ancestry-ability', 'monster-ability']
 const isAbility = (e: SourcedEntry) => ABILITY_CATEGORIES.includes(e.category ?? '')
 
@@ -210,7 +208,8 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
   const find = useCallback((key: string) => byKey.get(key), [byKey])
   const skillEntries = useMemo(() => entries.filter((e) => e.type === 'skill'), [entries])
   const hasTemplates = useMemo(() => entries.some(isTemplate), [entries])
-  const hasMods = useMemo(() => entries.some((e) => modKind(e)), [entries])
+  const { builds, fittings } = useActiveRules()
+  const characterItem = useCallback((e: SourcedEntry) => !belongsToBuild(builds, e), [builds])
 
   const patch = (p: Partial<Character>) => update(c.id, (x) => ({ ...x, ...p }))
   const add = <K extends ListKey>(key: K, row: Row<K>) =>
@@ -375,7 +374,6 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
       entry={item.key ? byKey.get(item.key) : undefined}
       base={item.baseKey ? byKey.get(item.baseKey) : undefined}
       known={known}
-      available={hasMods}
       onAdd={() => setModding({ list, id: item.id })}
       onPatch={(p) => edit(list, item.id, p)}
     />
@@ -1034,7 +1032,7 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
         <EntryPicker
           title={`${resolveText(basing.entry.name, lang)}: ${t.ext.pickBase}`}
           onlyType={basing.entry.type}
-          filter={(e) => characterItem(e) && fitsBase(basing.entry, e)}
+          filter={(e) => characterItem(e) && fitsBase(fittings, basing.entry, e)}
           // Without a base its numbers are typed in.
           onCreate={() => {
             addPicked(basing.entry, basing.grade)

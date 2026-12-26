@@ -1,6 +1,6 @@
 import { Modal } from '@/components/Modal'
 import { useContentLang, useT } from '@/hooks'
-import { GRADE_VALUE, gradePrice, gradesOf, slotsOf, type Grade } from '@/lib/grades'
+import { gradeName, gradePrice, gradesOf, gradeValue, slotsOf, type Grade } from '@/lib/grades'
 import { resolveText } from '@/lib/localized'
 import type { SourcedEntry } from '@/types/entry'
 
@@ -30,9 +30,9 @@ export function GradeDialog({
                 onClick={() => onChoose(g)}
                 className="flex w-full flex-wrap items-center gap-x-3 rounded border border-black/15 px-3 py-2 text-left text-sm hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
               >
-                <span className="mr-auto font-semibold">{t.ext.grades[g]}</span>
+                <span className="mr-auto font-semibold">{resolveText(gradeName(g, entry), lang)}</span>
                 <span className="text-xs opacity-70">
-                  G {GRADE_VALUE[g]}
+                  G {gradeValue(g, entry)}
                   {slots != null && ` · ${t.ext.slots}: ${slots}`}
                 </span>
                 <span className="w-20 text-right font-semibold tabular-nums">

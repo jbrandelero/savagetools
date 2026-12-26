@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { VariationPicker } from './VariationPicker'
 import { FavoriteStar } from './FavoriteStar'
 import { EntryEditor } from './EntryEditor'
-import { useGroups, useResolvedEntries, useContentLang, useT, useSourceName } from '@/hooks'
+import { useActiveRules, useGroups, useResolvedEntries, useContentLang, useT, useSourceName } from '@/hooks'
 import { useLibrary, EXAMPLE_ID } from '@/store/useLibrary'
 import { resolveText } from '@/lib/localized'
 import { sourceBadgeStyle } from '@/lib/sources'
@@ -13,7 +13,7 @@ import { Prose } from './Prose'
 import { EntryExtras, EXTRA_FIELDS } from './EntryExtras'
 import { modifiersText as powerModifiers } from '@/lib/powerExtras'
 import type { Rank, SourcedEntry } from '@/types/entry'
-import { sizeIndex } from '@/lib/ships'
+import { scaleName } from '@/lib/rules'
 import { EntryImage } from './EntryImage'
 import { slugLabel } from '@/i18n/extensions'
 
@@ -158,7 +158,7 @@ export function EntryBody({ entry }: { entry: SourcedEntry }) {
       <EntryExtras entry={entry} />
 
       <FieldTable
-        fields={entry.fields}
+        entry={entry}
         prose={fullDescription}
         lang={lang}
         selfKey={entry.key}
@@ -187,13 +187,13 @@ function splitAbilities(text: string): string[] {
 }
 
 function FieldTable({
-  fields,
+  entry,
   prose = '',
   lang,
   selfKey,
   sourceId,
 }: {
-  fields?: Record<string, unknown>
+  entry: SourcedEntry
   /** The entry's text; what it already says is not repeated. */
   prose?: string
   lang: string
@@ -201,9 +201,12 @@ function FieldTable({
   sourceId?: string
 }) {
   const { t } = useT()
+  const { builds } = useActiveRules()
+  const fields = entry.fields
   const show = (k: string, v: unknown) => {
     if (k === 'rank') return t.ranks[v as Rank] ?? String(v)
-    if (k === 'minHull') return t.ships.sizes[sizeIndex(String(v))] ?? String(v)
+    if (k === 'minHull')
+      return resolveText(scaleName(builds, entry, String(v)), lang) || String(v)
     return formatField(k, v, lang)
   }
   const fieldLabel = (k: string) =>

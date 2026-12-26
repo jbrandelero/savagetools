@@ -17,7 +17,8 @@ import { catalogSkill, firstNumber, parseAttribute, SKILLS } from '@/lib/swade'
 import { entryField, resolveText } from '@/lib/localized'
 import { newId } from '@/lib/id'
 import { basePower } from '@/lib/powerExtras'
-import { GRADE_VALUE, gradePrice, gradesOf, type Grade } from '@/lib/grades'
+import { gradePrice, gradesOf, gradeValue, slotsOf, type Grade } from '@/lib/grades'
+import { sheetEffects, statesEffects } from '@/lib/entryEffects'
 import {
   ATTRIBUTE_NAMES,
   hasEffects,
@@ -25,7 +26,6 @@ import {
   readNaturalWeapon,
   type ItemEffects,
 } from '@/lib/effects'
-import { slotsFor } from '@/lib/itemMods'
 import { fold } from '@/lib/text'
 
 function base(e: SourcedEntry, lang: string) {
@@ -54,15 +54,24 @@ const some = (effects: ItemEffects) => (hasEffects(effects) ? { effects } : {})
  * adds to the numbers printed for it.
  */
 export function graded(e: SourcedEntry, grade: Grade | undefined, lang: string): Enhanced {
+  const g = grade ? gradeValue(grade, e) : 1
+  if (statesEffects(e)) {
+    const slots = slotsOf(e, grade)
+    return {
+      ...(grade ? { grade, price: gradePrice(e, grade) } : {}),
+      ...(slots !== undefined ? { slots } : {}),
+      ...some(sheetEffects(e, g)),
+    }
+  }
   if (!grade) return {}
-  const effects = readEffects(field(e, 'notes', lang), GRADE_VALUE[grade], isTrait)
+  const effects = readEffects(field(e, 'notes', lang), g, isTrait)
   // Printed numbers, and the Parry `toWeapon` finds in the notes, already count.
   if (e.type === 'weapon') delete effects.parry
   if (e.type === 'armor' && firstNumber(field(e, 'armor', lang))) delete effects.armor
   return {
     grade,
     price: gradePrice(e, grade),
-    slots: slotsFor(e, grade),
+    slots: slotsOf(e, grade),
     ...some(effects),
   }
 }
@@ -72,10 +81,11 @@ const GRADE_LIST = /\s*Graus:[^.]*\.\s*$/
 
 export function toMod(e: SourcedEntry, lang: string, grade: Grade | undefined): ItemMod {
   const note = field(e, 'notes', lang).replace(GRADE_LIST, '')
+  const g = grade ? gradeValue(grade, e) : 1
   return {
     ...base(e, lang),
     note,
-    effects: readEffects(note, grade ? GRADE_VALUE[grade] : 1, isTrait),
+    effects: statesEffects(e) ? sheetEffects(e, g) : readEffects(note, g, isTrait),
     ...(grade ? { grade, price: gradePrice(e, grade) } : {}),
   }
 }

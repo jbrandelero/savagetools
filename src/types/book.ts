@@ -1,4 +1,5 @@
 import type { Entry } from './entry'
+import type { BookRules } from './rules'
 
 /** Entry in the manifest — describes a book without loading its entries. */
 export interface BookMeta {
@@ -36,5 +37,7 @@ export interface Book {
   category?: string
   requires?: string[]
   cover?: string
+  /** How the things in this book are put together, graded and fitted. */
+  rules?: BookRules
   entries: Entry[]
 }

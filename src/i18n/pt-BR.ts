@@ -1,5 +1,5 @@
 import { charactersPt, skinsPt } from './characters'
-import { extPt, shipsPt } from './extensions'
+import { extPt, buildsPt } from './extensions'
 import { playPt } from './play'
 import type { Dict } from './en'
 
@@ -178,6 +178,7 @@ export const ptBR: Dict = {
     upload: 'Enviar livro (JSON)',
     uploadHint: 'Guardado só no seu navegador — nada vai para o servidor.',
     uploaded: 'Enviado',
+    rulesIgnored: 'Estas regras foram ignoradas por não serem válidas:',
     uploadBadJson: 'JSON inválido',
     remove: 'Remover livro',
     removeConfirm: 'Remover este livro da biblioteca do navegador?',
@@ -309,7 +310,7 @@ export const ptBR: Dict = {
     costMultiplier: 'Multiplicador de custo',
     grade: 'Grau',
     baseCost: 'Custo base',
-    minHull: 'Casco mínimo',
+    minHull: 'Tamanho mínimo',
     requires: 'Exige',
     hyperdrive: 'Classe',
     resist: 'Modificador para resistir',
@@ -356,7 +357,7 @@ export const ptBR: Dict = {
   },
   skins: skinsPt,
   ext: extPt,
-  ships: shipsPt,
+  builds: buildsPt,
   play: playPt,
   characters: charactersPt,
   back: 'Voltar',

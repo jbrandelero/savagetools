@@ -1,5 +1,5 @@
 import { charactersEn, skinsEn } from './characters'
-import { extEn, shipsEn } from './extensions'
+import { extEn, buildsEn } from './extensions'
 import { playEn } from './play'
 export const en = {
   appTitle: 'SavageTools',
@@ -176,6 +176,7 @@ export const en = {
     upload: 'Upload book (JSON)',
     uploadHint: 'Stored in your browser only — never uploaded to a server.',
     uploaded: 'Uploaded',
+    rulesIgnored: 'These rules were ignored because they are not valid:',
     uploadBadJson: 'not valid JSON',
     remove: 'Remove book',
     removeConfirm: 'Remove this book from your browser library?',
@@ -307,7 +308,7 @@ export const en = {
     costMultiplier: 'Cost multiplier',
     grade: 'Grade',
     baseCost: 'Base cost',
-    minHull: 'Minimum hull',
+    minHull: 'Minimum size',
     requires: 'Requires',
     hyperdrive: 'Class',
     resist: 'Resistance modifier',
@@ -354,7 +355,7 @@ export const en = {
   },
   skins: skinsEn,
   ext: extEn,
-  ships: shipsEn,
+  builds: buildsEn,
   play: playEn,
   characters: charactersEn,
   back: 'Back',

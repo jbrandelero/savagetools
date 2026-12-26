@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { Book, BookMeta } from '@/types/book'
 import type { Entry, SourcedEntry } from '@/types/entry'
 import { bookToMeta, loadAllBooks, loadManifest, normalizeBook } from '@/data/loader'
+import { setGradeBooks } from '@/lib/grades'
 import { slugify } from '@/lib/slug'
 import { newId } from '@/lib/id'
 import { parseVideoId } from '@/lib/youtube'
@@ -928,6 +929,11 @@ function mapItem(
     items: sc.items.map((it) => (it.id === itemId ? fn(it) : it)),
   }))
 }
+
+// First in line, so that whatever renders next already finds the new scales.
+useLibrary.subscribe((s, before) => {
+  if (s.books !== before.books) setGradeBooks(s.books)
+})
 
 interface EntrySource {
   manifest: BookMeta[]

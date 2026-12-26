@@ -3,6 +3,7 @@ import { getDict } from '@/i18n'
 import { groupByKey, resolveGroups } from '@/lib/dedupe'
 import { useLibrary, selectActiveEntries, visibleBookIds } from '@/store/useLibrary'
 import { resolveText } from '@/lib/localized'
+import { activeRules, type ActiveRules } from '@/lib/rules'
 import { BookScopeContext } from './bookScope'
 import { categoryLabel } from '@/i18n/categories'
 import type { EntryGroup, EntryType, SourcedEntry } from '@/types/entry'
@@ -57,6 +58,17 @@ export function useGroups(): Map<string, EntryGroup> {
     })
     return groupByKey(entries)
   }, [manifest, books, activeBookIds])
+}
+
+/** Assembly and fitting rules of the active books (or of the `BookScope`). */
+export function useActiveRules(): ActiveRules {
+  const books = useLibrary((s) => s.books)
+  const globalIds = useLibrary((s) => s.activeBookIds)
+  const ids = useContext(BookScopeContext) ?? globalIds
+  return useMemo(
+    () => activeRules(visibleBookIds(ids).flatMap((id) => books[id] ?? [])),
+    [books, ids],
+  )
 }
 
 /** One entry per key, honoring saved variation preferences. */

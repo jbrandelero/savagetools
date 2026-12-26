@@ -13,7 +13,6 @@ import {
   type ModKey,
 } from '@/types/character'
 import { SKILLS } from '@/lib/swade'
-import { isGrade } from '@/lib/grades'
 import { EFFECT_NUMBERS, type ItemEffects } from '@/lib/effects'
 import { magazine } from '@/lib/equipped'
 import { newId } from '@/lib/id'
@@ -84,7 +83,7 @@ const someEffects = (o: Raw) => {
 
 /** Grade and price of an enhanced item, when it has them. */
 const graded = (o: Raw) =>
-  isGrade(o.grade) ? { grade: o.grade, price: Math.max(0, num(o.price)) } : {}
+  opt(o.grade) ? { grade: opt(o.grade), price: Math.max(0, num(o.price)) } : {}
 
 const enhanced = (o: Raw): Enhanced => ({
   ...graded(o),

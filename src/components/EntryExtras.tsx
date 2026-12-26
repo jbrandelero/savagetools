@@ -1,18 +1,18 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useContentLang, useResolvedEntries, useT } from '@/hooks'
+import { useActiveRules, useContentLang, useResolvedEntries, useT } from '@/hooks'
 import { useEntryWindow } from '@/hooks/entryWindows'
 import { useCharacters } from '@/store/useCharacters'
 import { useLibrary, visibleBookIds } from '@/store/useLibrary'
-import { useShips } from '@/store/useShips'
+import { useBuilds } from '@/store/useBuilds'
 import { useToast } from '@/store/useToast'
 import { eraNames, erasOf, EVERY_ERA } from '@/lib/eras'
 import { isReadyCharacter, readyCharacter } from '@/lib/readyCharacter'
 import { fold } from '@/lib/text'
 import { resolveText } from '@/lib/localized'
 import { slugLabel } from '@/i18n/extensions'
-import { GRADE_VALUE, gradePrice, gradesOf, slotsOf } from '@/lib/grades'
-import { buildOf, isReadyShip } from '@/lib/ships'
+import { gradeName, gradePrice, gradesOf, gradeValue, slotsOf } from '@/lib/grades'
+import { buildOf, isReady } from '@/lib/builds'
 import type { LocalizedText, SourcedEntry } from '@/types/entry'
 
 const HEAD = 'font-display text-sm font-semibold uppercase tracking-wide opacity-70'
@@ -37,6 +37,8 @@ export const EXTRA_FIELDS = [
   'grades',
   'slots',
   'assembly',
+  'effects',
+  'fittings',
   'requires',
   'base',
   // Links below.
@@ -165,8 +167,8 @@ export function EntryExtras({ entry }: { entry: SourcedEntry }) {
           <tbody>
             {grades.map((g) => (
               <tr key={g} className="border-b border-black/10 dark:border-white/10">
-                <td className="py-1 pr-3">{t.ext.grades[g]}</td>
-                <td className="py-1 pr-3">{GRADE_VALUE[g]}</td>
+                <td className="py-1 pr-3">{resolveText(gradeName(g, entry), lang)}</td>
+                <td className="py-1 pr-3">{gradeValue(g, entry)}</td>
                 {hasSlots && <td className="py-1 pr-3">{slotsOf(entry, g) ?? ''}</td>}
                 <td className="py-1 text-right tabular-nums">
                   {gradePrice(entry, g).toLocaleString(uiLang)}
@@ -176,7 +178,7 @@ export function EntryExtras({ entry }: { entry: SourcedEntry }) {
           </tbody>
         </table>
       )}
-      {isReadyShip(entry.key) && <Assembly entry={entry} />}
+      <Assembly entry={entry} />
     </>
   )
 }
@@ -303,15 +305,23 @@ function Assembly({ entry }: { entry: SourcedEntry }) {
   const { t } = useT()
   const lang = useContentLang()
   const navigate = useNavigate()
-  const create = useShips((s) => s.create)
-  const build = useMemo(() => buildOf(entry), [entry])
-  if (!build.hull) return null
+  const create = useBuilds((s) => s.create)
+  const { builds } = useActiveRules()
+  const entries = useResolvedEntries()
+  const def = builds.find((d) => isReady(d, entry))
+  const build = useMemo(
+    () => def && buildOf(def, entry, (key) => entries.find((e) => e.key === key)),
+    [def, entry, entries],
+  )
+  if (!build) return null
   return (
     <section className="space-y-2">
       <ul className="space-y-0.5 text-sm">
-        <li>
-          <KeyLink entryKey={build.hull} />
-        </li>
+        {build.base !== entry.key && (
+          <li>
+            <KeyLink entryKey={build.base} />
+          </li>
+        )}
         {build.parts.map((p) => (
           <li key={p.key}>
             {p.qty > 1 && `${p.qty}× `}
@@ -320,10 +330,10 @@ function Assembly({ entry }: { entry: SourcedEntry }) {
         ))}
       </ul>
       <button
-        onClick={() => navigate(`/ships/${create(resolveText(entry.name, lang), build)}`)}
+        onClick={() => navigate(`/build/${create(resolveText(entry.name, lang), build)}`)}
         className="rounded border border-blood px-2 py-1 text-sm text-blood hover:bg-blood/10"
       >
-        {t.ships.copy}
+        {t.builds.copy}
       </button>
     </section>
   )

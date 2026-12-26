@@ -5,6 +5,7 @@ import { useT, useVisibleManifest } from '@/hooks'
 import { EXAMPLE_BOOK } from '@/data/exampleBook'
 import { Disclaimer } from '@/components/Disclaimer'
 import { langBadge } from '@/i18n'
+import { readRules } from '@/lib/rules'
 import { downloadText } from '@/lib/download'
 import { MAX_IMAGE_BYTES, readAsDataUrl } from '@/lib/image'
 import { Modal } from '@/components/Modal'
@@ -262,6 +263,9 @@ export function Books() {
           throw new Error(`${file.name}: ${t.books.uploadBadJson}`)
         }
         await addBook(parsed)
+        const { dropped } = readRules((parsed as { rules?: unknown }).rules)
+        if (dropped.length)
+          setError(`${file.name}: ${t.books.rulesIgnored} ${dropped.join(', ')}`)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))

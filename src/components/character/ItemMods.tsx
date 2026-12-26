@@ -1,16 +1,16 @@
 import { useState } from 'react'
-import { useContentLang, useT } from '@/hooks'
+import { useActiveRules, useContentLang, useT } from '@/hooks'
 import { EntryPicker, type PickCheck } from '@/components/EntryPicker'
 import { GradeDialog } from '@/components/character/GradeDialog'
 import { BTN, EntryName, NumInput, RemoveButton } from '@/components/character/ui'
 import { toMod } from '@/lib/characterItems'
 import { signed } from '@/lib/dice'
-import { GRADE_VALUE, gradesOf, type Grade } from '@/lib/grades'
+import { gradeName, gradesOf, gradeValue, type Grade } from '@/lib/grades'
 import {
   allowedGrades,
   gradeLimit,
-  hostKinds,
-  modKind,
+  fittingOf,
+  fittingsFor,
   modProblems,
   type Host,
   type HostList,
@@ -33,7 +33,7 @@ export function gradeLine(
 ): string | undefined {
   if (!item.grade) return undefined
   const price = (item.price ?? 0).toLocaleString(lang)
-  return `${t.ext.grades[item.grade]} (G ${GRADE_VALUE[item.grade]}) · ${t.ext.price}: ${price}`
+  return `${resolveText(gradeName(item.grade), lang)} (G ${gradeValue(item.grade)}) · ${t.ext.price}: ${price}`
 }
 
 /** What is installed in an item, and the button to install more. */
@@ -43,7 +43,6 @@ export function ModPanel({
   entry,
   base,
   known,
-  available,
   onAdd,
   onPatch,
 }: {
@@ -52,14 +51,13 @@ export function ModPanel({
   entry?: SourcedEntry
   base?: SourcedEntry
   known: Set<string>
-  /** An active book has modifications. */
-  available: boolean
   onAdd: () => void
   onPatch: (p: Pick<Enhanced, 'mods' | 'slots'>) => void
 }) {
   const { t, uiLang } = useT()
   const mods = item.mods ?? []
-  const takes = available && hostKinds(list, entry, base).length > 0
+  const { fittings } = useActiveRules()
+  const takes = fittingsFor(fittings, list, entry, base).length > 0
   if (!mods.length && !takes) return null
   return (
     <div className="space-y-1 text-sm">
@@ -163,16 +161,30 @@ export function ModPicker({
   const lang = useContentLang()
   const [grading, setGrading] = useState<SourcedEntry | null>(null)
   const entry = item.key ? find(item.key) : undefined
-  const kinds = hostKinds(list, entry, item.baseKey ? find(item.baseKey) : undefined)
-  const limit = gradeLimit(item, entry)
+  const { fittings } = useActiveRules()
+  const kinds = fittingsFor(
+    fittings,
+    list,
+    entry,
+    item.baseKey ? find(item.baseKey) : undefined,
+  )
+  const limitFor = (e: SourcedEntry) => {
+    const f = fittingOf(kinds, e)
+    return f && gradeLimit(f, item, entry)
+  }
   /** Above the limit only when the player chose to ignore the rules. */
   const gradesFor = (e: SourcedEntry) => {
-    const allowed = allowedGrades(e, limit)
+    const allowed = allowedGrades(e, limitFor(e))
     return allowed.length ? allowed : gradesOf(e)
   }
 
   const check = (e: SourcedEntry): PickCheck => {
-    const problems = modProblems(c, item, limit, e, find).map((p) => t.ext.modProblem[p])
+    const f = fittingOf(kinds, e)
+    const problems = (f ? modProblems(c, item, f, limitFor(e), e, find) : []).map((p) =>
+      p === 'perPerson'
+        ? `${t.ext.modProblem.perPerson} ${f?.perPerson}`
+        : t.ext.modProblem[p],
+    )
     const req = reqCheck(e)
     return {
       blocked: problems.length > 0 || req.blocked,
@@ -191,7 +203,7 @@ export function ModPicker({
         title={`${t.ext.pickMod}: ${item.name || resolveText(entry?.name, lang)}`}
         initialType="gear"
         onlyType="gear"
-        filter={(e) => kinds.includes(modKind(e) ?? '')}
+        filter={(e) => !!fittingOf(kinds, e)}
         picked={new Set((item.mods ?? []).flatMap((m) => m.key ?? []))}
         check={check}
         onPick={pick}

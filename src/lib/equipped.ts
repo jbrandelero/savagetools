@@ -10,14 +10,15 @@ import type {
 } from '@/types/character'
 import { ATTRIBUTES } from '@/types/character'
 import { ATTRIBUTE_NAMES, mergeEffects, type ItemEffects } from '@/lib/effects'
-import { GRADES } from '@/lib/grades'
+import { gradeCaps, gradeLevel, gradesVersion } from '@/lib/grades'
 import { stepLabel } from '@/lib/dice'
 import { fold } from '@/lib/text'
 
-/** However many enhancements add up, they stop here. */
-const MAX_ATTACK = 2
-const MAX_DAMAGE = 3
-const MAX_ROLL = 2
+/** However many enhancements add up, the rules of their grades may stop them. */
+function capOf(items: Enhanced[], what: 'attack' | 'damage' | 'rolls'): number {
+  const grades = items.flatMap((i) => [i.grade, ...(i.mods ?? []).map((m) => m.grade)])
+  return Math.min(...grades.map((g) => (g && gradeCaps(g)?.[what]) || Infinity), Infinity)
+}
 
 export interface ActiveCharacter extends Character {
   /** Bonus to rolls by folded trait name. */
@@ -29,7 +30,7 @@ export interface ActiveCharacter extends Character {
 
 /** The same modification twice counts once, at its best grade. */
 export function countingMods(mods: ItemMod[] = []): ItemMod[] {
-  const level = (m: ItemMod) => (m.grade ? GRADES.indexOf(m.grade) : -1)
+  const level = (m: ItemMod) => (m.grade ? gradeLevel(m.grade) : -1)
   return mods.filter(
     (m, i) =>
       !m.key ||
@@ -41,8 +42,8 @@ export function countingMods(mods: ItemMod[] = []): ItemMod[] {
 
 export function itemEffects(item: Enhanced): ItemEffects {
   const all = mergeEffects([item.effects, ...countingMods(item.mods).map((m) => m.effects)])
-  if (all.attack) all.attack = Math.min(MAX_ATTACK, all.attack)
-  if (all.damage) all.damage = Math.min(MAX_DAMAGE, all.damage)
+  if (all.attack) all.attack = Math.min(capOf([item], 'attack'), all.attack)
+  if (all.damage) all.damage = Math.min(capOf([item], 'damage'), all.damage)
   return all
 }
 
@@ -101,9 +102,14 @@ export function activeArmor(a: CharacterArmor): CharacterArmor {
   }
 }
 
-const cache = new WeakMap<Character, ActiveCharacter>()
+let cache = new WeakMap<Character, ActiveCharacter>()
+let cached = gradesVersion()
 
 export function equipped(c: Character): ActiveCharacter {
+  if (cached !== gradesVersion()) {
+    cache = new WeakMap()
+    cached = gradesVersion()
+  }
   const hit = cache.get(c)
   if (hit) return hit
   const weapons = c.weapons.map(activeWeapon)
@@ -121,8 +127,9 @@ export function equipped(c: Character): ActiveCharacter {
       ...(t.options ?? []).map((o) => o.effects),
     ]),
   )
+  const maxRoll = capOf([...c.weapons, ...c.armor, ...c.gear], 'rolls')
   const capped = Object.fromEntries(
-    Object.entries(items.rolls ?? {}).map(([k, n]) => [k, Math.min(MAX_ROLL, n)]),
+    Object.entries(items.rolls ?? {}).map(([k, n]) => [k, Math.min(maxRoll, n)]),
   )
   const worn = mergeEffects([items, traits])
   const armored = armor.some((a) => a.equipped && a.slot === 'torso')
