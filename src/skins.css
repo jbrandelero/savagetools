@@ -7,15 +7,82 @@
  *
  * `data-skin` sits on <html>, and on the preview cards of the Skins page.
  */
-@import '@fontsource/cinzel/latin-700.css';
-@import '@fontsource/eb-garamond/latin-400.css';
-@import '@fontsource/eb-garamond/latin-600.css';
-@import '@fontsource/orbitron/latin-700.css';
-@import '@fontsource/rajdhani/latin-500.css';
-@import '@fontsource/rajdhani/latin-700.css';
-@import '@fontsource/barlow/latin-400.css';
-@import '@fontsource/barlow/latin-600.css';
-@import '@fontsource/barlow-condensed/latin-700.css';
+
+/*
+ * A skin changes the look, never the size: every skin lays out like Classic.
+ * These fonts are naturally narrower or wider than Classic's, so `size-adjust`
+ * scales each one until the same text takes about the same width. That is why
+ * they are declared here instead of importing Fontsource's own CSS.
+ */
+@font-face {
+  font-family: 'EB Garamond';
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 115%;
+  ascent-override: 79%; /* its tall line box would stretch the form fields */
+  descent-override: 19%;
+  line-gap-override: 0%;
+  src: url('@fontsource/eb-garamond/files/eb-garamond-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'EB Garamond';
+  font-weight: 600;
+  font-display: swap;
+  size-adjust: 115%;
+  ascent-override: 79%; /* its tall line box would stretch the form fields */
+  descent-override: 19%;
+  line-gap-override: 0%;
+  src: url('@fontsource/eb-garamond/files/eb-garamond-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cinzel';
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 82%;
+  src: url('@fontsource/cinzel/files/cinzel-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Rajdhani';
+  font-weight: 500;
+  font-display: swap;
+  size-adjust: 108%;
+  src: url('@fontsource/rajdhani/files/rajdhani-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Rajdhani';
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 112%;
+  src: url('@fontsource/rajdhani/files/rajdhani-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Orbitron';
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 78%;
+  src: url('@fontsource/orbitron/files/orbitron-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow';
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 102%;
+  src: url('@fontsource/barlow/files/barlow-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow';
+  font-weight: 600;
+  font-display: swap;
+  size-adjust: 106%;
+  src: url('@fontsource/barlow/files/barlow-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 110%;
+  src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2') format('woff2');
+}
 
 /* ---------- Classic (default) ---------- */
 :where(:root, [data-skin='classic']) {
@@ -72,7 +139,6 @@
   --st-radius: 0.125rem;
   --st-font-body: 'EB Garamond', Georgia, serif;
   --st-font-display: 'Cinzel', Georgia, serif;
-  --st-font-size: 112.5%;
   --st-background: radial-gradient(ellipse at center, transparent 55%, rgb(92 52 14 / 0.28)),
     repeating-linear-gradient(3deg, rgb(120 80 30 / 0.04) 0 2px, transparent 2px 7px);
 }
@@ -84,7 +150,8 @@
     radial-gradient(ellipse at center, transparent 50%, rgb(0 0 0 / 0.5));
 }
 :where([data-skin='medieval']) .st-nav {
-  border-bottom: 3px double var(--st-highlight);
+  border-bottom-color: var(--st-highlight);
+  box-shadow: 0 1px 0 var(--st-bar), 0 2px 0 var(--st-highlight);
 }
 :where([data-skin='medieval']) .st-panel {
   outline: 1px solid var(--st-panel-border);
@@ -106,7 +173,6 @@
   --st-radius: 0px;
   --st-font-body: 'Rajdhani', system-ui, sans-serif;
   --st-font-display: 'Orbitron', system-ui, sans-serif;
-  --st-font-size: 106.25%;
   --st-background: linear-gradient(rgb(0 101 138 / 0.07) 1px, transparent 1px) 0 0 / 32px 32px,
     linear-gradient(90deg, rgb(0 101 138 / 0.07) 1px, transparent 1px) 0 0 / 32px 32px;
 }
@@ -120,7 +186,7 @@
   font-weight: 500;
 }
 :where([data-skin='scifi']) .st-nav {
-  border-bottom: 1px solid var(--st-accent);
+  border-bottom-color: var(--st-accent);
   box-shadow: 0 0 14px color-mix(in srgb, var(--st-accent) 45%, transparent);
 }
 /* Corner brackets, drawn as four pairs of short gradients. */
@@ -148,7 +214,6 @@
   --st-radius: 0.375rem;
   --st-font-body: 'Barlow', system-ui, sans-serif;
   --st-font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --st-font-size: 100%;
 }
 :where(.dark[data-skin='starwars'], .dark [data-skin='starwars']) {
   --st-accent: #ffe81f;
@@ -165,7 +230,7 @@
 /* The top bar's edge is a lightsaber: blue in light mode, red in dark. */
 :where([data-skin='starwars']) .st-nav {
   --blade: #2f7bff;
-  border-bottom: 2px solid #ffffff;
+  border-bottom-color: #ffffff;
   box-shadow: 0 0 4px 1px var(--blade), 0 0 14px 3px var(--blade);
 }
 :where(.dark[data-skin='starwars']) .st-nav {
