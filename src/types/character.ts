@@ -131,6 +131,14 @@ export interface CreationBonus {
   edges: number
 }
 
+/** Points to spend at creation, before bonuses and Advances. */
+export interface StartingPoints {
+  attributes: number
+  skills: number
+}
+
+export const DEFAULT_POINTS: StartingPoints = { attributes: 5, skills: 12 }
+
 /** What changes minute by minute at the table. */
 export interface PlayState {
   wounds: number
@@ -177,6 +185,7 @@ export interface Character {
   runningDie: number
   advances: CharacterAdvance[]
   mods: Record<ModKey, number>
+  points: StartingPoints
   bonus: CreationBonus
   play: PlayState
 }

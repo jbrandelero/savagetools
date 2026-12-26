@@ -365,7 +365,11 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
               ))}
             </ul>
           </Section>
-          <PointsPanel c={c} onBonus={(bonus) => patch({ bonus })} />
+          <PointsPanel
+            c={c}
+            onPoints={(points) => patch({ points })}
+            onBonus={(bonus) => patch({ bonus })}
+          />
         </div>
 
         <Section
@@ -1115,9 +1119,11 @@ function AddSkill({
 
 function PointsPanel({
   c,
+  onPoints,
   onBonus,
 }: {
   c: Character
+  onPoints: (points: Character['points']) => void
   onBonus: (bonus: Character['bonus']) => void
 }) {
   const { t } = useT()
@@ -1154,6 +1160,22 @@ function PointsPanel({
         {over > 0 ? `${tc.overspent} ${over}` : left ? tc.unspent : `✓ ${tc.balanced}`}
       </p>
       <p className="mt-1 text-xs opacity-70">{tc.pointsHint}</p>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Field label={tc.attributePoints}>
+          <NumInput
+            value={c.points.attributes}
+            min={0}
+            onChange={(attributes) => onPoints({ ...c.points, attributes })}
+          />
+        </Field>
+        <Field label={tc.skillPoints}>
+          <NumInput
+            value={c.points.skills}
+            min={0}
+            onChange={(skills) => onPoints({ ...c.points, skills })}
+          />
+        </Field>
+      </div>
       <details className="mt-2">
         <summary className="cursor-pointer text-sm font-semibold">{tc.bonusTitle}</summary>
         <div className="mt-1 grid grid-cols-3 gap-2">

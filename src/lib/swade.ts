@@ -237,11 +237,11 @@ export function budget(c: Character): Budget {
   const advances = (type: string) => c.advances.filter((a) => a.type === type).length
   const attributes = {
     used: Object.values(c.attributes).reduce((sum, s) => sum + s - 1, 0),
-    total: 5 + c.bonus.attributes + advances('attribute'),
+    total: c.points.attributes + c.bonus.attributes + advances('attribute'),
   }
   const skills = {
     used: c.skills.reduce((sum, s) => sum + skillCost(c, s), 0),
-    total: 12 + c.bonus.skills + advances('skills') * 2,
+    total: c.points.skills + c.bonus.skills + advances('skills') * 2,
   }
   const edges = { used: c.edges.length, total: c.bonus.edges + advances('edge') }
   const over = (b: { used: number; total: number }) => Math.max(0, b.used - b.total)

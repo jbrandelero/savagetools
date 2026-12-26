@@ -247,6 +247,8 @@ export const charactersEn = {
   advanceNote: 'What changed',
 
   points: 'Creation points',
+  attributePoints: 'Attribute points',
+  skillPoints: 'Skill points',
   pointsHint:
     'Spending past a total uses Hindrance points: 2 per attribute or edge, 1 per skill point. Advances raise the totals.',
   hindrancePoints: 'Hindrance points',
@@ -457,6 +459,8 @@ export const charactersPt: typeof charactersEn = {
   advanceNote: 'O que mudou',
 
   points: 'Pontos de criação',
+  attributePoints: 'Pontos de atributo',
+  skillPoints: 'Pontos de perícia',
   pointsHint:
     'Passar de um total gasta pontos de Complicação: 2 por atributo ou vantagem, 1 por ponto de perícia. Progressos aumentam os totais.',
   hindrancePoints: 'Pontos de Complicação',

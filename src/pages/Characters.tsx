@@ -15,12 +15,13 @@ import {
   BTN_PRIMARY,
   Field,
   INPUT,
+  NumInput,
   Portrait,
   SaveWarning,
   SELECT,
   Toggle,
 } from '@/components/character/ui'
-import type { Character } from '@/types/character'
+import { DEFAULT_POINTS, type Character } from '@/types/character'
 
 /** Every character in this browser, one card each. */
 export function Characters() {
@@ -179,6 +180,7 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
     weightUnit: uiLang === 'pt-BR' ? 'kg' : 'lb',
     trackAmmo: true,
     trackLoad: true,
+    points: DEFAULT_POINTS,
     // Start from what is already switched on in the library.
     books: visibleBookIds(useLibrary.getState().activeBookIds),
   })
@@ -208,6 +210,25 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
           onChange={(wildCard) => patch({ wildCard })}
           label={tc.wildCard}
         />
+        <fieldset>
+          <legend className="mb-1 font-display text-sm font-bold">{tc.points}</legend>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label={tc.attributePoints}>
+              <NumInput
+                value={form.points.attributes}
+                min={0}
+                onChange={(attributes) => patch({ points: { ...form.points, attributes } })}
+              />
+            </Field>
+            <Field label={tc.skillPoints}>
+              <NumInput
+                value={form.points.skills}
+                min={0}
+                onChange={(skills) => patch({ points: { ...form.points, skills } })}
+              />
+            </Field>
+          </div>
+        </fieldset>
         <fieldset>
           <legend className="mb-1 font-display text-sm font-bold">{tc.books}</legend>
           <p className="mb-1 text-xs opacity-60">{tc.booksHint}</p>

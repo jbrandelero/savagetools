@@ -121,6 +121,7 @@ algum — não existe backend, conta de usuário ou telemetria.
   ancestralidade, poderes, armas, armaduras, equipamento, progressos e retrato.
 - **Vários personagens** no mesmo navegador, com duplicar, exportar e importar
   em JSON.
+- **Pontos de criação ajustáveis**: 5 de atributo e 12 de perícia por padrão.
 - **Livros por personagem**: na criação você marca de quais livros a ficha pode
   tirar conteúdo.
 - **Regras opcionais**: controle de munição e controle de peso, ligados ou
@@ -416,6 +417,7 @@ account and no telemetry.
 - **Full SWADE sheet**: attributes, skills, edges, hindrances, ancestry, powers,
   weapons, armor, gear, advances and portrait.
 - **Many characters** in one browser, with duplicate and JSON export/import.
+- **Adjustable creation points**: 5 for attributes and 12 for skills by default.
 - **Books per character**: at creation you tick which books the sheet may draw
   from.
 - **Optional rules**: ammunition and weight tracking, on or off per character.

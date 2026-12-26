@@ -4,6 +4,7 @@ import {
   ADVANCE_TYPES,
   ARMOR_SLOTS,
   ATTRIBUTES,
+  DEFAULT_POINTS,
   MOD_KEYS,
   type Attribute,
   type Character,
@@ -16,7 +17,7 @@ import { newId } from '@/lib/id'
 
 export type NewCharacter = Pick<
   Character,
-  'name' | 'wildCard' | 'weightUnit' | 'trackAmmo' | 'trackLoad' | 'books'
+  'name' | 'wildCard' | 'weightUnit' | 'trackAmmo' | 'trackLoad' | 'books' | 'points'
 >
 
 interface CharactersState {
@@ -70,6 +71,7 @@ export function normalizeCharacter(raw: unknown): Character {
   const attrs = obj(o.attributes)
   const mods = obj(o.mods)
   const bonus = obj(o.bonus)
+  const points = obj(o.points)
   const play = obj(o.play)
   const ancestry = obj(o.ancestry)
   const image = str(o.image)
@@ -167,6 +169,10 @@ export function normalizeCharacter(raw: unknown): Character {
       ModKey,
       number
     >,
+    points: {
+      attributes: nat(points.attributes, DEFAULT_POINTS.attributes),
+      skills: nat(points.skills, DEFAULT_POINTS.skills),
+    },
     bonus: {
       attributes: Math.trunc(num(bonus.attributes)),
       skills: Math.trunc(num(bonus.skills)),
