@@ -49,6 +49,8 @@ export interface CustomMod {
 export interface PowerBuild {
   id: string
   powerKey: string
+  /** Given by the player; absent = described by its modifiers. */
+  name?: string
   /** Keys of selected general modifiers (category "modifier"). */
   gen: string[]
   /** Names of selected power-specific modifiers (parsed from the power text). */

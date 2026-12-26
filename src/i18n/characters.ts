@@ -163,6 +163,8 @@ export const charactersEn = {
   description: 'Description and background',
   notes: 'Notes',
   note: 'Note',
+  powerAlias: 'Custom name',
+  trapping: 'Manifestation (trapping)',
 
   attributes: 'Attributes',
   attr: {
@@ -376,6 +378,8 @@ export const charactersPt: typeof charactersEn = {
   description: 'Descrição e história',
   notes: 'Anotações',
   note: 'Anotação',
+  powerAlias: 'Nome personalizado',
+  trapping: 'Manifestação',
 
   attributes: 'Atributos',
   attr: {

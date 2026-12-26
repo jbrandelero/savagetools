@@ -55,6 +55,11 @@ export function modifiersText(
   return base ? read(base) : ''
 }
 
+/** The name the player gave the power, else the book's. */
+export function powerName(p: CharacterPower): string {
+  return p.alias?.trim() || p.name
+}
+
 /** Arcane skill behind each power source, by any of its names. */
 const SOURCE_SKILL: Record<string, string[]> = {
   forca: ['usar a forca', 'use the force'],

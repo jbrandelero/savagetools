@@ -7,9 +7,10 @@ import { signed } from '@/lib/dice'
 import { newId } from '@/lib/id'
 import { resolveText } from '@/lib/localized'
 import { softBreaks, splitOutModifiers } from '@/lib/powerBuild'
-import { buildSurcharge, powerSkill, upgradesAt, upgradesOf } from '@/lib/powerExtras'
+import { buildSurcharge, powerName, powerSkill, upgradesAt, upgradesOf } from '@/lib/powerExtras'
 import { firstNumber, skillName } from '@/lib/swade'
 import { SpellBookIcon } from '@/components/icons'
+import { BuildNameDialog } from '@/components/BuildNameDialog'
 import { Prose } from '@/components/Prose'
 import { Stepper } from './playUi'
 import { BTN, BTN_PRIMARY } from './ui'
@@ -130,6 +131,7 @@ export function SpellBook({
   const entries = useResolvedEntries()
   const builds = useLibrary((s) => s.builds)
   const addBuild = useLibrary((s) => s.addBuild)
+  const updateBuild = useLibrary((s) => s.updateBuild)
   const removeBuild = useLibrary((s) => s.removeBuild)
   const showToast = useToast((s) => s.show)
   const labels = useLabels()
@@ -138,6 +140,7 @@ export function SpellBook({
   // Kept per power, so browsing the book does not undo what was ticked.
   const [drafts, setDrafts] = useState<Record<string, Selection>>({})
   const [pane, setPane] = useState<Pane>('powers')
+  const [naming, setNaming] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -149,12 +152,12 @@ export function SpellBook({
   }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // An entry window on top takes the key first.
-      if (e.key === 'Escape' && !e.defaultPrevented) onClose()
+      // An entry window or the name dialog on top takes the key first.
+      if (e.key === 'Escape' && !e.defaultPrevented && !naming) onClose()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, naming])
 
   const p = c.powers.find((x) => x.id === powerId) ?? c.powers[0]
   const entry = entries.find((e) => e.key === p.key)
@@ -182,9 +185,10 @@ export function SpellBook({
     ? splitOutModifiers(softBreaks(resolveText(entry.description ?? entry.summary, lang))).body
     : ''
 
-  const favorite = () => {
-    if (saved) return removeBuild(saved.id)
-    addBuild(toBuild(keyOf(p), sel))
+  const summary = labels(entry, mods, sel)
+  const saveName = (name: string | undefined) => {
+    if (saved) return updateBuild(saved.id, { name })
+    addBuild({ ...toBuild(keyOf(p), sel), name })
     showToast(tb.saved)
   }
 
@@ -212,217 +216,244 @@ export function SpellBook({
   )
 
   return (
-    // Below the entry windows, which open from the descriptions.
-    <div className="fixed inset-0 z-[70] p-2 sm:p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div
-        ref={panel}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label={tb.title}
-        className="st-modal st-panel relative flex h-full flex-col overflow-hidden rounded border border-black/10 bg-parchment shadow-xl outline-none dark:border-white/10 dark:bg-night"
-      >
-        <header className="flex shrink-0 items-center gap-2 border-b border-black/10 px-3 py-1 dark:border-white/10">
-          <SpellBookIcon className="h-6 w-6 shrink-0 text-brass" />
-          <h2 className="font-display text-lg font-bold text-blood dark:text-brass">{tb.title}</h2>
-          <button
-            onClick={onClose}
-            aria-label={t.encounters.close}
-            title={t.encounters.close}
-            className="ml-auto w-11 opacity-70 hover:opacity-100"
-          >
-            ✕
-          </button>
-        </header>
-
-        <nav className="flex shrink-0 border-b border-black/10 md:hidden dark:border-white/10">
-          {(Object.keys(paneLabel) as Pane[]).map((key) => (
+    <>
+      {/* Below the entry windows, which open from the descriptions. */}
+      <div className="fixed inset-0 z-[70] p-2 sm:p-4">
+        <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+        <div
+          ref={panel}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-label={tb.title}
+          className="st-modal st-panel relative flex h-full flex-col overflow-hidden rounded border border-black/10 bg-parchment shadow-xl outline-none dark:border-white/10 dark:bg-night"
+        >
+          <header className="flex shrink-0 items-center gap-2 border-b border-black/10 px-3 py-1 dark:border-white/10">
+            <SpellBookIcon className="h-6 w-6 shrink-0 text-brass" />
+            <h2 className="font-display text-lg font-bold text-blood dark:text-brass">{tb.title}</h2>
             <button
-              key={key}
-              onClick={() => setPane(key)}
-              aria-pressed={pane === key}
-              className={`min-w-0 grow truncate border-b-2 px-1 text-sm ${
-                pane === key ? 'border-blood font-semibold' : 'border-transparent opacity-75'
-              }`}
+              onClick={onClose}
+              aria-label={t.encounters.close}
+              title={t.encounters.close}
+              className="ml-auto w-11 opacity-70 hover:opacity-100"
             >
-              {paneLabel[key]}
-              {key === 'modifiers' && sel.ids.length > 0 && ` (${sel.ids.length})`}
+              ✕
             </button>
-          ))}
-        </nav>
+          </header>
 
-        <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] divide-black/10 md:grid-cols-[1fr_1.1fr_1.3fr] md:divide-x dark:divide-white/10">
-          {column(
-            'powers',
-            <ul className="space-y-2">
-              {c.powers.map((x) => (
-                <PowerItem
-                  key={x.id}
-                  p={x}
-                  entry={entries.find((e) => e.key === x.key)}
-                  current={x.id === p.id}
-                  selection={drafts[x.id] ?? EMPTY}
-                  onSelect={() => {
-                    setPowerId(x.id)
-                    setPane('modifiers')
-                  }}
-                  onPreset={(b) => {
-                    setPowerId(x.id)
-                    setDrafts((d) => ({ ...d, [x.id]: fromBuild(b) }))
-                    setPane('description')
-                  }}
-                />
-              ))}
-            </ul>,
-          )}
+          <nav className="flex shrink-0 border-b border-black/10 md:hidden dark:border-white/10">
+            {(Object.keys(paneLabel) as Pane[]).map((key) => (
+              <button
+                key={key}
+                onClick={() => setPane(key)}
+                aria-pressed={pane === key}
+                className={`min-w-0 grow truncate border-b-2 px-1 text-sm ${
+                  pane === key ? 'border-blood font-semibold' : 'border-transparent opacity-75'
+                }`}
+              >
+                {paneLabel[key]}
+                {key === 'modifiers' && sel.ids.length > 0 && ` (${sel.ids.length})`}
+              </button>
+            ))}
+          </nav>
 
-          {column(
-            'modifiers',
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <p className="min-w-0 flex-1 truncate font-medium">{p.name}</p>
-                <button
-                  onClick={() => change(EMPTY)}
-                  disabled={blank}
-                  className={BTN}
-                >
-                  {t.builder.clear}
-                </button>
-              </div>
-              {versions.length > 0 && (
-                <div role="group" aria-label={t.ext.version}>
-                  <h4 className={`${HEAD} mb-1`}>{t.ext.version}</h4>
-                  <div className="flex flex-wrap gap-1.5">
-                    <Choice on={sel.version < 0} onClick={() => change({ version: -1 })}>
-                      {t.ext.versionBase}
-                    </Choice>
-                    {versions.map(({ u, i }) => (
-                      <Choice
-                        key={i}
-                        on={sel.version === i}
-                        onClick={() => change({ version: i })}
-                      >
-                        {t.ranks[u.rank]} ({signed(u.pp)})
+          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] divide-black/10 md:grid-cols-[1fr_1.1fr_1.3fr] md:divide-x dark:divide-white/10">
+            {column(
+              'powers',
+              <ul className="space-y-2">
+                {c.powers.map((x) => (
+                  <PowerItem
+                    key={x.id}
+                    p={x}
+                    entry={entries.find((e) => e.key === x.key)}
+                    current={x.id === p.id}
+                    selection={drafts[x.id] ?? EMPTY}
+                    onSelect={() => {
+                      setPowerId(x.id)
+                      setPane('modifiers')
+                    }}
+                    onPreset={(b) => {
+                      setPowerId(x.id)
+                      setDrafts((d) => ({ ...d, [x.id]: fromBuild(b) }))
+                      setPane('description')
+                    }}
+                  />
+                ))}
+              </ul>,
+            )}
+
+            {column(
+              'modifiers',
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <p className="min-w-0 flex-1 truncate font-medium">{powerName(p)}</p>
+                  <button
+                    onClick={() => change(EMPTY)}
+                    disabled={blank}
+                    className={BTN}
+                  >
+                    {t.builder.clear}
+                  </button>
+                </div>
+                {versions.length > 0 && (
+                  <div role="group" aria-label={t.ext.version}>
+                    <h4 className={`${HEAD} mb-1`}>{t.ext.version}</h4>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Choice on={sel.version < 0} onClick={() => change({ version: -1 })}>
+                        {t.ext.versionBase}
                       </Choice>
+                      {versions.map(({ u, i }) => (
+                        <Choice
+                          key={i}
+                          on={sel.version === i}
+                          onClick={() => change({ version: i })}
+                        >
+                          {t.ranks[u.rank]} ({signed(u.pp)})
+                        </Choice>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {mods.length === 0 && <p className="text-sm opacity-70">{tb.noModifiers}</p>}
+                {groups.map(
+                  ([title, rows]) =>
+                    rows.length > 0 && (
+                      <div key={title} role="group" aria-label={title}>
+                        <h4 className={`${HEAD} mb-1`}>{title}</h4>
+                        <ul className="space-y-1.5">
+                          {rows.map((m) => (
+                            <ModItem
+                              key={m.id}
+                              m={m}
+                              on={sel.ids.includes(m.id)}
+                              value={modValue(m, sel.choices)}
+                              onToggle={() => toggle(m.id)}
+                              onChoose={(v) => change({ choices: { ...sel.choices, [m.id]: v } })}
+                            />
+                          ))}
+                        </ul>
+                      </div>
+                    ),
+                )}
+              </div>,
+            )}
+
+            {column(
+              'description',
+              // Links inside the text are not finger-sized buttons.
+              <div className="space-y-4 [&_button]:min-h-0">
+                <header className="border-b border-black/10 pb-2 dark:border-white/10">
+                  <h4 className="font-display text-2xl font-bold text-blood">{powerName(p)}</h4>
+                  <p className="text-sm opacity-75">
+                    {[
+                      powerName(p) !== p.name && p.name,
+                      entry?.rank && t.ranks[entry.rank],
+                      p.pp && `${tc.pp} ${p.pp}`,
+                      p.range && `${tc.range}: ${p.range}`,
+                      p.duration && `${tc.duration}: ${p.duration}`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                  {p.note && <p className="mt-1 whitespace-pre-line text-sm">{p.note}</p>}
+                </header>
+                {p.trapping && (
+                  <div>
+                    <h4 className={HEAD}>{tc.trapping}</h4>
+                    <p className="whitespace-pre-line italic leading-relaxed">{p.trapping}</p>
+                  </div>
+                )}
+                {description ? (
+                  <Prose text={description} selfKey={entry?.key} sourceId={entry?.source} />
+                ) : (
+                  <p className="opacity-70">{t.play.noText}</p>
+                )}
+                {version && (
+                  <Described
+                    title={`${t.ext.version}: ${t.ranks[version.rank]}`}
+                    pp={version.pp}
+                    text={resolveText(version.text, lang)}
+                    sourceId={entry?.source}
+                  />
+                )}
+                {chosen.length > 0 && (
+                  <div className="space-y-3">
+                    <h4 className={HEAD}>{tb.chosen}</h4>
+                    {chosen.map((m) => (
+                      <Described
+                        key={m.id}
+                        title={m.label}
+                        pp={modValue(m, sel.choices)}
+                        text={m.full || m.desc}
+                        selfKey={m.group === 'gen' ? m.id : entry?.key}
+                        sourceId={entry?.source}
+                      />
                     ))}
                   </div>
-                </div>
-              )}
-              {mods.length === 0 && <p className="text-sm opacity-70">{tb.noModifiers}</p>}
-              {groups.map(
-                ([title, rows]) =>
-                  rows.length > 0 && (
-                    <div key={title} role="group" aria-label={title}>
-                      <h4 className={`${HEAD} mb-1`}>{title}</h4>
-                      <ul className="space-y-1.5">
-                        {rows.map((m) => (
-                          <ModItem
-                            key={m.id}
-                            m={m}
-                            on={sel.ids.includes(m.id)}
-                            value={modValue(m, sel.choices)}
-                            onToggle={() => toggle(m.id)}
-                            onChoose={(v) => change({ choices: { ...sel.choices, [m.id]: v } })}
-                          />
-                        ))}
-                      </ul>
-                    </div>
-                  ),
-              )}
-            </div>,
-          )}
-
-          {column(
-            'description',
-            // Links inside the text are not finger-sized buttons.
-            <div className="space-y-4 [&_button]:min-h-0">
-              <header className="border-b border-black/10 pb-2 dark:border-white/10">
-                <h4 className="font-display text-2xl font-bold text-blood">{p.name}</h4>
-                <p className="text-sm opacity-75">
-                  {[
-                    entry?.rank && t.ranks[entry.rank],
-                    p.pp && `${tc.pp} ${p.pp}`,
-                    p.range && `${tc.range}: ${p.range}`,
-                    p.duration && `${tc.duration}: ${p.duration}`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-                {p.note && <p className="mt-1 whitespace-pre-line text-sm italic">{p.note}</p>}
-              </header>
-              {description ? (
-                <Prose text={description} selfKey={entry?.key} sourceId={entry?.source} />
-              ) : (
-                <p className="opacity-70">{t.play.noText}</p>
-              )}
-              {version && (
-                <Described
-                  title={`${t.ext.version}: ${t.ranks[version.rank]}`}
-                  pp={version.pp}
-                  text={resolveText(version.text, lang)}
-                  sourceId={entry?.source}
-                />
-              )}
-              {chosen.length > 0 && (
-                <div className="space-y-3">
-                  <h4 className={HEAD}>{tb.chosen}</h4>
-                  {chosen.map((m) => (
-                    <Described
-                      key={m.id}
-                      title={m.label}
-                      pp={modValue(m, sel.choices)}
-                      text={m.full || m.desc}
-                      selfKey={m.group === 'gen' ? m.id : entry?.key}
-                      sourceId={entry?.source}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>,
-          )}
-        </div>
-
-        <footer className="flex shrink-0 flex-wrap items-end gap-x-3 gap-y-2 border-t border-black/10 p-3 dark:border-white/10">
-          <Stepper
-            label={`${tc.cost} (${tc.powerPoints}: ${c.play.pp}/${c.maxPP})`}
-            value={cost}
-            min={0}
-            onChange={(n) => change({ extra: sel.extra + n - cost })}
-            className="w-52"
-          />
-          <p role="status" className="mb-3 min-w-0 flex-1 text-sm">
-            {!skill ? (
-              <span className="text-red-600 dark:text-red-400">{tb.noSkill}</span>
-            ) : cost > c.play.pp ? (
-              <span className="text-red-600 dark:text-red-400">{tb.noPP}</span>
-            ) : (
-              <span className="opacity-70">{skillName(skill, uiLang)}</span>
+                )}
+              </div>,
             )}
-          </p>
-          <div className="flex gap-2 max-sm:w-full">
-            <button
-              onClick={favorite}
-              disabled={blank}
-              title={blank ? tb.pickFirst : undefined}
-              className={`${BTN} max-sm:flex-1`}
-            >
-              <span aria-hidden className="text-brass">
-                {saved ? '★' : '☆'}
-              </span>{' '}
-              {saved ? tb.unfavorite : tb.favorite}
-            </button>
-            <button
-              onClick={() => onCast(p, cost, labels(entry, mods, sel))}
-              disabled={!skill || cost > c.play.pp}
-              className={`${BTN_PRIMARY} px-6 max-sm:flex-1`}
-            >
-              {tb.cast}
-            </button>
           </div>
-        </footer>
+
+          <footer className="flex shrink-0 flex-wrap items-end gap-x-3 gap-y-2 border-t border-black/10 p-3 dark:border-white/10">
+            <Stepper
+              label={`${tc.cost} (${tc.powerPoints}: ${c.play.pp}/${c.maxPP})`}
+              value={cost}
+              min={0}
+              onChange={(n) => change({ extra: sel.extra + n - cost })}
+              className="w-52"
+            />
+            <p role="status" className="mb-3 min-w-0 flex-1 text-sm">
+              {!skill ? (
+                <span className="text-red-600 dark:text-red-400">{tb.noSkill}</span>
+              ) : cost > c.play.pp ? (
+                <span className="text-red-600 dark:text-red-400">{tb.noPP}</span>
+              ) : (
+                <span className="opacity-70">{skillName(skill, uiLang)}</span>
+              )}
+            </p>
+            <div className="flex gap-2 max-sm:w-full">
+              {saved && (
+                <button
+                  onClick={() => setNaming(true)}
+                  aria-label={t.builder.rename}
+                  title={t.builder.rename}
+                  className={`${BTN} w-11 shrink-0`}
+                >
+                  ✎
+                </button>
+              )}
+              <button
+                onClick={() => (saved ? removeBuild(saved.id) : setNaming(true))}
+                disabled={blank}
+                title={blank ? tb.pickFirst : undefined}
+                className={`${BTN} max-sm:flex-1`}
+              >
+                <span aria-hidden className="text-brass">
+                  {saved ? '★' : '☆'}
+                </span>{' '}
+                {saved ? tb.unfavorite : tb.favorite}
+              </button>
+              <button
+                onClick={() => onCast(p, cost, [saved?.name, summary].filter(Boolean).join(': '))}
+                disabled={!skill || cost > c.play.pp}
+                className={`${BTN_PRIMARY} px-6 max-sm:flex-1`}
+              >
+                {tb.cast}
+              </button>
+            </div>
+          </footer>
+        </div>
       </div>
-    </div>
+      {naming && (
+        <BuildNameDialog
+          initial={saved?.name}
+          hint={summary}
+          onSave={saveName}
+          onClose={() => setNaming(false)}
+        />
+      )}
+    </>
   )
 }
 
@@ -461,16 +492,24 @@ function PowerItem({
             : 'border-black/15 hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10'
         }`}
       >
-        <span className="block font-medium">{p.name}</span>
+        <span className="block font-medium">{powerName(p)}</span>
         <span className="block text-xs opacity-75">
-          {[p.pp && `${t.characters.pp} ${p.pp}`, p.range, p.duration].filter(Boolean).join(' · ')}
+          {[
+            powerName(p) !== p.name && p.name,
+            p.pp && `${t.characters.pp} ${p.pp}`,
+            p.range,
+            p.duration,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </span>
       </button>
       {presets.length > 0 && (
         <ul className="ml-3 border-l border-brass/50 pl-1">
           {presets.map((b) => {
             const s = fromBuild(b)
-            const label = labels(entry, mods, s) || t.ext.versionBase
+            const summary = labels(entry, mods, s) || t.ext.versionBase
+            const label = b.name || summary
             const on = current && sameSelection(s, selection, mods)
             return (
               <li key={b.id} className="flex items-center">
@@ -488,6 +527,7 @@ function PowerItem({
                     {label}
                     <span className="block text-xs font-normal opacity-75">
                       {costOf(p, entry, mods, s)} {t.characters.pp}
+                      {b.name && ` · ${summary}`}
                     </span>
                   </span>
                 </button>

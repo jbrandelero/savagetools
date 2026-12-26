@@ -6,7 +6,7 @@ import { useToast } from '@/store/useToast'
 import { useContentLang, useResolvedEntries, useT } from '@/hooks'
 import { newId } from '@/lib/id'
 import { resolveText } from '@/lib/localized'
-import { powerSkill, upgradesAt, type Upgrade } from '@/lib/powerExtras'
+import { powerName, powerSkill, upgradesAt, type Upgrade } from '@/lib/powerExtras'
 import {
   attackSkill,
   bulletsFor,
@@ -265,7 +265,7 @@ function Console({
     const arcane = powerSkill(c, p)
     if (!arcane) return
     trait(
-      `${p.name} (${skillName(arcane, uiLang)})`,
+      `${powerName(p)} (${skillName(arcane, uiLang)})`,
       arcane.step,
       partsFor({ attribute: arcane.attribute, skillRef: arcane.ref }),
       { target: 4, power: { cost, paid: false }, detail },
@@ -1181,11 +1181,19 @@ function PowerRow({
     setCost((n) => Math.max(0, n - (chosen?.pp ?? 0) + (upgrades[next]?.pp ?? 0)))
     setVersion(next)
   }
-  const facts = [p.pp && `${tc.pp} ${p.pp}`, p.range, p.duration, p.note].concat(
+  const name = powerName(p)
+  const facts = [
+    name !== p.name && p.name,
+    p.pp && `${tc.pp} ${p.pp}`,
+    p.range,
+    p.duration,
+    p.note,
+  ].concat(
     skill && p.source ? skillName(skill, uiLang) : [],
   )
   return (
-    <ItemLine item={p} facts={facts}>
+    <ItemLine item={{ ...p, name }} facts={facts}>
+      {p.trapping && <p className="whitespace-pre-line text-sm italic">{p.trapping}</p>}
       {chosen && <p className="text-sm">{resolveText(chosen.text, lang)}</p>}
       <div className="flex flex-wrap items-end gap-2">
         {upgrades.length > 0 && (

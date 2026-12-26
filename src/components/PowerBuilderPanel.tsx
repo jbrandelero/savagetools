@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useResolvedEntries, useT } from '@/hooks'
 import { modValue, usePowerMods, type ModDesc } from '@/hooks/powerMods'
+import { BuildNameDialog } from './BuildNameDialog'
 import { useLibrary } from '@/store/useLibrary'
 import { useToast } from '@/store/useToast'
 import { costMin, costVariable } from '@/lib/powerBuild'
@@ -47,6 +48,7 @@ export function PowerBuilderPanel({
   const [choices, setChoices] = useState<Record<string, number>>(
     existing?.choices ?? {},
   )
+  const [naming, setNaming] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [cName, setCName] = useState('')
   const [cVal, setCVal] = useState('')
@@ -103,10 +105,7 @@ export function PowerBuilderPanel({
     if (existing) {
       updateBuild(existing.id, { gen, own, choices, customIds: cus })
       showToast(t.builder.updatedToast)
-    } else {
-      addBuild({ id: newId(), powerKey, gen, own, choices, customIds: cus })
-      showToast(t.builder.savedToast)
-    }
+    } else setNaming(true)
   }
   const clearAll = () => {
     setGen([])
@@ -190,6 +189,19 @@ export function PowerBuilderPanel({
           ★ {existing ? t.builder.update : t.builder.save}
         </button>
       </div>
+      {naming && (
+        <BuildNameDialog
+          hint={allMods
+            .filter(isOn)
+            .map((m) => m.label)
+            .join(', ')}
+          onClose={() => setNaming(false)}
+          onSave={(name) => {
+            addBuild({ id: newId(), powerKey, name, gen, own, choices, customIds: cus })
+            showToast(t.builder.savedToast)
+          }}
+        />
+      )}
     </section>
   )
 }

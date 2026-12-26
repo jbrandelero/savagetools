@@ -107,6 +107,8 @@ export function normalizeCharacter(raw: unknown): Character {
       id: str(p.id) || newId(),
       key: opt(p.key),
       name: str(p.name),
+      alias: opt(p.alias),
+      trapping: opt(p.trapping),
       pp: str(p.pp),
       range: str(p.range),
       duration: str(p.duration),

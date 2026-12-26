@@ -831,6 +831,23 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
                   onChange={(duration) => set({ duration })}
                   className="col-span-2"
                 />
+                {/* A power written by hand is renamed in place. */}
+                {p.key && (
+                  <Text
+                    label={tc.powerAlias}
+                    value={p.alias ?? ''}
+                    onChange={(alias) => set({ alias })}
+                    className="col-span-2 sm:col-span-4"
+                  />
+                )}
+                <Field label={tc.trapping} className="col-span-2 sm:col-span-4">
+                  <textarea
+                    value={p.trapping ?? ''}
+                    onChange={(e) => set({ trapping: e.target.value })}
+                    rows={2}
+                    className={`${INPUT} resize-y`}
+                  />
+                </Field>
                 <Text
                   label={tc.note}
                   value={p.note}

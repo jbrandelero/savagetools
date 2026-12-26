@@ -10,12 +10,15 @@ export function Modal({
   onClose,
   children,
   wide,
+  small,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
   /** Roomier panel, for forms with side-by-side columns. */
   wide?: boolean
+  /** Just big enough for a question. */
+  small?: boolean
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -35,7 +38,7 @@ export function Modal({
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div
         className={`st-modal relative z-10 mt-10 w-full st-panel rounded border border-black/10 bg-parchment p-4 shadow-xl dark:border-white/10 dark:bg-night ${
-          wide ? 'max-w-3xl' : 'max-w-2xl'
+          wide ? 'max-w-3xl' : small ? 'max-w-sm' : 'max-w-2xl'
         }`}
       >
         <div className="mb-2 flex items-center justify-between">

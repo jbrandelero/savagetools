@@ -198,7 +198,7 @@ export function Favorites() {
                                 title={modLabel(b)}
                               >
                                 <span className="text-brass">⚒</span>{' '}
-                                {modLabel(b) || '—'}
+                                {b.name || modLabel(b) || '—'}
                               </button>
                               <button
                                 onClick={() => removeBuild(b.id)}

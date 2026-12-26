@@ -135,7 +135,9 @@ algum — não existe backend, conta de usuário ou telemetria.
   botão de informação em tudo, que abre a descrição em um cartão móvel.
 - **Livro de magias** no modo de jogo: escolha o poder, marque os modificadores,
   leia tudo descrito, conjure e favorite predefinições (as mesmas combinações do
-  Construtor de Poderes).
+  Construtor de Poderes), cada uma com o nome que você quiser.
+- **Poderes com a sua cara**: nome personalizado e manifestação de cada poder,
+  definidos na ficha.
 - **Requisitos conferidos**: vantagens com `fields.req` ficam travadas até o
   personagem cumprir as condições (dá para ignorar).
 
@@ -435,7 +437,9 @@ account and no telemetry.
   description in a movable card.
 - **Spellbook** in play mode: pick a power, tick its modifiers, read all of them
   described, cast, and favorite presets (the same combinations as the Power
-  Builder).
+  Builder), each with a name of your choice.
+- **Make powers your own**: a custom name and a trapping for each power, set on
+  the sheet.
 - **Checked requirements**: edges with `fields.req` stay locked until the
   character meets the conditions (can be ignored).
 

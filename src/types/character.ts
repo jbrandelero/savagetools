@@ -39,6 +39,10 @@ export interface CharacterPower {
   id: string
   key?: string
   name: string
+  /** What this character calls it; the book's name stays in `name`. */
+  alias?: string
+  /** How the power shows itself: look, sound, element. */
+  trapping?: string
   pp: string
   range: string
   duration: string
