@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { useCharacters } from '@/store/useCharacters'
 import { useLibrary, visibleBookIds } from '@/store/useLibrary'
 import { BookScopeContext } from '@/hooks/bookScope'
-import { BookChooser } from '@/components/character/BookChooser'
+import { SettingsFields } from '@/components/character/SettingsFields'
+import { Modal } from '@/components/Modal'
 import { useToast } from '@/store/useToast'
 import { useContentLang, useResolvedEntries, useT } from '@/hooks'
 import { resolveText } from '@/lib/localized'
@@ -34,6 +35,7 @@ import {
   toTrait,
   toWeapon,
 } from '@/lib/characterItems'
+import { GearIcon } from '@/components/icons'
 import { EntryPicker } from '@/components/EntryPicker'
 import { EntryWindowProvider } from '@/components/EntryWindows'
 import {
@@ -134,6 +136,7 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
   const known = useMemo(() => new Set(entries.map((e) => e.key)), [entries])
   const byKey = useMemo(() => new Map(entries.map((e) => [e.key, e])), [entries])
   const [picking, setPicking] = useState<PickTarget | null>(null)
+  const [configuring, setConfiguring] = useState(false)
   const [grading, setGrading] = useState<SourcedEntry | null>(null)
   const nameOf = (key: string) => resolveText(byKey.get(key)?.name, lang) || key
   const words = { ranks: t.ranks, or: t.ext.or }
@@ -261,6 +264,14 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
           ← {tc.title}
         </Link>
         <span className="mr-auto text-xs opacity-60">{!saveFailed && tc.autosave}</span>
+        <button
+          onClick={() => setConfiguring(true)}
+          aria-label={tc.settings}
+          title={tc.settings}
+          className={`${BTN} !px-2.5 !py-1.5`}
+        >
+          <GearIcon className="h-5 w-5" />
+        </button>
         <Link to={`/characters/${c.id}/play`} className={BTN_PRIMARY}>
           {tc.play}
         </Link>
@@ -311,42 +322,7 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
               />
             </Field>
           </div>
-          <fieldset className="shrink-0 space-y-2 sm:w-56">
-            <legend className="mb-1 text-xs opacity-70">{tc.options}</legend>
-            <Toggle
-              checked={c.wildCard}
-              onChange={(wildCard) => patch({ wildCard })}
-              label={tc.wildCard}
-            />
-            <Toggle
-              checked={c.trackAmmo}
-              onChange={(trackAmmo) => patch({ trackAmmo })}
-              label={tc.trackAmmo}
-            />
-            <Toggle
-              checked={c.trackLoad}
-              onChange={(trackLoad) => patch({ trackLoad })}
-              label={tc.trackLoad}
-            />
-            {c.trackLoad && (
-              <Field label={tc.weightUnit}>
-                <select
-                  value={c.weightUnit}
-                  onChange={(e) => patch({ weightUnit: e.target.value as 'kg' | 'lb' })}
-                  className={SELECT}
-                >
-                  <option value="kg">kg</option>
-                  <option value="lb">lb</option>
-                </select>
-              </Field>
-            )}
-          </fieldset>
         </div>
-        <details className="mt-3">
-          <summary className="cursor-pointer text-sm font-semibold">{tc.books}</summary>
-          <p className="my-1 text-xs opacity-70">{tc.booksHint}</p>
-          <BookChooser selected={books} onChange={(ids) => patch({ books: ids })} />
-        </details>
       </Section>
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
@@ -365,11 +341,7 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
               ))}
             </ul>
           </Section>
-          <PointsPanel
-            c={c}
-            onPoints={(points) => patch({ points })}
-            onBonus={(bonus) => patch({ bonus })}
-          />
+          <PointsPanel c={c} onBonus={(bonus) => patch({ bonus })} />
         </div>
 
         <Section
@@ -822,6 +794,11 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
           onClose={() => !grading && setPicking(null)}
         />
       )}
+      {configuring && (
+        <Modal title={tc.settings} onClose={() => setConfiguring(false)}>
+          <SettingsFields value={{ ...c, books }} onChange={patch} />
+        </Modal>
+      )}
       {grading && (
         <GradeDialog
           entry={grading}
@@ -1119,11 +1096,9 @@ function AddSkill({
 
 function PointsPanel({
   c,
-  onPoints,
   onBonus,
 }: {
   c: Character
-  onPoints: (points: Character['points']) => void
   onBonus: (bonus: Character['bonus']) => void
 }) {
   const { t } = useT()
@@ -1160,22 +1135,6 @@ function PointsPanel({
         {over > 0 ? `${tc.overspent} ${over}` : left ? tc.unspent : `✓ ${tc.balanced}`}
       </p>
       <p className="mt-1 text-xs opacity-70">{tc.pointsHint}</p>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <Field label={tc.attributePoints}>
-          <NumInput
-            value={c.points.attributes}
-            min={0}
-            onChange={(attributes) => onPoints({ ...c.points, attributes })}
-          />
-        </Field>
-        <Field label={tc.skillPoints}>
-          <NumInput
-            value={c.points.skills}
-            min={0}
-            onChange={(skills) => onPoints({ ...c.points, skills })}
-          />
-        </Field>
-      </div>
       <details className="mt-2">
         <summary className="cursor-pointer text-sm font-semibold">{tc.bonusTitle}</summary>
         <div className="mt-1 grid grid-cols-3 gap-2">

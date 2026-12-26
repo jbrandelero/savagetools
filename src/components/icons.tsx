@@ -45,3 +45,25 @@ export function DeadIcon({ className }: { className?: string }) {
 export function StatesIcon({ className }: { className?: string }) {
   return <MaskIcon src={powerSvg} className={className} />
 }
+
+/** Settings. */
+export function GearIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      <circle cx="12" cy="12" r="6.5" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path
+        strokeWidth="3"
+        d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4M4.6 4.6l2.8 2.8M16.6 16.6l2.8 2.8M4.6 19.4l2.8-2.8M16.6 7.4l2.8-2.8"
+      />
+    </svg>
+  )
+}

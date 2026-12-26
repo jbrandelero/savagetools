@@ -7,7 +7,7 @@ import { useT } from '@/hooks'
 import { derive } from '@/lib/swade'
 import { downloadText } from '@/lib/download'
 import { slugify } from '@/lib/slug'
-import { BookChooser } from '@/components/character/BookChooser'
+import { SettingsFields } from '@/components/character/SettingsFields'
 import { Modal } from '@/components/Modal'
 import { JokerIcon } from '@/components/icons'
 import {
@@ -15,11 +15,8 @@ import {
   BTN_PRIMARY,
   Field,
   INPUT,
-  NumInput,
   Portrait,
   SaveWarning,
-  SELECT,
-  Toggle,
 } from '@/components/character/ui'
 import { DEFAULT_POINTS, type Character } from '@/types/character'
 
@@ -205,66 +202,8 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
             className={INPUT}
           />
         </Field>
-        <Toggle
-          checked={form.wildCard}
-          onChange={(wildCard) => patch({ wildCard })}
-          label={tc.wildCard}
-        />
-        <fieldset>
-          <legend className="mb-1 font-display text-sm font-bold">{tc.points}</legend>
-          <div className="grid grid-cols-2 gap-2">
-            <Field label={tc.attributePoints}>
-              <NumInput
-                value={form.points.attributes}
-                min={0}
-                onChange={(attributes) => patch({ points: { ...form.points, attributes } })}
-              />
-            </Field>
-            <Field label={tc.skillPoints}>
-              <NumInput
-                value={form.points.skills}
-                min={0}
-                onChange={(skills) => patch({ points: { ...form.points, skills } })}
-              />
-            </Field>
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend className="mb-1 font-display text-sm font-bold">{tc.books}</legend>
-          <p className="mb-1 text-xs opacity-60">{tc.booksHint}</p>
-          <BookChooser
-            selected={form.books ?? []}
-            onChange={(books) => patch({ books })}
-          />
-        </fieldset>
-        <fieldset className="space-y-2">
-          <legend className="mb-1 font-display text-sm font-bold">{tc.options}</legend>
-          <Toggle
-            checked={form.trackAmmo}
-            onChange={(trackAmmo) => patch({ trackAmmo })}
-            label={tc.trackAmmo}
-            hint={tc.trackAmmoHint}
-          />
-          <Toggle
-            checked={form.trackLoad}
-            onChange={(trackLoad) => patch({ trackLoad })}
-            label={tc.trackLoad}
-            hint={tc.trackLoadHint}
-          />
-          {form.trackLoad && (
-            <Field label={tc.weightUnit} className="w-32">
-              <select
-                value={form.weightUnit}
-                onChange={(e) => patch({ weightUnit: e.target.value as 'kg' | 'lb' })}
-                className={SELECT}
-              >
-                <option value="kg">kg</option>
-                <option value="lb">lb</option>
-              </select>
-            </Field>
-          )}
-          <p className="text-xs opacity-60">{tc.optionsLater}</p>
-        </fieldset>
+        <SettingsFields value={form} onChange={patch} />
+        <p className="text-xs opacity-60">{tc.optionsLater}</p>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={BTN}>
             {tc.cancel}
