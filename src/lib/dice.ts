@@ -139,12 +139,19 @@ export function parseDamage(text: string, strengthStep: number): DamageFormula |
   return dice.length ? { dice: dice.map((d) => Math.min(d, cap)), flat } : null
 }
 
-export function rollDamage(formula: DamageFormula, raise: boolean): DamageRoll {
-  const dice = [...formula.dice, ...(raise ? [6] : [])].map(rollDie)
+/** `better` is what a weapon adds to a raise: a bigger die or flat damage. */
+export function rollDamage(
+  formula: DamageFormula,
+  raise: boolean,
+  better: { raiseDie?: number; raiseDamage?: number } = {},
+): DamageRoll {
+  const extra = Math.min(12, 6 + 2 * (better.raiseDie ?? 0))
+  const dice = [...formula.dice, ...(raise ? [extra] : [])].map(rollDie)
+  const flat = formula.flat + (raise ? (better.raiseDamage ?? 0) : 0)
   return {
     kind: 'damage',
     dice,
-    flat: formula.flat,
-    total: dice.reduce((sum, d) => sum + d.total, 0) + formula.flat,
+    flat,
+    total: dice.reduce((sum, d) => sum + d.total, 0) + flat,
   }
 }

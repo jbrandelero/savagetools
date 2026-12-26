@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   type FilterState,
   type FacetKey,
@@ -10,10 +10,12 @@ import {
   isFilterActive,
 } from '@/lib/filters'
 import type { SourcedEntry } from '@/types/entry'
-import { useT, useSourceName } from '@/hooks'
+import { useResolvedEntries, useSourceName, useT } from '@/hooks'
+import { eraNames } from '@/lib/eras'
+import { resolveText } from '@/lib/localized'
 import { sourceBadgeStyle } from '@/lib/sources'
 import { categoryLabel } from '@/i18n/categories'
-import { slugLabel } from '@/i18n/extensions'
+import { hasSlug, slugLabel } from '@/i18n/extensions'
 
 export interface FilterBoxProps {
   entries: SourcedEntry[]
@@ -29,6 +31,19 @@ export function FilterBox(props: FilterBoxProps): JSX.Element {
   const [open, setOpen] = useState(false)
 
   const active = isFilterActive(filter)
+  const all = useResolvedEntries()
+  const eras = useMemo(() => eraNames(all, lang), [all, lang])
+  /** Tags such as "ataru-form" are the slug of an edge, which has a proper name. */
+  const names = useMemo(
+    () =>
+      new Map(
+        all
+          .filter((e) => e.type === 'edge')
+          .map((e) => [e.key.replace(/^[^:]+:(?:sw-)?/, ''), resolveText(e.name, lang)]),
+      ),
+    [all, lang],
+  )
+  const tagName = (value: string) => names.get(value) ?? slugLabel(value, lang)
 
   function pillLabel(key: FacetKey, value: string): string {
     if (key === 'rank') {
@@ -36,7 +51,8 @@ export function FilterBox(props: FilterBoxProps): JSX.Element {
       return ranks[value] ?? value
     }
     if (key === 'category') return categoryLabel(value, lang)
-    if (key === 'tags') return slugLabel(value, lang)
+    if (key === 'era') return eras.get(value) ?? value
+    if (key === 'tags') return hasSlug(value) ? slugLabel(value, lang) : tagName(value)
     return value
   }
 

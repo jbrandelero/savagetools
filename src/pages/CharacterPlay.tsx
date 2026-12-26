@@ -33,6 +33,8 @@ import {
   stepLabel,
   type ModPart,
 } from '@/lib/dice'
+import { hasEffects } from '@/lib/effects'
+import { attributeRollNames, equipped, itemEffects, rollBonus } from '@/lib/equipped'
 import { EntryWindowProvider } from '@/components/EntryWindows'
 import { DeadIcon, FullscreenIcon, JokerIcon, ShakenIcon } from '@/components/icons'
 import { RollCard, type Rolled } from '@/components/character/RollTray'
@@ -67,7 +69,9 @@ import {
   type CharacterSkill,
   type CharacterTrait,
   type CharacterWeapon,
+  type ItemMod,
   type PlayState,
+  type TraitOption,
 } from '@/types/character'
 
 const LOG_SIZE = 20
@@ -147,7 +151,7 @@ function Switcher({ characters, current }: { characters: Character[]; current: s
 }
 
 function Console({
-  c,
+  c: sheet,
   log,
   setLog,
 }: {
@@ -169,6 +173,8 @@ function Console({
   const [modifier, setModifier] = useState(0)
   const [target, setTarget] = useState(4)
 
+  // Reads go through what is in use; `update` always gets the plain sheet.
+  const c = equipped(sheet)
   const d = derive(c)
   const now = currentStats(c, d)
   const name = c.name || tc.unnamed
@@ -186,7 +192,17 @@ function Console({
     }))
 
   /** Everything weighing on a Trait roll right now. */
-  const partsFor = (opts: { attribute: Attribute; skillRef?: string }): ModPart[] => {
+  const partsFor = (opts: {
+    attribute: Attribute
+    skillRef?: string
+    /** The skill rolled; without one, the attribute itself is. */
+    skill?: CharacterSkill
+  }): ModPart[] => {
+    const names = opts.skill
+      ? [opts.skill.name, skillName(opts.skill, 'pt-BR'), skillName(opts.skill, 'en')]
+      : opts.skillRef
+        ? []
+        : attributeRollNames(opts.attribute)
     const wounds = 0 - Math.max(0, Math.min(3, c.play.wounds) - c.mods.ignoreWounds)
     const agile = opts.attribute === 'agility'
     return [
@@ -199,6 +215,7 @@ function Console({
       },
       { label: tc.part.load, value: agile && d.encumbered ? -2 : 0 },
       { label: tc.part.armor, value: agile ? d.armorPenalty : 0 },
+      { label: t.ext.equipmentPart, value: rollBonus(c, names) },
       { label: tc.part.manual, value: modifier },
     ]
   }
@@ -231,7 +248,8 @@ function Console({
       `${tc.attack}: ${w.name}`,
       skill?.step ?? 0,
       [
-        ...partsFor({ attribute, skillRef: ref }),
+        ...partsFor({ attribute, skillRef: ref, skill }),
+        { label: w.name, value: w.effects?.attack ?? 0 },
         { label: tc.part.recoil, value: shots > 1 ? -2 : 0 },
         // Only ranged weapons lose accuracy; melee damage is capped instead.
         {
@@ -253,7 +271,10 @@ function Console({
     if (!formula) return
     push({
       label: `${tc.damage}: ${w.name}${raise ? ` ${tc.withRaise}` : ''}`,
-      roll: rollDamage(formula, raise),
+      roll: rollDamage(formula, raise, {
+        raiseDie: (w.effects?.raiseDie ?? 0) + (isRanged(w) ? 0 : c.meleeRaiseDie),
+        raiseDamage: w.effects?.raiseDamage,
+      }),
       target,
       ap: w.ap,
     })
@@ -265,7 +286,7 @@ function Console({
     trait(
       `${p.name} (${skillName(arcane, uiLang)})`,
       arcane.step,
-      partsFor({ attribute: arcane.attribute, skillRef: arcane.ref }),
+      partsFor({ attribute: arcane.attribute, skillRef: arcane.ref, skill: arcane }),
       { target: 4, power: { cost, paid: false } },
     )
   }
@@ -489,7 +510,7 @@ function Console({
           <Tile
             key={s.id}
             onClick={() =>
-              trait(label, s.step, partsFor({ attribute: s.attribute, skillRef: s.ref }))
+              trait(label, s.step, partsFor({ attribute: s.attribute, skillRef: s.ref, skill: s }))
             }
             info={
               <InfoButton
@@ -504,7 +525,7 @@ function Console({
         ))}
         <Tile
           dashed
-          onClick={() => trait(tc.unskilled, 0, partsFor({ attribute: 'smarts' }))}
+          onClick={() => trait(tc.unskilled, 0, partsFor({ attribute: 'smarts', skillRef: 'unskilled' }))}
           info={<ConceptInfo concept="unskilled" title={tc.unskilled} />}
         >
           <TraitFace label={tc.unskilled} die="d4−2" />
@@ -592,6 +613,7 @@ function Console({
           <ul className="divide-y divide-black/10 dark:divide-white/10">
             {c.armor.map((a) => {
               const facts = [
+                a.note,
                 a.armor !== 0 && `${tc.armorValue} +${a.armor}`,
                 a.parry !== 0 && `${tc.parryBonus} ${signed(a.parry)}`,
                 tc.slots[a.slot],
@@ -624,11 +646,21 @@ function Console({
                 item={g}
                 facts={[g.note]}
                 action={
+                  <>
+                  {hasEffects(itemEffects(g)) && (
+                    <OnOff
+                      on={g.equipped}
+                      label={t.ext.inUse}
+                      item={g.name}
+                      onChange={(equipped) => patchRow('gear', g.id, { equipped })}
+                    />
+                  )}
                   <PlusMinus
                     label={`${tc.qty}: ${g.name}`}
                     value={g.qty}
                     onChange={(qty) => patchRow('gear', g.id, { qty })}
                   />
+                  </>
                 }
               />
             ))}
@@ -1013,7 +1045,13 @@ function ItemLine({
   action,
   children,
 }: {
-  item: { key?: string; name: string; note?: string }
+  item: {
+    key?: string
+    name: string
+    note?: string
+    mods?: ItemMod[]
+    options?: TraitOption[]
+  }
   facts: (string | false | undefined)[]
   action?: ReactNode
   children?: ReactNode
@@ -1026,6 +1064,16 @@ function ItemLine({
         <div className="min-w-0 flex-1">
           <p className="font-medium">{item.name}</p>
           {line && <p className="text-xs opacity-75">{line}</p>}
+          {/* What only counts at times has to be read at the table. */}
+          {[
+            ...(item.mods ?? []).map((m) => [m.id, m.name, m.note]),
+            ...(item.options ?? []).map((o) => [o.id, o.name, o.text]),
+          ].map(([id, name, text]) => (
+            <p key={id} className="text-xs">
+              <strong className="font-semibold">{name}</strong>
+              {text && <span className="opacity-75">: {text}</span>}
+            </p>
+          ))}
         </div>
         {action}
       </div>
@@ -1054,6 +1102,7 @@ function WeaponRow({
   const shots = Math.min(chosen, rof)
   const rollable = parseDamage(w.damage, c.attributes.strength) !== null
   const facts = [
+    !!w.effects?.attack && `${tc.attack} ${signed(w.effects.attack)}`,
     w.damage,
     w.ap && `${tc.ap} ${w.ap}`,
     w.range,

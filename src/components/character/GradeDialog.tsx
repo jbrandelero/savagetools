@@ -7,10 +7,13 @@ import type { SourcedEntry } from '@/types/entry'
 /** Asks which grade of an enhanced item is being added. */
 export function GradeDialog({
   entry,
+  grades = gradesOf(entry),
   onChoose,
   onClose,
 }: {
   entry: SourcedEntry
+  /** Only these, when the item it goes in limits them. */
+  grades?: Grade[]
   onChoose: (grade: Grade) => void
   onClose: () => void
 }) {
@@ -19,7 +22,7 @@ export function GradeDialog({
   return (
     <Modal title={`${resolveText(entry.name, lang)}: ${t.ext.pickGrade}`} onClose={onClose}>
       <ul className="space-y-1.5">
-        {gradesOf(entry).map((g) => {
+        {grades.map((g) => {
           const slots = slotsOf(entry, g)
           return (
             <li key={g}>

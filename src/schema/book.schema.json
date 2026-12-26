@@ -64,6 +64,7 @@
         "description": { "$ref": "#/definitions/localizedText" },
         "page": { "type": "integer", "minimum": 0 },
         "image": { "type": "string" },
+        "imageFull": { "type": "string" },
         "tags": { "type": "array", "items": { "type": "string" } },
         "fields": { "type": "object" }
       }

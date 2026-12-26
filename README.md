@@ -135,6 +135,16 @@ algum — não existe backend, conta de usuário ou telemetria.
   botão de informação em tudo, que abre a descrição em um cartão móvel.
 - **Requisitos conferidos**: vantagens com `fields.req` ficam travadas até o
   personagem cumprir as condições (dá para ignorar).
+- **Modificações de item**: instale peças em armas, armaduras e equipamento. A
+  ficha confere espaços e grau, e soma ao jogo os efeitos fixos (ataque, dano,
+  PA, distância, tiros, Aparar, Armadura, atributos). Efeitos que dependem da
+  situação aparecem como texto ao lado do item.
+- **Itens "conforme a base"** (chassis e armas genéricas) perguntam qual é o item
+  de base.
+- **Raça, arquétipo e antecedente** aplicam seus traços na ficha, e as listas de
+  opções (manobras, votos, sub-raças) viram menus na Vantagem.
+- **Personagens prontos** do bestiário viram ficha com um clique.
+- **Filtro por era** nos livros que usam `fields.era`.
 
 ### Naves
 
@@ -237,6 +247,12 @@ Campos opcionais que o app entende em `fields`:
 | `traits` | ancestralidade | `[{code, value, name}]`; vão para a ficha |
 | `grades`, `slots` | equipamento | Graus do item; o app pergunta qual e calcula o preço |
 | `danger` | criatura | Nível de perigo, de 1 a 6 |
+| `rank` | equipamento aprimorado | Estágio mínimo para usar |
+| `era` | qualquer | Lista de eras; alimenta o filtro |
+
+Os efeitos fixos das modificações são lidos de `fields.notes` em português
+("Dano +G", "Aparar +1"), porque não há campo estruturado para eles. `imageFull`,
+no próprio item, é a versão grande de `image`.
 
 No livro, `requires` lista os `id` dos livros de que ele depende.
 
@@ -432,6 +448,15 @@ account and no telemetry.
   description in a movable card.
 - **Checked requirements**: edges with `fields.req` stay locked until the
   character meets the conditions (can be ignored).
+- **Item modifications**: install parts in weapons, armor and gear. The sheet
+  checks slots and grade, and adds the constant effects in play (attack, damage,
+  AP, range, shots, Parry, Armor, attributes). Situational effects show as text
+  next to the item.
+- **"As the base" items** (chassis and generic weapons) ask for the base item.
+- **Ancestry, archetype and background** apply their traits to the sheet, and
+  option lists (maneuvers, vows, sub-species) become menus on the edge.
+- **Ready-made characters** in the bestiary become a sheet in one click.
+- **Era filter** for books that use `fields.era`.
 
 ### Ships
 
@@ -532,6 +557,12 @@ Optional `fields` the app understands:
 | `traits` | ancestry | `[{code, value, name}]`; copied to the sheet |
 | `grades`, `slots` | gear | Grades of the item; the app asks which and works out the price |
 | `danger` | creature | Danger level, 1 to 6 |
+| `rank` | enhanced gear | Lowest rank that can use it |
+| `era` | any | List of eras; feeds the filter |
+
+Constant effects of modifications are read from the Portuguese `fields.notes`
+("Dano +G", "Aparar +1"), as there is no structured field for them. `imageFull`,
+on the entry itself, is the large version of `image`.
 
 On the book, `requires` lists the `id`s of the books it builds on.
 

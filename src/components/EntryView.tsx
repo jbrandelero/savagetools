@@ -11,6 +11,9 @@ import { softBreaks, splitOutModifiers, splitModifiers } from '@/lib/powerBuild'
 import { LinkedText } from './LinkedText'
 import { EntryExtras, EXTRA_FIELDS } from './EntryExtras'
 import { modifiersText as powerModifiers } from '@/lib/powerExtras'
+import type { Rank } from '@/types/entry'
+import { sizeIndex } from '@/lib/ships'
+import { EntryImage } from './EntryImage'
 import { slugLabel } from '@/i18n/extensions'
 
 /**
@@ -77,13 +80,13 @@ export function EntryView({ entryKey }: { entryKey: string }) {
         </p>
       </header>
 
-      {entry.image && (
-        <img
-          src={entry.image}
-          alt={name}
-          className="max-h-56 w-auto max-w-full rounded border border-black/10 object-contain dark:border-white/10"
-        />
-      )}
+      <EntryImage
+        key={entry.source + entry.key}
+        sources={[entry.imageFull, entry.image]}
+        alt={name}
+        // Maps are read, not glanced at.
+        large={Array.isArray(entry.fields?.factions)}
+      />
 
       <VariationPicker group={group} currentSource={entry.source} />
 
@@ -150,6 +153,7 @@ export function EntryView({ entryKey }: { entryKey: string }) {
 
       <FieldTable
         fields={entry.fields}
+        prose={fullDescription}
         lang={lang}
         selfKey={entry.key}
         sourceId={entry.source}
@@ -217,16 +221,24 @@ function splitAbilities(text: string): string[] {
 
 function FieldTable({
   fields,
+  prose = '',
   lang,
   selfKey,
   sourceId,
 }: {
   fields?: Record<string, unknown>
+  /** The entry's text; what it already says is not repeated. */
+  prose?: string
   lang: string
   selfKey?: string
   sourceId?: string
 }) {
   const { t } = useT()
+  const show = (k: string, v: unknown) => {
+    if (k === 'rank') return t.ranks[v as Rank] ?? String(v)
+    if (k === 'minHull') return t.ships.sizes[sizeIndex(String(v))] ?? String(v)
+    return formatField(k, v, lang)
+  }
   const fieldLabel = (k: string) =>
     (t.fields as Record<string, string>)[k] ??
     k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())
@@ -234,7 +246,10 @@ function FieldTable({
   const entries = Object.entries(fields)
   const special = fields.specialAbilities
   const rows = entries.filter(
-    ([k]) => k !== 'specialAbilities' && !EXTRA_FIELDS.includes(k),
+    ([k, v]) =>
+      k !== 'specialAbilities' &&
+      !EXTRA_FIELDS.includes(k) &&
+      !(v && typeof v === 'object' && prose.includes(show(k, v))),
   )
 
   const abilityItems =
@@ -254,7 +269,7 @@ function FieldTable({
                 </th>
                 <td className="py-1 whitespace-pre-line">
                   <LinkedText
-                    text={formatField(k, v, lang)}
+                    text={show(k, v)}
                     selfKey={selfKey}
                     sourceId={sourceId}
                   />

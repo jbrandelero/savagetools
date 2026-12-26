@@ -2,6 +2,9 @@
 import type { Attribute, Character, CharacterSkill, CharacterWeapon } from '@/types/character'
 import type { Rank } from '@/types/entry'
 import { stepDie } from '@/lib/dice'
+import { equipped } from '@/lib/equipped'
+import { ATTRIBUTE_NAMES } from '@/lib/effects'
+import { fold } from '@/lib/text'
 
 /** Standard skills and the attribute each is linked to. */
 export const SKILLS: { id: string; attribute: Attribute; core?: boolean; pt: string; en: string }[] = [
@@ -146,12 +149,13 @@ export interface Derived {
 
 export const FATIGUE_LEVELS = 2
 
-export function derive(c: Character): Derived {
+export function derive(sheet: Character): Derived {
+  const c = equipped(sheet)
   const worn = c.armor.filter((a) => a.equipped)
   // Ordinary hits land on the torso. A second layer adds half its value.
   const layers = worn.filter((a) => a.slot === 'torso').sort((a, b) => b.armor - a.armor)
   const torso = (layers[0]?.armor ?? 0) + Math.floor((layers[1]?.armor ?? 0) / 2)
-  const armor = Math.max(0, torso + c.mods.armor)
+  const armor = Math.max(0, Math.max(torso, c.naturalArmor) + c.mods.armor)
   const armorGap = worn.reduce((sum, a) => {
     const gap = strengthGap(c, a.minStr)
     // Layering makes the heavier piece one die type harder to carry.
@@ -209,6 +213,12 @@ export function currentStats(c: Character, d: Derived) {
   }
 }
 
+/** The skill of a sheet a book calls `name`, already folded. */
+export function skillNamed(c: Character, name: string): CharacterSkill | undefined {
+  const ref = SKILLS.find((s) => fold(s.pt) === name || fold(s.en) === name)?.id
+  return c.skills.find((s) => (ref && s.ref === ref) || fold(s.name) === name)
+}
+
 /** Skill points a skill costs: 1 per step up to its attribute, 2 beyond it. */
 export function skillCost(c: Character, skill: CharacterSkill): number {
   const from = isCoreSkill(skill) ? 1 : 0
@@ -244,6 +254,17 @@ export function budget(c: Character): Budget {
     total: c.points.skills + c.bonus.skills + advances('skills') * 2,
   }
   const edges = { used: c.edges.length, total: c.bonus.edges + advances('edge') }
+  // What the ancestry starts higher costs nothing.
+  for (const trait of c.abilities) {
+    edges.total += trait.effects?.edges ?? 0
+    if (!trait.effects?.start) continue
+    const [name, step] = trait.effects.start
+    const attribute = ATTRIBUTE_NAMES[name]
+    const skill = skillNamed(c, name)
+    if (attribute) attributes.total += Math.min(step, c.attributes[attribute]) - 1
+    else if (skill)
+      skills.total += skillCost(c, { ...skill, step: Math.min(step, skill.step) })
+  }
   const over = (b: { used: number; total: number }) => Math.max(0, b.used - b.total)
   return {
     attributes,
