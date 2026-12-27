@@ -19,6 +19,7 @@ export function SettingsFields({
   const { t } = useT()
   const tc = t.characters
   const lang = useContentLang()
+  const chosen = value.eras ?? []
   const books = useLibrary((s) => s.books)
   const eras = useMemo(
     () => [...eraNames((value.books ?? []).flatMap((id) => books[id]?.entries ?? []), lang)],
@@ -59,21 +60,23 @@ export function SettingsFields({
         />
       </fieldset>
       {eras.length > 0 && (
-        <Field label={t.ext.era}>
-          <select
-            value={value.era ?? ''}
-            onChange={(e) => onChange({ era: e.target.value || undefined })}
-            className={SELECT}
-          >
-            <option value="">{t.ext.anyEra}</option>
+        <fieldset>
+          <legend className="mb-1 font-display text-sm font-bold">{t.ext.era}</legend>
+          <p className="mb-1 text-xs opacity-60">{t.ext.eraHint}</p>
+          <div className="grid gap-x-3 gap-y-1.5 sm:grid-cols-2">
             {eras.map(([code, name]) => (
-              <option key={code} value={code}>
-                {name}
-              </option>
+              <Toggle
+                key={code}
+                checked={chosen.includes(code)}
+                onChange={(on) => {
+                  const next = on ? [...chosen, code] : chosen.filter((x) => x !== code)
+                  onChange({ eras: next.length ? next : undefined })
+                }}
+                label={name}
+              />
             ))}
-          </select>
-          <span className="text-xs opacity-60">{t.ext.eraHint}</span>
-        </Field>
+          </div>
+        </fieldset>
       )}
       <fieldset className="space-y-2">
         <legend className="mb-1 font-display text-sm font-bold">{tc.options}</legend>

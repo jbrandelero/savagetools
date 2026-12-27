@@ -152,8 +152,8 @@ algum — não existe backend, conta de usuário ou telemetria.
 - **Raça, arquétipo e antecedente** aplicam seus traços na ficha, e as listas de
   opções (manobras, votos, sub-raças) viram menus na Vantagem.
 - **Personagens prontos** do bestiário viram ficha com um clique.
-- **Filtro por era** nos livros que usam `fields.era`, e **era da campanha** na ficha: as
-  listas só mostram o que existe nela.
+- **Filtro por era** nos livros que usam `fields.era`, e **eras da campanha** na ficha: as
+  listas só mostram o que existe em alguma das marcadas.
 - **Efeitos de situação** no modo de jogo: o que só vale às vezes ("contra alvos
   Feridos") aparece junto das rolagens, para marcar quando for verdade.
 - **Contadores do cenário** (`rules.trackers`), como Corrupção, e **cargas** de itens.
@@ -547,8 +547,8 @@ account and no telemetry.
 - **Ancestry, archetype and background** apply their traits to the sheet, and
   option lists (maneuvers, vows, sub-species) become menus on the edge.
 - **Ready-made characters** in the bestiary become a sheet in one click.
-- **Era filter** for books that use `fields.era`, and a **campaign era** on the sheet: the
-  lists only show what exists in it.
+- **Era filter** for books that use `fields.era`, and **campaign eras** on the sheet: the
+  lists only show what exists in one of those ticked.
 - **Situational effects** in play mode: what only counts now and then ("against Wounded
   targets") sits by the rolls, to be ticked when it is true.
 - **Setting trackers** (`rules.trackers`), such as Corruption, and item **charges**.

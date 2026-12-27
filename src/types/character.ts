@@ -232,8 +232,8 @@ export interface Character {
   trackLoad: boolean
   /** Books the character is built from; absent = whatever is active. */
   books?: string[]
-  /** Era the campaign takes place in, for books that use them. */
-  era?: string
+  /** Eras the campaign goes through, for books that use them; absent = any. */
+  eras?: string[]
   runningDie: number
   advances: CharacterAdvance[]
   mods: Record<ModKey, number>

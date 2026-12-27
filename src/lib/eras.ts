@@ -18,8 +18,9 @@ export function eraNames(entries: Entry[], lang: string): Map<string, string> {
   )
 }
 
-/** Whether something exists in the campaign's era; what names none always does. */
-export function inEra(e: Entry, era: string | undefined): boolean {
+/** Whether something exists in any of the campaign's eras; what names none always does. */
+export function inEras(e: Entry, wanted: string[] | undefined): boolean {
   const eras = erasOf(e)
-  return !era || !eras.length || eras.includes(EVERY_ERA) || eras.includes(era)
+  if (!wanted?.length || !eras.length || eras.includes(EVERY_ERA)) return true
+  return eras.some((x) => wanted.includes(x))
 }

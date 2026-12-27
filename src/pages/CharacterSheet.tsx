@@ -28,7 +28,7 @@ import { equipped, itemEffects, magazine } from '@/lib/equipped'
 import { hasEffects } from '@/lib/effects'
 import { fitsBase, needsBase, type HostList } from '@/lib/itemMods'
 import { addAncestryTrait, chooseTrait, dropTrait, setAncestry } from '@/lib/ancestry'
-import { inEra } from '@/lib/eras'
+import { inEras } from '@/lib/eras'
 import { fold } from '@/lib/text'
 import { applyArcaneBackground } from '@/lib/arcane'
 import { applyTemplate, isTemplate } from '@/lib/readyCharacter'
@@ -212,8 +212,8 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
   const hasTemplates = useMemo(() => entries.some(isTemplate), [entries])
   const { builds, fittings } = useActiveRules()
   const characterItem = useCallback(
-    (e: SourcedEntry) => !belongsToBuild(builds, e) && inEra(e, c.era),
-    [builds, c.era],
+    (e: SourcedEntry) => !belongsToBuild(builds, e) && inEras(e, c.eras),
+    [builds, c.eras],
   )
 
   const patch = (p: Partial<Character>) => update(c.id, (x) => ({ ...x, ...p }))

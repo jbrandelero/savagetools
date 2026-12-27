@@ -19,7 +19,7 @@ import { newId } from '@/lib/id'
 
 export type NewCharacter = Pick<
   Character,
-  'name' | 'wildCard' | 'weightUnit' | 'trackAmmo' | 'trackLoad' | 'books' | 'era' | 'points'
+  'name' | 'wildCard' | 'weightUnit' | 'trackAmmo' | 'trackLoad' | 'books' | 'eras' | 'points'
 >
 
 interface CharactersState {
@@ -156,6 +156,12 @@ function trait(o: Raw): CharacterTrait {
   }
 }
 
+/** Sheets used to keep a single era. */
+function erasFrom(o: Raw): string[] | undefined {
+  const eras = Array.isArray(o.eras) ? strings(o.eras) : strings([o.era])
+  return eras.length ? eras : undefined
+}
+
 export function normalizeCharacter(raw: unknown): Character {
   const o = obj(raw)
   const attrs = obj(o.attributes)
@@ -255,7 +261,7 @@ export function normalizeCharacter(raw: unknown): Character {
     books: Array.isArray(o.books)
       ? o.books.filter((b): b is string => typeof b === 'string')
       : undefined,
-    era: opt(o.era),
+    eras: erasFrom(o),
     runningDie: Number(oneOf(String(o.runningDie), ['4', '6', '8', '10', '12'], '6')),
     advances: list(o.advances, (a) => ({
       id: str(a.id) || newId(),
