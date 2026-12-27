@@ -399,7 +399,8 @@ Instalável, com tema claro e escuro, e sem servidor.
   rolagem só aparece quando é realmente necessária.
 - **Preferências persistidas** (livros ativos, favoritos, variações, tema,
   idiomas, combinações, links ignorados) via `localStorage`.
-- **Zero backend**: build estático, sem conta, sem servidor, sem telemetria.
+- **Zero backend**: build estático, sem conta, sem servidor. A
+  única medição é a contagem de visitas do Vercel Web Analytics.
 
 </details>
 
@@ -730,8 +731,9 @@ As regras, vantagens, poderes e demais textos dos livros de Savage Worlds são
 protegidos por direitos autorais da Pinnacle Entertainment Group e das editoras
 licenciadas. Por isso o aplicativo é apenas o **leitor**: nenhum texto oficial
 acompanha uma instalação pública. Use a aba **Livros** para enviar o seu próprio
-conteúdo (em JSON) ou criar material homebrew. Nada é enviado para servidor
-algum — não existe backend, conta de usuário ou telemetria.
+conteúdo (em JSON) ou criar material homebrew. Seus livros e fichas não são
+enviados para servidor algum — não existe backend nem conta de usuário. O site
+usa o Vercel Web Analytics apenas para contar visitas.
 
 ## Créditos
 
@@ -1157,7 +1159,8 @@ Installable, with light and dark themes, and no server.
   scrollbar only appears when it is actually needed.
 - **Persisted preferences** (active books, favorites, variations, theme,
   languages, power builds, ignored links) via `localStorage`.
-- **Zero backend**: static build, no account, no server, no telemetry.
+- **Zero backend**: static build, no account, no server. The only
+  measurement is the visit count from Vercel Web Analytics.
 
 </details>
 
@@ -1486,8 +1489,9 @@ The rules, edges, powers and other text from the Savage Worlds books are
 copyrighted by Pinnacle Entertainment Group and its licensed publishers. That is
 why the app is only the **reader**: no official text ships with a public
 install. Use the **Books** tab to upload your own content (as JSON) or create
-homebrew. Nothing is ever sent to a server — there is no backend, no user
-account and no telemetry.
+homebrew. Your books and sheets are never sent to a server — there is no
+backend and no user account. The site uses Vercel Web Analytics only to count
+visits.
 
 ## Credits
 
