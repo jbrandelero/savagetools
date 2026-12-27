@@ -2,7 +2,7 @@
 // Pages and code go straight to the network. Pictures that books link to on
 // other sites are kept, so they still show at a table without internet.
 const IMAGES = 'images-v1'
-const MAX_IMAGES = 1500
+const MAX_IMAGES = 4000
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))

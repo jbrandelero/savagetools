@@ -27,7 +27,9 @@ import { gradesOf, type Grade } from '@/lib/grades'
 import { equipped, itemEffects, magazine } from '@/lib/equipped'
 import { hasEffects } from '@/lib/effects'
 import { fitsBase, needsBase, type HostList } from '@/lib/itemMods'
-import { addAncestryTrait, dropTrait, setAncestry } from '@/lib/ancestry'
+import { addAncestryTrait, chooseTrait, dropTrait, setAncestry } from '@/lib/ancestry'
+import { inEra } from '@/lib/eras'
+import { fold } from '@/lib/text'
 import { applyArcaneBackground } from '@/lib/arcane'
 import { applyTemplate, isTemplate } from '@/lib/readyCharacter'
 import { optionListsFor } from '@/lib/options'
@@ -209,7 +211,10 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
   const skillEntries = useMemo(() => entries.filter((e) => e.type === 'skill'), [entries])
   const hasTemplates = useMemo(() => entries.some(isTemplate), [entries])
   const { builds, fittings } = useActiveRules()
-  const characterItem = useCallback((e: SourcedEntry) => !belongsToBuild(builds, e), [builds])
+  const characterItem = useCallback(
+    (e: SourcedEntry) => !belongsToBuild(builds, e) && inEra(e, c.era),
+    [builds, c.era],
+  )
 
   const patch = (p: Partial<Character>) => update(c.id, (x) => ({ ...x, ...p }))
   const add = <K extends ListKey>(key: K, row: Row<K>) =>
@@ -666,6 +671,28 @@ function Sheet({ c, t }: { c: Character; t: ReturnType<typeof useT>['t'] }) {
               const row = x.abilities.find((y) => y.id === rid)
               return row ? dropTrait(x, row) : x
             })
+          }
+          options={(row) =>
+            row.choose && (
+              <select
+                value={row.choose.from.find((n) => fold(n) === row.effects?.start?.[0]) ?? ''}
+                aria-label={`${t.ext.chooseTrait} ${row.name}`}
+                onChange={(e) =>
+                  update(c.id, (x) => {
+                    const now = x.abilities.find((y) => y.id === row.id)
+                    return now ? chooseTrait(x, now, e.target.value, skillEntries, lang) : x
+                  })
+                }
+                className={SELECT}
+              >
+                <option value="">{t.ext.chooseTrait}</option>
+                {row.choose.from.map((n) => (
+                  <option key={n} value={n}>
+                    {n} d{row.choose?.die}
+                  </option>
+                ))}
+              </select>
+            )
           }
         />
       </div>

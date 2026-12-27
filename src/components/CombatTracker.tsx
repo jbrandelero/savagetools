@@ -37,6 +37,7 @@ export function CombatTracker({
   scene,
   byKey,
   onWounds,
+  onShields,
   onFatigue,
   onMaxWounds,
   onIncapacitated,
@@ -47,6 +48,8 @@ export function CombatTracker({
   scene: Scene
   byKey: Map<string, SourcedEntry>
   onWounds: (itemId: string, copy: number, wounds: number) => void
+  /** Shield levels lost. */
+  onShields: (itemId: string, copy: number, lost: number) => void
   onFatigue: (itemId: string, copy: number, fatigue: number) => void
   onMaxWounds: (itemId: string, copy: number, max: number) => void
   onIncapacitated: (itemId: string, copy: number, value: boolean) => void
@@ -60,7 +63,9 @@ export function CombatTracker({
   const cards = scene.items.flatMap((item) => {
     const entry = byKey.get(item.key)
     const name = entry ? resolveText(entry.name, lang) : item.key
-    const fallback = item.starred ? WILD_CARD_WOUNDS : EXTRA_WOUNDS
+    // Ships and vehicles say how much they take.
+    const fallback =
+      numberIn(entry, 'wounds') || (item.starred ? WILD_CARD_WOUNDS : EXTRA_WOUNDS)
     const copies = Math.max(1, item.qty ?? 1)
     return Array.from({ length: copies }, (_, copy) => ({
       id: `${item.id}:${copy}`,
@@ -70,6 +75,8 @@ export function CombatTracker({
       starred: !!item.starred,
       max: item.maxWounds?.[copy] || fallback,
       wounds: item.wounds?.[copy] ?? 0,
+      shields: numberIn(entry, 'shields'),
+      down: item.shields?.[copy] ?? 0,
       fatigue: item.fatigue?.[copy] ?? 0,
       shaken: !!item.shaken?.[copy],
       incapacitated: !!item.incapacitated?.[copy],
@@ -229,6 +236,31 @@ export function CombatTracker({
                     </button>
                   </span>
                 </div>
+                {card.shields > 0 && (
+                  <div className="mt-1 flex flex-wrap items-center gap-1">
+                    {Array.from({ length: card.shields }, (_, i) => {
+                      const lost = card.down > i
+                      return (
+                        <button
+                          key={i}
+                          onClick={() =>
+                            onShields(card.itemId, card.copy, card.down === i + 1 ? i : i + 1)
+                          }
+                          title={`${t.ext.shield} ${i + 1}`}
+                          aria-label={`${t.ext.shield} ${i + 1}`}
+                          aria-pressed={lost}
+                          className={`h-[18px] w-[18px] rounded-sm border text-xs leading-none ${
+                            lost
+                              ? 'border-black/25 opacity-50 dark:border-white/25'
+                              : 'border-sky-600 bg-sky-500/60'
+                          }`}
+                        >
+                          {lost ? '✕' : ''}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
                 {card.states.length > 0 && (
                   <div className="mt-1 flex flex-wrap gap-1">
                     {card.states.map((state) => (
@@ -251,6 +283,10 @@ export function CombatTracker({
     </div>
   )
 }
+
+/** A number the entry prints in a field: 5 or "5". */
+const numberIn = (entry: SourcedEntry | undefined, field: string) =>
+  Math.min(20, Math.max(0, Math.trunc(Number(entry?.fields?.[field])) || 0))
 
 /** Label for a state id, falling back to the raw id for unknown ones. */
 function stateLabel(t: Dict, state: string): string {

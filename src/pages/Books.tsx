@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useLibrary, EXAMPLE_ID } from '@/store/useLibrary'
 import { useToast } from '@/store/useToast'
 import { useT, useVisibleManifest } from '@/hooks'
@@ -9,7 +9,7 @@ import { readRules } from '@/lib/rules'
 import { downloadText } from '@/lib/download'
 import { MAX_IMAGE_BYTES, readAsDataUrl } from '@/lib/image'
 import { Modal } from '@/components/Modal'
-import type { BookMeta } from '@/types/book'
+import type { Book, BookMeta } from '@/types/book'
 
 /** Editable book metadata — the shape the create/edit form works with. */
 interface BookMetaDraft {
@@ -211,6 +211,63 @@ function BookNeeds({ book, active }: { book: BookMeta; active: string[] }) {
     <div className="text-sm text-red-500">
       ⚠ {t.ext.bookNeeds} {lacking.map(say).join(', ')}
     </div>
+  )
+}
+
+/** Pictures asked for at the same time. */
+const AT_ONCE = 6
+
+/** Loads every linked picture once, which the service worker then keeps. */
+function KeepImages({ book }: { book: Book }) {
+  const { t } = useT()
+  const showToast = useToast((s) => s.show)
+  const [left, setLeft] = useState(0)
+  const urls = useMemo(
+    () => [
+      ...new Set(
+        book.entries
+          .flatMap((e) => [e.image, e.imageFull])
+          .filter((u): u is string => !!u?.startsWith('https:')),
+      ),
+    ],
+    [book],
+  )
+  if (!urls.length || !('serviceWorker' in navigator)) return null
+  const run = async () => {
+    const queue = [...urls]
+    let failed = 0
+    setLeft(queue.length)
+    const load = async () => {
+      for (let url = queue.pop(); url; url = queue.pop()) {
+        const src = url
+        await new Promise<void>((done) => {
+          const img = new Image()
+          img.onload = () => done()
+          img.onerror = () => {
+            failed++
+            done()
+          }
+          img.src = src
+        })
+        setLeft((n) => n - 1)
+      }
+    }
+    await Promise.all(Array.from({ length: AT_ONCE }, load))
+    showToast(
+      `${t.ext.imagesDone}: ${urls.length - failed}` +
+        (failed ? ` · ${failed} ${t.ext.imagesFailed}` : ''),
+    )
+  }
+  return (
+    <button
+      onClick={() => void run()}
+      disabled={left > 0}
+      title={t.ext.images}
+      aria-label={`${t.ext.images}: ${book.title}`}
+      className="rounded border border-black/15 px-2 py-1 text-sm tabular-nums opacity-70 hover:opacity-100 dark:border-white/15"
+    >
+      {left > 0 ? left : '🖼'}
+    </button>
   )
 }
 
@@ -455,6 +512,7 @@ export function Books() {
                     >
                       ⭳
                     </button>
+                    {book && <KeepImages book={book} />}
                     <button
                       onClick={() => toggleBook(m.id)}
                       className={`rounded px-3 py-1 text-sm ${

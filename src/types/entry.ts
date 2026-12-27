@@ -67,6 +67,8 @@ export interface Entry {
   /** Larger picture for the entry's own page; `image` stands in if it fails. */
   imageFull?: string
   tags?: string[]
+  /** `false` keeps the name, when it is a common word, from linking inside texts. */
+  autolink?: boolean
   /** Type-specific structured data (power points, damage, range, ...). */
   fields?: Record<string, unknown>
 }

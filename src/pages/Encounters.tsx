@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   useLibrary,
   type Encounter,
@@ -9,7 +9,8 @@ import {
 import { useContentLang, useResolvedEntries, useT } from '@/hooks'
 import { resolveText } from '@/lib/localized'
 import { sourceBadgeStyle } from '@/lib/sources'
-import { EntryView } from '@/components/EntryView'
+import { BUILD_KEY, useBuildEntries } from '@/hooks/buildEntries'
+import { EntryBody, EntryView } from '@/components/EntryView'
 import { EntryWindowProvider } from '@/components/EntryWindows'
 import { EntryPicker } from '@/components/EntryPicker'
 import { MusicPlayer } from '@/components/MusicPlayer'
@@ -42,6 +43,7 @@ export function Encounters() {
   const reorderSceneItem = useLibrary((s) => s.reorderSceneItem)
   const setItemWounds = useLibrary((s) => s.setItemWounds)
   const setItemFatigue = useLibrary((s) => s.setItemFatigue)
+  const setItemShields = useLibrary((s) => s.setItemShields)
   const setItemMaxWounds = useLibrary((s) => s.setItemMaxWounds)
   const setItemShaken = useLibrary((s) => s.setItemShaken)
   const setItemIncapacitated = useLibrary((s) => s.setItemIncapacitated)
@@ -50,7 +52,11 @@ export function Encounters() {
   const showToast = useToast((s) => s.show)
 
   const resolved = useResolvedEntries()
-  const byKey = useMemo(() => new Map(resolved.map((e) => [e.key, e])), [resolved])
+  const built = useBuildEntries()
+  const byKey = useMemo(
+    () => new Map([...resolved, ...built].map((e) => [e.key, e])),
+    [resolved, built],
+  )
 
   const [params, setParams] = useSearchParams()
   const [picking, setPicking] = useState(false)
@@ -315,6 +321,9 @@ export function Encounters() {
               onWounds={(itemId, copy, wounds) =>
                 setItemWounds(enc.id, selScene.id, itemId, copy, wounds)
               }
+              onShields={(itemId, copy, lost) =>
+                setItemShields(enc.id, selScene.id, itemId, copy, lost)
+              }
               onFatigue={(itemId, copy, fatigue) =>
                 setItemFatigue(enc.id, selScene.id, itemId, copy, fatigue)
               }
@@ -338,6 +347,7 @@ export function Encounters() {
         {picking && selScene && (
           <EntryPicker
             onPick={pick}
+            extra={built}
             onClose={() => setPicking(false)}
             picked={new Set(selScene.items.map((i) => i.key))}
           />
@@ -544,7 +554,23 @@ function NotesBox({
 function SingleItem({ item, byKey }: { item?: EncounterItem; byKey: EntryMap }) {
   const { t } = useT()
   if (!item) return <p className="opacity-50">{t.encounters.noItems}</p>
-  return byKey.get(item.key) ? (
+  const entry = byKey.get(item.key)
+  if (entry && item.key.startsWith(BUILD_KEY))
+    return (
+      <article className="space-y-4">
+        <h1 className="font-display text-2xl font-bold text-blood">
+          {resolveText(entry.name, 'en')}
+        </h1>
+        <EntryBody entry={entry} />
+        <Link
+          to={`/build/${item.key.slice(BUILD_KEY.length)}`}
+          className="inline-block rounded border border-blood px-2 py-1 text-sm text-blood hover:bg-blood/10"
+        >
+          {t.ext.buildOpen}
+        </Link>
+      </article>
+    )
+  return entry ? (
     <EntryView entryKey={item.key} />
   ) : (
     <p className="opacity-50">{t.encounters.unavailable}</p>

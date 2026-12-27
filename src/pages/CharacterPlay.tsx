@@ -1,9 +1,9 @@
-import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
+import { useContext, useDeferredValue, useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useCharacters } from '@/store/useCharacters'
 import { BookScopeContext } from '@/hooks/bookScope'
 import { useToast } from '@/store/useToast'
-import { useContentLang, useResolvedEntries, useT } from '@/hooks'
+import { useActiveRules, useContentLang, useResolvedEntries, useT } from '@/hooks'
 import {
   ATTRIBUTE_ICON,
   gearIcon,
@@ -28,6 +28,7 @@ import {
   isDistracted,
   isRanged,
   skillName,
+  SKILLS,
   soakDamage,
   strengthGap,
   STUN_EFFECTS,
@@ -43,9 +44,11 @@ import {
   stepLabel,
   type ModPart,
 } from '@/lib/dice'
-import { hasEffects } from '@/lib/effects'
-import { attributeRollNames, equipped, itemEffects, rollBonus } from '@/lib/equipped'
+import { ATTRIBUTE_NAMES, hasEffects, type ItemEffects, type Situational } from '@/lib/effects'
+import { attributeRollNames, equipped, itemEffects, ON_WEAPON, rollBonus } from '@/lib/equipped'
+import { matches } from '@/lib/rules'
 import { EntryWindowProvider } from '@/components/EntryWindows'
+import { useEntryWindow } from '@/hooks/entryWindows'
 import { GameIcon, type IconName } from '@/components/GameIcon'
 import { DeadIcon, FullscreenIcon, JokerIcon, ShakenIcon, SpellBookIcon } from '@/components/icons'
 import { RollCard, type Rolled } from '@/components/character/RollTray'
@@ -80,6 +83,7 @@ import { PlayShell, useFullscreen } from '@/components/character/PlayShell'
 import { useMedia } from '@/hooks/useMedia'
 import type { playEn } from '@/i18n/play'
 import { NotFound } from '@/pages/CharacterSheet'
+import type { SourcedEntry } from '@/types/entry'
 import {
   ATTRIBUTES,
   type Attribute,
@@ -90,6 +94,7 @@ import {
   type CharacterSkill,
   type CharacterTrait,
   type CharacterWeapon,
+  type Enhanced,
   type ItemMod,
   type PlayState,
   type TraitOption,
@@ -198,12 +203,48 @@ function Console({
   const lookup = fold(useDeferredValue(query))
   const [modifier, setModifier] = useState(0)
   const [target, setTarget] = useState(4)
+  /** Situational effects the player says are true right now. */
+  const [holding, setHolding] = useState<Set<string>>(new Set())
 
   // Reads go through what is in use; `update` always gets the plain sheet.
   const c = equipped(sheet)
   const d = derive(c)
   const now = currentStats(c, d)
   const name = c.name || tc.unnamed
+
+  const lang = useContentLang()
+  const { trackers } = useActiveRules()
+  const openEntry = useEntryWindow()
+  const shownTrackers = trackers.filter(
+    (tr) =>
+      !tr.when ||
+      [c.ancestry.key, ...[...c.edges, ...c.hindrances, ...c.powers].map((r) => r.key)].some(
+        (key) => {
+          const e = key ? byKey.get(key) : undefined
+          return e && tr.when?.some((s) => matches(e, s))
+        },
+      ),
+  )
+
+  const situations: Situation[] = [
+    ...c.situational.map((s) => ({ s, from: '' })),
+    ...c.weapons.flatMap((w) =>
+      (w.effects?.situational ?? [])
+        .filter((s) => ON_WEAPON.includes(s.stat))
+        .map((s) => ({ s, from: w.id, item: w.name })),
+    ),
+  ].map((x, i, all) => {
+    const idOf = (y: typeof x) =>
+      [y.from, y.s.stat, y.s.trait, y.s.add, resolveText(y.s.text, 'en')].join('|')
+    // The same thing twice counts twice, each on its own.
+    const nth = all.slice(0, i).filter((y) => idOf(y) === idOf(x)).length
+    return { ...x, id: `${idOf(x)}|${nth}` }
+  })
+  /** Parts of a roll from the situations ticked. */
+  const situationParts = (applies: (s: Situational) => boolean, weapon = ''): ModPart[] =>
+    situations
+      .filter((x) => holding.has(x.id) && (!x.from || x.from === weapon) && applies(x.s))
+      .map((x) => ({ label: resolveText(x.s.text, lang), value: x.s.add }))
 
   const play = (p: Partial<PlayState>) => update(c.id, (x) => ({ ...x, play: { ...x.play, ...p } }))
 
@@ -242,6 +283,11 @@ function Console({
       { label: tc.part.load, value: agile && d.encumbered ? -2 : 0 },
       { label: tc.part.armor, value: agile ? d.armorPenalty : 0 },
       { label: t.ext.equipmentPart, value: rollBonus(c, names) },
+      ...situationParts(
+        (s) =>
+          s.stat === 'any-roll' ||
+          (s.stat === 'roll' && names.some((n) => fold(n) === s.trait)),
+      ),
       { label: tc.part.manual, value: modifier },
     ]
   }
@@ -282,6 +328,7 @@ function Console({
       [
         ...partsFor({ attribute, skillRef: ref, skill }),
         { label: w.name, value: w.effects?.attack ?? 0 },
+        ...situationParts((s) => s.stat === 'attack', w.id),
         { label: tc.part.recoil, value: shots > 1 ? -2 : 0 },
         // Only ranged weapons lose accuracy; melee damage is capped instead.
         {
@@ -301,9 +348,11 @@ function Console({
   const damage = (w: CharacterWeapon, raise: boolean) => {
     const formula = parseDamage(w.damage, c.attributes.strength)
     if (!formula) return
+    const more = situationParts((s) => s.stat === 'damage', w.id)
     push({
       label: `${tc.damage}: ${w.name}${raise ? ` ${tc.withRaise}` : ''}`,
-      roll: rollDamage(formula, raise, {
+      detail: more.map((x) => `${signed(x.value)} ${x.label}`).join(' · ') || undefined,
+      roll: rollDamage({ ...formula, flat: more.reduce((n, x) => n + x.value, formula.flat) }, raise, {
         raiseDie: (w.effects?.raiseDie ?? 0) + (isRanged(w) ? 0 : c.meleeRaiseDie),
         raiseDamage: w.effects?.raiseDamage,
       }),
@@ -318,7 +367,10 @@ function Console({
     trait(
       `${powerName(p)} (${skillName(arcane, uiLang)})`,
       arcane.step,
-      partsFor({ attribute: arcane.attribute, skillRef: arcane.ref, skill: arcane }),
+      [
+        ...partsFor({ attribute: arcane.attribute, skillRef: arcane.ref, skill: arcane }),
+        ...situationParts((s) => s.stat === 'powerRoll'),
+      ],
       { target: 4, power: { cost, paid: false }, detail },
     )
   }
@@ -397,6 +449,17 @@ function Console({
 
   const rollSettings = (
     <div className="flex flex-wrap gap-x-3">
+      <Situations
+        list={situations}
+        holding={holding}
+        onToggle={(id) =>
+          setHolding((h) => {
+            const next = new Set(h)
+            if (!next.delete(id)) next.add(id)
+            return next
+          })
+        }
+      />
       <Stepper
         label={tc.modifier}
         info={<ConceptInfo concept="modifier" title={tc.modifier} className={MINI} />}
@@ -418,6 +481,17 @@ function Console({
   const skills = c.skills
     .map((s) => ({ s, label: skillName(s, uiLang) }))
     .sort((a, b) => a.label.localeCompare(b.label))
+
+  const recharge = () => {
+    const full = <T extends Enhanced>(rows: T[]) =>
+      rows.map((x) => (x.charges ? { ...x, charges: { ...x.charges, left: x.charges.max } } : x))
+    update(c.id, (x) => ({
+      ...x,
+      weapons: full(x.weapons),
+      armor: full(x.armor),
+      gear: full(x.gear),
+    }))
+  }
 
   const status = (
     <Section title={tc.status}>
@@ -460,6 +534,34 @@ function Console({
           value={c.play.conviction}
           onChange={(conviction) => play({ conviction })}
         />
+        {shownTrackers.map((tr) => {
+          const label = resolveText(tr.name, lang)
+          const rule = tr.rule && byKey.has(tr.rule) ? tr.rule : undefined
+          const min = tr.min ?? 0
+          return (
+            <div key={tr.id} className="flex items-center">
+              {rule && openEntry ? (
+                <button
+                  onClick={() => openEntry(rule)}
+                  className="min-w-0 text-left text-sm underline decoration-dotted underline-offset-2"
+                >
+                  {label}
+                </button>
+              ) : (
+                <span className="min-w-0 text-sm">{label}</span>
+              )}
+              <span className="ml-auto">
+                <PlusMinus
+                  label={label}
+                  value={Math.min(tr.max, Math.max(min, c.play.trackers[tr.id] ?? min))}
+                  min={min}
+                  max={tr.max}
+                  onChange={(n) => play({ trackers: { ...c.play.trackers, [tr.id]: n } })}
+                />
+              </span>
+            </div>
+          )
+        })}
         <div className="grid grid-cols-2 gap-2">
           <Tile
             on={c.play.shaken}
@@ -516,6 +618,11 @@ function Console({
         >
           {tc.newSession}
         </button>
+        {[...c.weapons, ...c.armor, ...c.gear].some((x) => x.charges) && (
+          <button onClick={recharge} className={`${BTN} w-full`}>
+            {t.ext.newDay}
+          </button>
+        )}
       </div>
     </Section>
   )
@@ -608,6 +715,14 @@ function Console({
               onClick={run}
             />
           </PlayCard>
+          {c.fly > 0 && (
+            <PlayCard
+              title={t.ext.fly}
+              icon="sprint"
+              text={t.ext.flyText}
+              facts={[[tc.pace, signed(c.fly)]]}
+            />
+          )}
         </CardGrid>
       </Section>
     </>
@@ -735,8 +850,10 @@ function Console({
         [tc.parryBonus, a.parry !== 0 && signed(a.parry)],
         [tc.slot, tc.slots[a.slot]],
         [tc.minStr, a.minStr],
+        propertyFact(a.effects, byKey, lang, t.ext.properties),
       ]}
     >
+      <Charges item={a} onChange={(charges) => patchRow('armor', a.id, { charges })} />
       <OnOff
         on={a.equipped}
         label={tc.equipped}
@@ -754,6 +871,7 @@ function Console({
       note={g.note}
       extras={extrasOf(g)}
     >
+      <Charges item={g} onChange={(charges) => patchRow('gear', g.id, { charges })} />
       {hasEffects(itemEffects(g)) && (
         <OnOff
           on={g.equipped}
@@ -1155,6 +1273,7 @@ function Track(props: {
 function PlusMinus({
   label,
   value,
+  min = 0,
   max,
   onChange,
   minus,
@@ -1162,6 +1281,7 @@ function PlusMinus({
 }: {
   label: string
   value: number
+  min?: number
   max?: number
   onChange: (n: number) => void
   minus?: string
@@ -1171,7 +1291,7 @@ function PlusMinus({
     <span className="flex shrink-0 items-center gap-1">
       <button
         onClick={() => onChange(value - 1)}
-        disabled={value <= 0}
+        disabled={value <= min}
         aria-label={minus ?? `${label} −1`}
         title={minus}
         className={`${BTN} w-11 text-lg`}
@@ -1315,6 +1435,107 @@ function HitPanel({
   )
 }
 
+type Situation = { id: string; s: Situational; from: string; item?: string }
+
+/** Effects a roll can count, once the player says they apply. */
+const TICKED = ['roll', 'any-roll', 'attack', 'damage', 'powerRoll']
+
+/** What gear and traits add only now and then: ticked by hand, or just recalled. */
+function Situations({
+  list,
+  holding,
+  onToggle,
+}: {
+  list: Situation[]
+  holding: Set<string>
+  onToggle: (id: string) => void
+}) {
+  const { t, uiLang } = useT()
+  const lang = useContentLang()
+  if (!list.length) return null
+  const traitLabel = (name: string) => {
+    const attribute = ATTRIBUTE_NAMES[name]
+    if (attribute) return t.characters.attr[attribute]
+    const skill = SKILLS.find((s) => fold(s.pt) === name || fold(s.en) === name)
+    return skill
+      ? skillName({ ref: skill.id, name }, uiLang)
+      : name.charAt(0).toUpperCase() + name.slice(1)
+  }
+  const line = ({ s, item }: Situation) => {
+    const what = s.trait ? traitLabel(s.trait) : (t.ext.stats[s.stat] ?? s.stat)
+    return `${signed(s.add)} ${what}: ${resolveText(s.text, lang)}${item ? ` (${item})` : ''}`
+  }
+  const on = list.filter((x) => holding.has(x.id)).length
+  return (
+    <details className="mb-2 w-full text-sm">
+      <summary className="cursor-pointer py-1">
+        {t.ext.situational}
+        {on > 0 && <strong className="ml-1 rounded-full bg-brass px-1.5 text-ink">{on}</strong>}
+      </summary>
+      <p className="text-xs opacity-70">{t.ext.situationalHint}</p>
+      <ul className="mt-1 space-y-1">
+        {list.map((x) => (
+          <li key={x.id}>
+            {TICKED.includes(x.s.stat) ? (
+              <label className="flex cursor-pointer items-start gap-2 py-1">
+                <input
+                  type="checkbox"
+                  checked={holding.has(x.id)}
+                  onChange={() => onToggle(x.id)}
+                  className="mt-0.5 h-5 w-5 shrink-0"
+                />
+                {line(x)}
+              </label>
+            ) : (
+              <span className="block py-1 pl-7 opacity-80">{line(x)}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+/** Uses left of an item that recharges. */
+function Charges({
+  item,
+  onChange,
+}: {
+  item: Enhanced & { name: string }
+  onChange: (charges: Enhanced['charges']) => void
+}) {
+  const { t } = useT()
+  const { charges } = item
+  if (!charges) return null
+  return (
+    <span className="flex flex-wrap items-center gap-x-1 text-sm">
+      {t.ext.charges}
+      <PlusMinus
+        label={`${t.ext.charges}: ${item.name}`}
+        value={charges.left}
+        max={charges.max}
+        onChange={(left) => onChange({ ...charges, left })}
+      />
+    </span>
+  )
+}
+
+/** "+Fina −Duas Mãos": properties an item gained and lost. */
+function propertyFact(
+  e: ItemEffects | undefined,
+  byKey: Map<string, SourcedEntry>,
+  lang: string,
+  label: string,
+): Fact {
+  const name = (key: string) =>
+    resolveText(byKey.get(key)?.name, lang).replace(/\s*\([^)]*\)$/, '')
+  const list = [
+    ...(e?.grants ?? []).map((k) => name(k) && `+${name(k)}`),
+    ...(e?.removes ?? []).map((k) => name(k) && `−${name(k)}`),
+  ].filter(Boolean)
+  return [label, list.join(' ')]
+}
+
 /** What is installed in an item or chosen for a trait, as name and text. */
 const extrasOf = (x: { mods?: ItemMod[]; options?: TraitOption[] }): Extra[] => [
   ...(x.mods ?? []).map((m): Extra => [m.name, m.note]),
@@ -1339,6 +1560,8 @@ function WeaponCard({
 }) {
   const { t } = useT()
   const tc = t.characters
+  const lang = useContentLang()
+  const books = useContext(BookEntries)
   const rof = isRanged(w) ? Math.min(6, Math.max(1, Math.trunc(firstNumber(w.rof)) || 1)) : 1
   const [chosen, setShots] = useState(1)
   const shots = Math.min(chosen, rof)
@@ -1352,6 +1575,8 @@ function WeaponCard({
     [tc.parryBonus, w.parry !== 0 && signed(w.parry)],
     [tc.minStr, w.minStr],
     [tc.attackSkill, skill],
+    [t.ext.reach, !!w.effects?.reach && signed(w.effects.reach)],
+    propertyFact(w.effects, books, lang, t.ext.properties),
   ]
   return (
     <PlayCard
@@ -1401,6 +1626,7 @@ function WeaponCard({
             </button>
           </>
         )}
+        <Charges item={w} onChange={(charges) => onPatch({ charges })} />
         <OnOff
           on={w.ready}
           label={tc.ready}

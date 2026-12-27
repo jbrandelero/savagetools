@@ -97,7 +97,10 @@ export interface BuildDef {
   scale?: { id: string; name: LocalizedText; base?: string }[]
   parts: PartGroup[]
   limits: BuildLimit[]
-  /** Parts that need another one. */
+  /**
+   * Parts that need another one. A part may also say so itself: `requires` (all
+   * of these keys) and `requiresAny` (one of them) in its fields.
+   */
   needs?: { match: Selector; key: string }[]
   /** Fields of the base to show. */
   stats: string[]
@@ -121,8 +124,32 @@ export interface FittingDef {
   perPerson?: number
 }
 
+/** Something counted in play that belongs to the setting: Corruption, Sanity. */
+export interface TrackerDef {
+  id: string
+  name: LocalizedText
+  min?: number
+  max: number
+  /** Shown when the character has one of these; without it, for everyone. */
+  when?: Selector[]
+  /** Key of the entry that explains it. */
+  rule?: string
+}
+
+/** Where powers come from (`fields.source`), and the skill rolled for them. */
+export interface PowerSourceDef {
+  id: string
+  name: LocalizedText
+  /** Key of the skill entry. */
+  skill: string
+}
+
 export interface BookRules {
   grades?: GradeRules
   builds?: BuildDef[]
   fittings?: FittingDef[]
+  trackers?: TrackerDef[]
+  powerSources?: PowerSourceDef[]
+  /** Names of the bare words the book uses as tags or field values. */
+  labels?: Record<string, LocalizedText>
 }

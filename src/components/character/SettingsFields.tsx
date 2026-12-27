@@ -1,4 +1,7 @@
-import { useT } from '@/hooks'
+import { useMemo } from 'react'
+import { useContentLang, useT } from '@/hooks'
+import { eraNames } from '@/lib/eras'
+import { useLibrary } from '@/store/useLibrary'
 import { BookChooser } from '@/components/character/BookChooser'
 import { Field, NumInput, SELECT, Toggle } from '@/components/character/ui'
 import type { NewCharacter } from '@/store/useCharacters'
@@ -15,6 +18,12 @@ export function SettingsFields({
 }) {
   const { t } = useT()
   const tc = t.characters
+  const lang = useContentLang()
+  const books = useLibrary((s) => s.books)
+  const eras = useMemo(
+    () => [...eraNames((value.books ?? []).flatMap((id) => books[id]?.entries ?? []), lang)],
+    [books, value.books, lang],
+  )
   return (
     <div className="space-y-4">
       <Toggle
@@ -49,6 +58,23 @@ export function SettingsFields({
           onChange={(books) => onChange({ books })}
         />
       </fieldset>
+      {eras.length > 0 && (
+        <Field label={t.ext.era}>
+          <select
+            value={value.era ?? ''}
+            onChange={(e) => onChange({ era: e.target.value || undefined })}
+            className={SELECT}
+          >
+            <option value="">{t.ext.anyEra}</option>
+            {eras.map(([code, name]) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs opacity-60">{t.ext.eraHint}</span>
+        </Field>
+      )}
       <fieldset className="space-y-2">
         <legend className="mb-1 font-display text-sm font-bold">{tc.options}</legend>
         <Toggle

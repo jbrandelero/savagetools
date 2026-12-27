@@ -13,13 +13,13 @@ import {
   type ModKey,
 } from '@/types/character'
 import { SKILLS } from '@/lib/swade'
-import { EFFECT_NUMBERS, type ItemEffects } from '@/lib/effects'
+import { EFFECT_NUMBERS, type ItemEffects, type Situational } from '@/lib/effects'
 import { magazine } from '@/lib/equipped'
 import { newId } from '@/lib/id'
 
 export type NewCharacter = Pick<
   Character,
-  'name' | 'wildCard' | 'weightUnit' | 'trackAmmo' | 'trackLoad' | 'books' | 'points'
+  'name' | 'wildCard' | 'weightUnit' | 'trackAmmo' | 'trackLoad' | 'books' | 'era' | 'points'
 >
 
 interface CharactersState {
@@ -51,6 +51,8 @@ const nat = (v: unknown, fallback = 0): number => Math.max(0, Math.trunc(num(v, 
 const opt = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined)
 const list = <T>(v: unknown, fn: (o: Raw) => T): T[] =>
   Array.isArray(v) ? v.map((x) => fn(obj(x))) : []
+const strings = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
 const oneOf = <T extends string>(v: unknown, all: readonly T[], fallback: T): T =>
   all.includes(v as T) ? (v as T) : fallback
 const step = (v: unknown, fallback = 1) => Math.min(20, Math.max(1, nat(v, fallback)))
@@ -74,6 +76,20 @@ function effects(raw: unknown): ItemEffects {
   if (o.bare) out.bare = effects(o.bare)
   const rolls = Object.entries(obj(o.rolls)).filter(([, n]) => num(n))
   if (rolls.length) out.rolls = Object.fromEntries(rolls.map(([k, n]) => [k, num(n)]))
+  const situational = list(o.situational, (x): Situational => {
+    const text = Object.entries(obj(x.text)).filter(([, v]) => typeof v === 'string')
+    return {
+      stat: str(x.stat),
+      add: num(x.add),
+      text: text.length ? (Object.fromEntries(text) as Record<string, string>) : str(x.text),
+      ...(opt(x.trait) ? { trait: opt(x.trait) } : {}),
+    }
+  }).filter((x) => x.stat && x.add)
+  if (situational.length) out.situational = situational
+  for (const k of ['grants', 'removes'] as const) {
+    const keys = strings(o[k])
+    if (keys.length) out[k] = keys
+  }
   return out
 }
 const someEffects = (o: Raw) => {
@@ -90,6 +106,14 @@ const enhanced = (o: Raw): Enhanced => ({
   ...someEffects(o),
   ...(opt(o.baseKey) ? { baseKey: opt(o.baseKey) } : {}),
   ...(o.slots != null ? { slots: nat(o.slots, 1) } : {}),
+  ...(nat(obj(o.charges).max)
+    ? {
+        charges: {
+          max: nat(obj(o.charges).max),
+          left: Math.min(nat(obj(o.charges).max), nat(obj(o.charges).left)),
+        },
+      }
+    : {}),
   ...(Array.isArray(o.mods) && o.mods.length
     ? {
         mods: list(o.mods, (m) => ({
@@ -114,6 +138,9 @@ function trait(o: Raw): CharacterTrait {
     ancestral: o.ancestral === true || undefined,
     raised: nat(o.raised) || undefined,
     option: opt(o.option),
+    ...(strings(obj(o.choose).from).length
+      ? { choose: { from: strings(obj(o.choose).from), die: nat(obj(o.choose).die, 4) } }
+      : {}),
     ...someEffects(o),
     ...(Array.isArray(o.options) && o.options.length
       ? {
@@ -228,6 +255,7 @@ export function normalizeCharacter(raw: unknown): Character {
     books: Array.isArray(o.books)
       ? o.books.filter((b): b is string => typeof b === 'string')
       : undefined,
+    era: opt(o.era),
     runningDie: Number(oneOf(String(o.runningDie), ['4', '6', '8', '10', '12'], '6')),
     advances: list(o.advances, (a) => ({
       id: str(a.id) || newId(),
@@ -258,6 +286,9 @@ export function normalizeCharacter(raw: unknown): Character {
       bennies: nat(play.bennies, 3),
       pp: nat(play.pp, nat(o.maxPP)),
       conviction: nat(play.conviction),
+      trackers: Object.fromEntries(
+        Object.entries(obj(play.trackers)).map(([k, v]) => [k, Math.trunc(num(v))]),
+      ),
     },
   }
 }

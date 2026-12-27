@@ -44,6 +44,37 @@ if (!args.length) {
   }
 }
 
+/** Stats an effect may name (see src/lib/effects.ts and src/lib/entryEffects.ts). */
+const STATS = new Set(
+  (
+    'attack damage ap parry armor toughness size pace running minStr range shots raiseDie ' +
+    'raiseDamage pp naturalArmor edges reach fly dice rof roll attribute start natural property ' +
+    'any-roll powerRoll powerDamage targetResist'
+  ).split(' '),
+)
+
+const strings = (v) => (Array.isArray(v) ? v : [v]).filter((x) => typeof x === 'string')
+const looksLikeKey = (s) => /^[a-z-]+:[\w-]+$/.test(s)
+
+/** Every key an entry points at from its fields. */
+function fieldKeys(fields) {
+  const out = []
+  const visit = (v) => {
+    if (typeof v === 'string') looksLikeKey(v) && out.push(v)
+    else if (v && typeof v === 'object') Object.values(v).forEach(visit)
+  }
+  for (const k of ['assembly', 'requires', 'requiresAny', 'replaces', 'optionList', 'variants', 'base', 'path', 'edges', 'hindrances', 'ancestry'])
+    visit(fields[k])
+  const req = (r) => {
+    for (const k of ['edge', 'power', 'ancestry']) out.push(...strings(r?.[k]))
+    if (Array.isArray(r?.any)) r.any.forEach(req)
+  }
+  if (Array.isArray(fields.req)) fields.req.forEach(req)
+  if (Array.isArray(fields.effects))
+    for (const x of fields.effects) out.push(...strings(x?.grant), ...strings(x?.remove))
+  return out
+}
+
 /** Parts, scale steps and other entries the rules point at by key. */
 const ruleKeys = (rules) =>
   (rules?.builds ?? []).flatMap((b) => [
@@ -51,6 +82,13 @@ const ruleKeys = (rules) =>
     ...b.limits.flatMap((l) => (l.extra ?? []).map((x) => x.key)),
     ...(b.needs ?? []).map((n) => n.key),
   ])
+
+/** Pointers to check once every book is read: a book may lean on another. */
+const allKeys = new Set()
+const pointers = []
+const loadedIds = new Set()
+const wanted = new Set()
+const oddStats = new Map()
 
 for (const path of files) {
   const file = basename(path)
@@ -65,6 +103,24 @@ for (const path of files) {
     if (entry.id) ids.add(entry.id)
   }
   const keys = new Set(data.entries.map((e) => e.key ?? `${e.type}:${e.id}`))
+  keys.forEach((k) => allKeys.add(k))
+  loadedIds.add(data.id)
+  for (const id of data.requires ?? []) wanted.add(id)
+  // What is built from parts has stats of its own: the fields of its base.
+  const own = new Set([
+    ...STATS,
+    'cost',
+    ...(data.rules?.builds ?? []).flatMap((b) => b.stats),
+  ])
+  for (const entry of data.entries) {
+    const fields = entry.fields ?? {}
+    for (const key of fieldKeys(fields)) pointers.push([file, entry.key ?? entry.id, key])
+    for (const x of Array.isArray(fields.effects) ? fields.effects : [])
+      if (!own.has(x?.stat)) oddStats.set(`${file}: ${x?.stat}`, entry.key ?? entry.id)
+  }
+  for (const s of data.rules?.powerSources ?? []) pointers.push([file, `source ${s.id}`, s.skill])
+  for (const r of data.rules?.trackers ?? [])
+    if (r.rule) pointers.push([file, `tracker ${r.id}`, r.rule])
   for (const key of ruleKeys(data.rules)) {
     if (!keys.has(key)) err(`${file}: rules name a missing entry: ${key}`)
   }
@@ -78,6 +134,15 @@ for (const path of files) {
   }
   console.log(`✓ ${file} — ${data.entries.length} entries`)
 }
+
+for (const [where, key] of oddStats) console.warn(`! ${where} is no stat the app knows (${key})`)
+const absent = [...wanted].filter((id) => !loadedIds.has(id))
+const dangling = pointers.filter(([, , key]) => !allKeys.has(key))
+if (absent.length) {
+  // They may well be in a book that was not given.
+  if (dangling.length)
+    console.warn(`! ${dangling.length} key(s) not checked: ${absent.join(', ')} not given`)
+} else for (const [file, from, key] of dangling) err(`${file}: ${from} points at a missing entry: ${key}`)
 
 if (errors > 0) {
   console.error(`\n${errors} problem(s) found.`)

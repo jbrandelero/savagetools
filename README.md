@@ -152,7 +152,11 @@ algum — não existe backend, conta de usuário ou telemetria.
 - **Raça, arquétipo e antecedente** aplicam seus traços na ficha, e as listas de
   opções (manobras, votos, sub-raças) viram menus na Vantagem.
 - **Personagens prontos** do bestiário viram ficha com um clique.
-- **Filtro por era** nos livros que usam `fields.era`.
+- **Filtro por era** nos livros que usam `fields.era`, e **era da campanha** na ficha: as
+  listas só mostram o que existe nela.
+- **Efeitos de situação** no modo de jogo: o que só vale às vezes ("contra alvos
+  Feridos") aparece junto das rolagens, para marcar quando for verdade.
+- **Contadores do cenário** (`rules.trackers`), como Corrupção, e **cargas** de itens.
 
 ### Montador
 
@@ -262,14 +266,27 @@ Campos opcionais que o app entende em `fields`:
 | `danger` | criatura | Nível de perigo, de 1 a 6 |
 | `rank` | equipamento aprimorado | Estágio mínimo para usar |
 | `era` | qualquer | Lista de eras; alimenta o filtro |
+| `choose`, `die`, `effects` | cada item de `traits` | Perícias à escolha (com o dado inicial) e efeitos do traço |
+| `charges` | item | Usos por dia: um número ou `{max, per}` |
+| `extraOptions` | vantagem | Quantas opções a mais ela dá em listas já abertas |
+| `requires`, `requiresAny` | peça de montagem | Outras peças exigidas: todas, ou qualquer uma |
+| `minHull`, `maxHull` | peça de montagem | Menor e maior tamanho em que cabe |
+| `wounds`, `shields` | nave, veículo | Ferimentos e Níveis de Escudo no combate dos Encontros |
+| `assembly.equipment` | personagem pronto | `[{key, qty}]`, o que ele carrega |
 
 Cada item de `effects` diz o que muda: `{"stat": "damage", "add": "G"}`. `add` soma,
 `times` multiplica e `set` troca o valor. O número pode ser fixo, `"G"` ou `"2G"`
 (conforme o grau), ou uma lista com um valor por grau. `stat: "roll"` e
 `"attribute"` pedem `trait`. Sem `effects`, o app ainda tenta ler `fields.notes` em
-português ("Dano +G"). Efeito que depende da situação fica só no texto.
+português ("Dano +G"). Um item
+da lista com `"when": "situation"` e `text` só conta quando o jogador o marca; além dos
+valores comuns, `stat` pode ser `any-roll`, `powerRoll`, `powerDamage` ou `targetResist`.
+`{"stat": "property", "grant": "rule:…"}` (ou `remove`) dá ou tira uma propriedade do
+item. Vantagens, Complicações e traços também aceitam `effects`.
 
 `imageFull`, no próprio item, é a versão grande de `image`.
+`"autolink": false`, também no próprio item, impede que um nome comum ("Luz") vire link
+dentro dos textos.
 
 No livro, `requires` lista os `id` dos livros de que ele depende.
 
@@ -300,7 +317,15 @@ bloco `rules`, ao lado de `entries`:
   "fittings": [{                    // peças que entram em itens da ficha
     "id": "blaster", "name": "Modificações de blaster",
     "part": { "tag": "blaster-mod" }, "hosts": [{ "type": "weapon", "tag": "blaster" }]
-  }]
+  }],
+  "trackers": [{                    // contados no modo de jogo
+    "id": "corruption", "name": "Corrupção", "min": 0, "max": 5,
+    "when": [{ "prefix": "arcane-background" }], "rule": "rule:corruption"
+  }],
+  "powerSources": [{                // `fields.source` dos poderes e a perícia rolada
+    "id": "forca", "name": "Força", "skill": "skill:use-the-force"
+  }],
+  "labels": { "motor": "Motor" }    // nomes das tags e siglas do livro
 }
 ```
 
@@ -522,7 +547,11 @@ account and no telemetry.
 - **Ancestry, archetype and background** apply their traits to the sheet, and
   option lists (maneuvers, vows, sub-species) become menus on the edge.
 - **Ready-made characters** in the bestiary become a sheet in one click.
-- **Era filter** for books that use `fields.era`.
+- **Era filter** for books that use `fields.era`, and a **campaign era** on the sheet: the
+  lists only show what exists in it.
+- **Situational effects** in play mode: what only counts now and then ("against Wounded
+  targets") sits by the rolls, to be ticked when it is true.
+- **Setting trackers** (`rules.trackers`), such as Corruption, and item **charges**.
 
 ### Builder
 
@@ -630,14 +659,26 @@ Optional `fields` the app understands:
 | `danger` | creature | Danger level, 1 to 6 |
 | `rank` | enhanced gear | Lowest rank that can use it |
 | `era` | any | List of eras; feeds the filter |
+| `choose`, `die`, `effects` | each item of `traits` | Skills to choose from (with the starting die) and effects of the trait |
+| `charges` | item | Uses a day: a number or `{max, per}` |
+| `extraOptions` | edge | How many more options it gives from lists already open |
+| `requires`, `requiresAny` | build part | Other parts it needs: all of them, or any one |
+| `minHull`, `maxHull` | build part | Smallest and largest size it fits |
+| `wounds`, `shields` | ship, vehicle | Wounds and Shield levels in the Encounters combat |
+| `assembly.equipment` | ready-made character | `[{key, qty}]`, what they carry |
 
 Each item of `effects` says what changes: `{"stat": "damage", "add": "G"}`. `add`
 adds, `times` multiplies and `set` replaces. The number can be fixed, `"G"` or
 `"2G"` (by grade), or a list with one value per grade. `stat: "roll"` and
 `"attribute"` need a `trait`. Without `effects` the app still tries to read the
-Portuguese `fields.notes` ("Dano +G"). Situational effects stay as text.
+Portuguese `fields.notes` ("Dano +G"). One with `"when": "situation"` and a `text`
+only counts when the player ticks it; besides the usual ones, its `stat` may be
+`any-roll`, `powerRoll`, `powerDamage` or `targetResist`. `{"stat": "property",
+"grant": "rule:…"}` (or `remove`) gives the item a property or takes one away. Edges,
+hindrances and traits take `effects` too.
 
 `imageFull`, on the entry itself, is the large version of `image`.
+`"autolink": false`, also there, keeps a common word ("Light") from linking inside texts.
 
 On the book, `requires` lists the `id`s of the books it builds on.
 
@@ -668,7 +709,15 @@ block, next to `entries`:
   "fittings": [{                    // parts that go into items on a sheet
     "id": "blaster", "name": "Modificações de blaster",
     "part": { "tag": "blaster-mod" }, "hosts": [{ "type": "weapon", "tag": "blaster" }]
-  }]
+  }],
+  "trackers": [{                    // counted in play mode
+    "id": "corruption", "name": "Corruption", "min": 0, "max": 5,
+    "when": [{ "prefix": "arcane-background" }], "rule": "rule:corruption"
+  }],
+  "powerSources": [{                // `fields.source` of powers and the skill rolled
+    "id": "forca", "name": "Force", "skill": "skill:use-the-force"
+  }],
+  "labels": { "motor": "Engine" }   // names of the book's tags and bare words
 }
 ```
 

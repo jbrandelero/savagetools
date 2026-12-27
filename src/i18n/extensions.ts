@@ -1,6 +1,9 @@
 // Strings for the optional book extensions: structured requirements, power
 // sources and versions, enhanced items, danger levels and the builder.
 
+import { resolveText } from '@/lib/localized'
+import { bookLabel } from '@/lib/vocabulary'
+
 export const extEn = {
   or: 'or',
   requires: 'Requires',
@@ -44,6 +47,38 @@ export const extEn = {
   findSystem: 'Find a system…',
   moreResults: 'more; refine the search',
   equipmentPart: 'Gear and traits',
+  grants: 'Gives',
+  removes: 'Takes away',
+  properties: 'Properties',
+  chooseTrait: 'Choose which one…',
+  charges: 'Charges',
+  newDay: 'New day: recharge items',
+  shield: 'Shield level',
+  era: 'Era of the campaign',
+  anyEra: 'Any era',
+  eraHint: 'The lists only show what exists in this era.',
+  fly: 'Flight',
+  flyText: 'Flying Pace added by gear.',
+  reach: 'Reach',
+  personal: 'Personal belongings',
+  images: 'Keep pictures for offline use',
+  imagesDone: 'Pictures kept',
+  imagesFailed: 'could not be loaded',
+  buildOpen: 'Open in the builder',
+  situational: 'Depends on the situation',
+  situationalHint: 'Tick what is true now; it stays until you untick it.',
+  stats: {
+    'any-roll': 'any roll',
+    attack: 'attack',
+    damage: 'damage',
+    parry: 'Parry',
+    armor: 'Armor',
+    toughness: 'Toughness',
+    pace: 'Pace',
+    powerRoll: 'activating',
+    powerDamage: 'power damage',
+    targetResist: 'whoever resists',
+  } as Record<string, string>,
 }
 
 export const extPt: typeof extEn = {
@@ -89,6 +124,38 @@ export const extPt: typeof extEn = {
   findSystem: 'Buscar um sistema…',
   moreResults: 'a mais; refine a busca',
   equipmentPart: 'Equipamento e traços',
+  grants: 'Concede',
+  removes: 'Remove',
+  properties: 'Propriedades',
+  chooseTrait: 'Escolha qual…',
+  charges: 'Cargas',
+  newDay: 'Novo dia: recarregar itens',
+  shield: 'Nível de Escudo',
+  era: 'Era da campanha',
+  anyEra: 'Qualquer era',
+  eraHint: 'As listas só mostram o que existe nesta era.',
+  fly: 'Voo',
+  flyText: 'Movimentação de voo somada pelo equipamento.',
+  reach: 'Alcance',
+  personal: 'Objetos pessoais',
+  images: 'Guardar imagens para usar sem internet',
+  imagesDone: 'Imagens guardadas',
+  imagesFailed: 'não carregaram',
+  buildOpen: 'Abrir no montador',
+  situational: 'Depende da situação',
+  situationalHint: 'Marque o que vale agora; fica ligado até você desmarcar.',
+  stats: {
+    'any-roll': 'qualquer rolagem',
+    attack: 'ataque',
+    damage: 'dano',
+    parry: 'Aparar',
+    armor: 'Armadura',
+    toughness: 'Resistência',
+    pace: 'Movimentação',
+    powerRoll: 'ativação',
+    powerDamage: 'dano do poder',
+    targetResist: 'quem resiste',
+  },
 }
 
 export const buildsEn = {
@@ -117,6 +184,7 @@ export const buildsEn = {
     min: 'missing',
     max: 'too many',
     scale: 'needs at least',
+    scaleMax: 'fits at most',
     requires: 'needs',
     unknown: 'is not in the active books',
   },
@@ -148,6 +216,7 @@ export const buildsPt: typeof buildsEn = {
     min: 'falta escolher',
     max: 'há mais do que o permitido',
     scale: 'exige no mínimo',
+    scaleMax: 'cabe no máximo em',
     requires: 'exige',
     unknown: 'não está nos livros ativos',
   },
@@ -307,9 +376,11 @@ const SLUGS: Record<string, Pair> = {
   casco: ['Casco', 'Hull'],
 }
 
-export const hasSlug = (slug: string) => slug in SLUGS
+export const hasSlug = (slug: string) => slug in SLUGS || !!bookLabel(slug)
 
 export function slugLabel(slug: string, lang: string): string {
+  const own = bookLabel(slug)
+  if (own) return resolveText(own, lang)
   const pair = SLUGS[slug]
   if (pair) return pair[lang.startsWith('pt') ? 0 : 1]
   const words = slug.replace(/-/g, ' ')

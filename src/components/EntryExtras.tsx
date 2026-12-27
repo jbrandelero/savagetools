@@ -13,6 +13,7 @@ import { resolveText } from '@/lib/localized'
 import { slugLabel } from '@/i18n/extensions'
 import { gradeName, gradePrice, gradesOf, gradeValue, slotsOf } from '@/lib/grades'
 import { buildOf, isReady } from '@/lib/builds'
+import { effectList } from '@/lib/entryEffects'
 import type { LocalizedText, SourcedEntry } from '@/types/entry'
 
 const HEAD = 'font-display text-sm font-semibold uppercase tracking-wide opacity-70'
@@ -27,6 +28,7 @@ const KEY_FIELDS = [
   'hindrances',
   'optionList',
   'variants',
+  'replaces',
 ]
 
 /** Structured fields shown by `EntryExtras` (or already in the entry's text). */
@@ -40,6 +42,8 @@ export const EXTRA_FIELDS = [
   'effects',
   'fittings',
   'requires',
+  'requiresAny',
+  'extraOptions',
   'base',
   // Links below.
   ...KEY_FIELDS,
@@ -92,6 +96,9 @@ export function EntryExtras({ entry }: { entry: SourcedEntry }) {
   const requires = Array.isArray(entry.fields?.requires)
     ? entry.fields.requires.filter((k): k is string => typeof k === 'string')
     : []
+  const requiresAny = Array.isArray(entry.fields?.requiresAny)
+    ? entry.fields.requiresAny.filter((k): k is string => typeof k === 'string')
+    : []
   const hasSlots = grades.some((g) => slotsOf(entry, g) != null)
 
   return (
@@ -112,6 +119,34 @@ export function EntryExtras({ entry }: { entry: SourcedEntry }) {
           ))}
         </p>
       )}
+      {requiresAny.length > 0 && (
+        <p className="text-sm">
+          <strong className="font-semibold">{t.ext.requires}:</strong>{' '}
+          {requiresAny.map((k, i) => (
+            <span key={k}>
+              {i > 0 && ` ${t.ext.or} `}
+              <KeyLink entryKey={k} />
+            </span>
+          ))}
+        </p>
+      )}
+      {(['grant', 'remove'] as const).map((side) => {
+        const keys = effectList(entry).flatMap((x) => x[side] ?? [])
+        if (!keys.length) return null
+        return (
+          <p key={side} className="text-sm">
+            <strong className="font-semibold">
+              {side === 'grant' ? t.ext.grants : t.ext.removes}:
+            </strong>{' '}
+            {keys.map((k, i) => (
+              <span key={k}>
+                {i > 0 && ', '}
+                <KeyLink entryKey={k} />
+              </span>
+            ))}
+          </p>
+        )
+      })}
       {KEY_FIELDS.map((field) => {
         const raw = entry.fields?.[field]
         const keys = (Array.isArray(raw) ? raw : [raw]).filter(
@@ -285,7 +320,12 @@ function MakeSheet({ entry }: { entry: SourcedEntry }) {
       onClick={() => {
         const books = visibleBookIds(activeBooks)
         const { character, missing } = readyCharacter(entry, entries, lang, books)
-        const notes = missing.length ? `${t.ext.sheetLeft}: ${missing.join(', ')}.` : ''
+        const notes = [
+          character.notes && `${t.ext.personal}: ${character.notes}`,
+          missing.length && `${t.ext.sheetLeft}: ${missing.join(', ')}.`,
+        ]
+          .filter(Boolean)
+          .join('\n')
         const id = add({ ...character, notes })
         showToast(t.ext.sheetMade)
         navigate(`/characters/${id}`)

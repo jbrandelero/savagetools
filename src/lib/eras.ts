@@ -4,8 +4,6 @@ import type { Entry } from '@/types/entry'
 import { resolveText } from '@/lib/localized'
 
 export const EVERY_ERA = 'todas'
-/** Oldest first. */
-export const ERA_ORDER = ['AJ', 'VR', 'AR', 'QJ', 'RI', 'RE', 'NR', 'PO', 'NJ']
 
 export function erasOf(e: Entry): string[] {
   const raw = e.fields?.era
@@ -18,4 +16,10 @@ export function eraNames(entries: Entry[], lang: string): Map<string, string> {
   return new Map(
     (Array.isArray(table) ? table : []).map((x) => [String(x?.code), resolveText(x?.name, lang)]),
   )
+}
+
+/** Whether something exists in the campaign's era; what names none always does. */
+export function inEra(e: Entry, era: string | undefined): boolean {
+  const eras = erasOf(e)
+  return !era || !eras.length || eras.includes(EVERY_ERA) || eras.includes(era)
 }

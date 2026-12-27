@@ -18,7 +18,7 @@ import { entryField, resolveText } from '@/lib/localized'
 import { newId } from '@/lib/id'
 import { basePower } from '@/lib/powerExtras'
 import { gradePrice, gradesOf, gradeValue, slotsOf, type Grade } from '@/lib/grades'
-import { sheetEffects, statesEffects } from '@/lib/entryEffects'
+import { effectsOf, sheetEffects, statesEffects, type EntryEffect } from '@/lib/entryEffects'
 import {
   ATTRIBUTE_NAMES,
   hasEffects,
@@ -27,6 +27,7 @@ import {
   type ItemEffects,
 } from '@/lib/effects'
 import { fold } from '@/lib/text'
+import { isBookSkill } from '@/lib/vocabulary'
 
 function base(e: SourcedEntry, lang: string) {
   return { id: newId(), key: e.key, name: resolveText(e.name, lang) }
@@ -41,13 +42,17 @@ function field(e: SourcedEntry, name: string, lang: string): string {
 const TRAITS = new Set([
   ...SKILLS.flatMap((s) => [fold(s.pt), fold(s.en)]),
   ...Object.keys(ATTRIBUTE_NAMES),
-  'usar a forca',
-  'use the force',
-  'tecnologia',
 ])
-const isTrait = (name: string) => TRAITS.has(name)
+const isTrait = (name: string) => TRAITS.has(name) || isBookSkill(name)
 
 const some = (effects: ItemEffects) => (hasEffects(effects) ? { effects } : {})
+
+/** Uses an item has before it recharges (`fields.charges`: a number, or `{max}`). */
+function chargesOf(e: SourcedEntry): Pick<Enhanced, 'charges'> {
+  const raw = e.fields?.charges
+  const max = Number(typeof raw === 'object' && raw ? (raw as { max?: unknown }).max : raw)
+  return max > 0 ? { charges: { max, left: max } } : {}
+}
 
 /**
  * The grade chosen for an enhanced item, with its price, its slots and what it
@@ -55,20 +60,23 @@ const some = (effects: ItemEffects) => (hasEffects(effects) ? { effects } : {})
  */
 export function graded(e: SourcedEntry, grade: Grade | undefined, lang: string): Enhanced {
   const g = grade ? gradeValue(grade, e) : 1
+  const charges = chargesOf(e)
   if (statesEffects(e)) {
     const slots = slotsOf(e, grade)
     return {
+      ...charges,
       ...(grade ? { grade, price: gradePrice(e, grade) } : {}),
       ...(slots !== undefined ? { slots } : {}),
       ...some(sheetEffects(e, g)),
     }
   }
-  if (!grade) return {}
+  if (!grade) return charges
   const effects = readEffects(field(e, 'notes', lang), g, isTrait)
   // Printed numbers, and the Parry `toWeapon` finds in the notes, already count.
   if (e.type === 'weapon') delete effects.parry
   if (e.type === 'armor' && firstNumber(field(e, 'armor', lang))) delete effects.armor
   return {
+    ...charges,
     grade,
     price: gradePrice(e, grade),
     slots: slotsOf(e, grade),
@@ -124,7 +132,11 @@ export function optionsOf(entry: SourcedEntry | undefined, lang: string): Option
         name: resolveText(o?.name, lang),
         text,
         rank: typeof o?.rank === 'string' ? o.rank : undefined,
-        ...some(readEffects(text, 1, isTrait)),
+        ...some(
+          Array.isArray(o?.effects)
+            ? effectsOf(o.effects as EntryEffect[], 1)
+            : readEffects(text, 1, isTrait),
+        ),
       }
     }),
   }
@@ -136,12 +148,13 @@ export function optionListKey(e: SourcedEntry | undefined): string | undefined {
   return typeof key === 'string' ? key : undefined
 }
 
+/** Edges and hindrances count for what their book states as data. */
 export function toTrait(e: SourcedEntry, lang: string): CharacterTrait {
-  return base(e, lang)
+  return { ...base(e, lang), ...some(sheetEffects(e, 1)) }
 }
 
 export function toHindrance(e: SourcedEntry, lang: string): CharacterTrait {
-  return { ...base(e, lang), severity: e.category === 'major' ? 'major' : 'minor' }
+  return { ...toTrait(e, lang), severity: e.category === 'major' ? 'major' : 'minor' }
 }
 
 export function toSkill(e: SourcedEntry, lang: string): CharacterSkill {
@@ -168,10 +181,21 @@ export function toAncestryTraits(e: SourcedEntry, lang: string): CharacterTrait[
     const pretty = name.charAt(0).toUpperCase() + name.slice(1).toLowerCase()
     const size = name.match(/^(?:tamanho|size) ([+-]\d)$/i)
     // Toughness already follows Size.
+    const choose = Array.isArray(t?.choose)
+      ? t.choose.filter((x: unknown): x is string => typeof x === 'string')
+      : []
+    const row = {
+      id: newId(),
+      name: pretty,
+      note,
+      ancestral: true,
+      ...(choose.length ? { choose: { from: choose, die: Number(t.die) || 4 } } : {}),
+    }
+    if (Array.isArray(t?.effects)) return [{ ...row, ...some(effectsOf(t.effects, 1)) }]
     const effects = size ? { size: Number(size[1]) } : readEffects(note, 1, isTrait)
     const natural = readNaturalWeapon(note)
     if (natural) effects.natural = natural
-    return [{ id: newId(), name: pretty, note, ancestral: true, ...some(effects) }]
+    return [{ ...row, ...some(effects) }]
   })
 }
 

@@ -12,6 +12,7 @@ import type { Entry, EntryType, SourcedEntry } from '@/types/entry'
 import { addAncestryTrait, newSkill, setAncestry } from '@/lib/ancestry'
 import { applyArcaneBackground } from '@/lib/arcane'
 import {
+  graded,
   toArmor,
   toGear,
   toHindrance,
@@ -20,6 +21,7 @@ import {
   toWeapon,
 } from '@/lib/characterItems'
 import { ATTRIBUTE_NAMES } from '@/lib/effects'
+import { gradesOf } from '@/lib/grades'
 import { newId } from '@/lib/id'
 import { entryField, resolveText } from '@/lib/localized'
 import { optionListsFor } from '@/lib/options'
@@ -210,16 +212,14 @@ export function readyCharacter(
   }
 
   const equipment = line('equipamento', 'gear')
-  for (const wanted of items(equipment)) {
-    const m = wanted.match(/^(.*?)\s+\((\d+)\)$/)
-    const label = m ? m[1] : wanted
-    const qty = m ? Number(m[2]) : 1
-    const entry = named(['weapon', 'armor', 'gear'], label)
+  const carry = (entry: SourcedEntry | undefined, label: string, qty: number) => {
+    // The cheapest grade, for something that comes in several.
+    const paid = entry ? graded(entry, gradesOf(entry)[0], lang) : {}
     if (entry?.type === 'weapon')
       for (let i = 0; i < qty; i++)
-        c.weapons = [...c.weapons, { ...toWeapon(entry, lang), ready: !c.weapons.length }]
-    else if (entry?.type === 'armor') c.armor = [...c.armor, toArmor(entry, lang)]
-    else if (entry) c.gear = [...c.gear, { ...toGear(entry, lang), qty }]
+        c.weapons = [...c.weapons, { ...toWeapon(entry, lang), ...paid, ready: !c.weapons.length }]
+    else if (entry?.type === 'armor') c.armor = [...c.armor, { ...toArmor(entry, lang), ...paid }]
+    else if (entry) c.gear = [...c.gear, { ...toGear(entry, lang), ...paid, qty }]
     else {
       missing.push(label)
       const pretty = label.charAt(0).toUpperCase() + label.slice(1)
@@ -229,6 +229,19 @@ export function readyCharacter(
       ]
     }
   }
+  const printed = items(equipment).map((wanted) => {
+    const m = wanted.match(/^(.*?)\s+\((\d+)\)$/)
+    return { label: m ? m[1] : wanted, qty: m ? Number(m[2]) : 1 }
+  })
+  const stated = (e.fields?.assembly as { equipment?: unknown } | undefined)?.equipment
+  if (Array.isArray(stated))
+    stated.forEach((x, i) => {
+      const key = String(x?.key ?? '')
+      carry(find(key), printed[i]?.label ?? key, Number(x?.qty) || 1)
+    })
+  else
+    for (const { label, qty } of printed) carry(named(['weapon', 'armor', 'gear'], label), label, qty)
+  c.notes = line('objetos pessoais', 'personal belongings') ?? ''
   c.money = equipment?.match(/sobram\s+([\d.]+)/i)?.[1] ?? ''
 
   const steps = (line('progressos', 'advances') ?? '').replace(/\.$/, '').split(/;\s*/)

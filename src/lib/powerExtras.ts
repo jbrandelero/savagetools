@@ -5,6 +5,7 @@ import { RANKS, type Entry, type LocalizedText, type Rank } from '@/types/entry'
 import { resolveText } from '@/lib/localized'
 import { costMin, softBreaks, splitOutModifiers } from '@/lib/powerBuild'
 import { fold } from '@/lib/text'
+import { powerSource } from '@/lib/vocabulary'
 
 export interface Upgrade {
   /** Power Points on top of the power's own cost. */
@@ -60,21 +61,10 @@ export function powerName(p: CharacterPower): string {
   return p.alias?.trim() || p.name
 }
 
-/** Arcane skill behind each power source, by any of its names. */
-const SOURCE_SKILL: Record<string, string[]> = {
-  forca: ['usar a forca', 'use the force'],
-  tecnologia: ['tecnologia', 'technology', 'tech'],
-}
-const SOURCE_KEY: Record<string, string> = {
-  forca: 'skill:sw-usar-a-forca',
-  tecnologia: 'skill:sw-tecnologia',
-}
-
 /** Skill rolled for a power: its source's own, else the sheet's arcane skill. */
 export function powerSkill(c: Character, p: CharacterPower): CharacterSkill | undefined {
-  const names = p.source ? SOURCE_SKILL[p.source] : undefined
+  const source = powerSource(p.source)
   const bySource =
-    names &&
-    c.skills.find((s) => s.key === SOURCE_KEY[p.source ?? ''] || names.includes(fold(s.name)))
+    source && c.skills.find((s) => s.key === source.skill || source.names.includes(fold(s.name)))
   return bySource || c.skills.find((s) => s.id === c.arcaneSkillId)
 }

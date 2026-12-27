@@ -9,7 +9,7 @@ import type {
   ItemMod,
 } from '@/types/character'
 import { ATTRIBUTES } from '@/types/character'
-import { ATTRIBUTE_NAMES, mergeEffects, type ItemEffects } from '@/lib/effects'
+import { ATTRIBUTE_NAMES, mergeEffects, type ItemEffects, type Situational } from '@/lib/effects'
 import { gradeCaps, gradeLevel, gradesVersion } from '@/lib/grades'
 import { stepLabel } from '@/lib/dice'
 import { fold } from '@/lib/text'
@@ -26,6 +26,10 @@ export interface ActiveCharacter extends Character {
   naturalArmor: number
   /** Die types a raise's extra damage die goes up in melee. */
   meleeRaiseDie: number
+  /** Flying Pace granted by gear. */
+  fly: number
+  /** What may count now and then; a weapon keeps its own attack and damage. */
+  situational: Situational[]
 }
 
 /** The same modification twice counts once, at its best grade. */
@@ -102,6 +106,9 @@ export function activeArmor(a: CharacterArmor): CharacterArmor {
   }
 }
 
+/** Situational effects that only count with the weapon they come from. */
+export const ON_WEAPON = ['attack', 'damage']
+
 let cache = new WeakMap<Character, ActiveCharacter>()
 let cached = gradesVersion()
 
@@ -116,8 +123,12 @@ export function equipped(c: Character): ActiveCharacter {
   const armor = c.armor.map(activeArmor)
   // Weapons and armor already took what applies to their own numbers.
   const own = (e: ItemEffects | undefined): ItemEffects => ({ ...e, armor: 0, parry: 0 })
+  const beyondIt = (e: ItemEffects): ItemEffects => ({
+    ...e,
+    situational: e.situational?.filter((s) => !ON_WEAPON.includes(s.stat)),
+  })
   const items = mergeEffects([
-    ...weapons.filter((w) => w.ready).map((w) => own(w.effects)),
+    ...weapons.filter((w) => w.ready).map((w) => beyondIt(own(w.effects))),
     ...armor.filter((a) => a.equipped).map((a) => own(a.effects)),
     ...c.gear.filter((g) => g.equipped && g.qty > 0).map(itemEffects),
   ])
@@ -157,6 +168,8 @@ export function equipped(c: Character): ActiveCharacter {
     rolls: mergeEffects([{ rolls: capped }, { rolls: traits.rolls }]).rolls ?? {},
     naturalArmor: all.naturalArmor ?? 0,
     meleeRaiseDie: traits.raiseDie ?? 0,
+    fly: all.fly ?? 0,
+    situational: all.situational ?? [],
   }
   cache.set(c, out)
   // Already worked out: asking again must not add everything twice.

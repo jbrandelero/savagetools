@@ -136,6 +136,7 @@ export function useNameIndex(): NameIndex {
     const ignoredSet = new Set(ignored)
     const byName = new Map<string, SourcedEntry[]>()
     for (const e of entries) {
+      if (e.autolink === false) continue
       const name = resolveText(e.name, lang).trim()
       // Skip very short, numeric or explicitly-ignored names.
       if (name.length < 3 || /^\d+$/.test(name)) continue

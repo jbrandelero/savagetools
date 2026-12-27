@@ -205,7 +205,7 @@ function FieldTable({
   const fields = entry.fields
   const show = (k: string, v: unknown) => {
     if (k === 'rank') return t.ranks[v as Rank] ?? String(v)
-    if (k === 'minHull')
+    if (k === 'minHull' || k === 'maxHull')
       return resolveText(scaleName(builds, entry, String(v)), lang) || String(v)
     return formatField(k, v, lang)
   }
@@ -290,7 +290,7 @@ function FieldTable({
   )
 }
 
-const SLUG_FIELDS = ['source', 'alignment']
+const SLUG_FIELDS = ['source', 'alignment', 'chassis', 'drive']
 
 function formatField(name: string, v: unknown, lang: string): string {
   return typeof v === 'string' && SLUG_FIELDS.includes(name)
@@ -302,6 +302,8 @@ function formatValue(v: unknown, lang: string): string {
   if (v == null) return '—'
   if (typeof v === 'boolean') return v ? '✔' : '—'
   if (Array.isArray(v)) return v.join(', ')
+  // Uses that come back: { max: 3, per: 'day' }.
+  if (typeof v === 'object' && 'max' in v) return String(v.max)
   if (typeof v === 'object') return resolveText(v as Record<string, string>, lang)
   return String(v)
 }
