@@ -1,0 +1,2439 @@
+{
+  "id": "swade-example",
+  "title": "Livro Exemplo",
+  "abbrev": "EX",
+  "languages": [
+    "pt-BR",
+    "en"
+  ],
+  "version": "2.1",
+  "publisher": "Conteúdo original de exemplo",
+  "cover": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iNTYwIiB2aWV3Qm94PSIwIDAgNDAwIDU2MCI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iaHNsKDI4IDQwJSAzMCUpIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSJoc2woOCA0NSUgMTYlKSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPgo8cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjU2MCIgZmlsbD0idXJsKCNnKSIvPgo8cmVjdCB4PSIxNiIgeT0iMTYiIHdpZHRoPSIzNjgiIGhlaWdodD0iNTI4IiBmaWxsPSJub25lIiBzdHJva2U9InJnYmEoMjU1LDI1NSwyNTUsMC4yNSkiIHN0cm9rZS13aWR0aD0iMiIvPgo8dGV4dCB4PSIyMDAiIHk9Ijk1IiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuODUpIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zaXplPSI3MiIgZm9udC13ZWlnaHQ9ImJvbGQiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkVYPC90ZXh0Pgo8dGV4dCB4PSIyMDAiIHk9IjMwMCIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9Ikdlb3JnaWEsc2VyaWYiIGZvbnQtc2l6ZT0iMzYiIGZvbnQtd2VpZ2h0PSJib2xkIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5MaXZybzwvdGV4dD4KPHRleHQgeD0iMjAwIiB5PSIzNDUiIGZpbGw9IiNmZmYiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLHNlcmlmIiBmb250LXNpemU9IjM2IiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+RXhlbXBsbzwvdGV4dD4KPC9zdmc+",
+  "skins": [
+    {
+      "id": "glass-dunes",
+      "name": {
+        "pt-BR": "Dunas de Vidro",
+        "en": "Glass Dunes"
+      },
+      "description": {
+        "pt-BR": "Areia clara, noite azul e vidro verde.",
+        "en": "Pale sand, blue night and green glass."
+      },
+      "base": "classic",
+      "light": {
+        "--st-paper": "#f3ead6",
+        "--st-ink": "#2a1d10",
+        "--st-accent": "#0b6e5e",
+        "--st-accent-text": "#0a6455",
+        "--st-on-accent": "#ffffff",
+        "--st-highlight": "#94500f",
+        "--st-on-highlight": "#ffffff",
+        "--st-bar": "#17323a",
+        "--st-bar-text": "#eef6f3",
+        "--st-bar-highlight": "#f0c477",
+        "--st-panel-border": "rgb(148 80 15 / 0.35)",
+        "--st-radius": "0.75rem",
+        "--st-font-display": "'Cinzel', Georgia, serif",
+        "--st-background": "radial-gradient(120% 60% at 50% 100%, rgb(226 178 106 / 0.45), transparent 70%)"
+      },
+      "dark": {
+        "--st-paper": "#e9f1ee",
+        "--st-night": "#0c1a21",
+        "--st-raised": "#132730",
+        "--st-accent": "#17a589",
+        "--st-accent-text": "#5fd6bd",
+        "--st-on-accent": "#04130f",
+        "--st-highlight": "#eab765",
+        "--st-on-highlight": "#201303",
+        "--st-bar": "#081217",
+        "--st-bar-text": "#e9f1ee",
+        "--st-bar-highlight": "#f0c477",
+        "--st-panel-border": "rgb(95 214 189 / 0.3)",
+        "--st-radius": "0.75rem",
+        "--st-font-display": "'Cinzel', Georgia, serif",
+        "--st-background": "radial-gradient(120% 60% at 50% 100%, rgb(23 165 137 / 0.18), transparent 70%)"
+      }
+    }
+  ],
+  "categories": {
+    "glass-desert": {
+      "name": {
+        "pt-BR": "Deserto de Vidro",
+        "en": "Glass Desert"
+      },
+      "order": 0
+    },
+    "caravan": {
+      "name": {
+        "pt-BR": "Armas de Areeiro",
+        "en": "Sandcraft Weapons"
+      },
+      "order": 1
+    },
+    "prism": {
+      "name": {
+        "pt-BR": "De Prisma",
+        "en": "Prism"
+      },
+      "order": 1
+    },
+    "hulls": {
+      "pt-BR": "Cascos",
+      "en": "Hulls"
+    },
+    "sandcraft": {
+      "pt-BR": "Areeiros",
+      "en": "Sandcraft"
+    }
+  },
+  "branch": [
+    "glass-desert"
+  ],
+  "rules": {
+    "grades": {
+      "scale": [
+        {
+          "id": "common",
+          "name": {
+            "pt-BR": "Comum",
+            "en": "Common"
+          },
+          "value": 1,
+          "price": 200,
+          "rank": "novice"
+        },
+        {
+          "id": "fine",
+          "name": {
+            "pt-BR": "Refinado",
+            "en": "Fine"
+          },
+          "value": 1,
+          "price": 1000,
+          "rank": "novice"
+        },
+        {
+          "id": "masterwork",
+          "name": {
+            "pt-BR": "Obra-prima",
+            "en": "Masterwork"
+          },
+          "value": 2,
+          "price": 5000,
+          "rank": "seasoned"
+        }
+      ]
+    },
+    "fittings": [
+      {
+        "id": "spark",
+        "name": {
+          "pt-BR": "Peças de faísca",
+          "en": "Spark parts"
+        },
+        "part": {
+          "type": "gear",
+          "tag": "peca-de-faisca"
+        },
+        "hosts": [
+          {
+            "type": "weapon",
+            "tag": "faisca"
+          }
+        ],
+        "maxGrade": "fine"
+      }
+    ],
+    "builds": [
+      {
+        "id": "sandcraft",
+        "name": {
+          "pt-BR": "Areeiros",
+          "en": "Sandcraft"
+        },
+        "base": {
+          "name": {
+            "pt-BR": "Casco",
+            "en": "Hull"
+          },
+          "match": {
+            "prefix": "craft-hull"
+          }
+        },
+        "ready": {
+          "match": {
+            "prefix": "craft"
+          }
+        },
+        "scale": [
+          {
+            "id": "light",
+            "name": {
+              "pt-BR": "Leve",
+              "en": "Light"
+            },
+            "base": "craft-hull:light-hull"
+          },
+          {
+            "id": "heavy",
+            "name": {
+              "pt-BR": "Pesado",
+              "en": "Heavy"
+            },
+            "base": "craft-hull:heavy-hull"
+          }
+        ],
+        "parts": [
+          {
+            "id": "weapon",
+            "name": {
+              "pt-BR": "Armas",
+              "en": "Weapons"
+            },
+            "match": {
+              "prefix": "craft-weapon"
+            },
+            "price": {
+              "field": "cost"
+            }
+          },
+          {
+            "id": "mod",
+            "name": {
+              "pt-BR": "Peças",
+              "en": "Parts"
+            },
+            "match": {
+              "prefix": "craft-mod"
+            },
+            "single": true,
+            "price": {
+              "field": "baseCost",
+              "timesBase": "multiplier"
+            }
+          }
+        ],
+        "limits": [
+          {
+            "id": "points",
+            "name": {
+              "pt-BR": "Pontos de Peça",
+              "en": "Part Points"
+            },
+            "short": {
+              "pt-BR": "Pts",
+              "en": "Pts"
+            },
+            "total": "points",
+            "parts": [
+              "mod"
+            ],
+            "uses": "points"
+          },
+          {
+            "id": "mounts",
+            "name": {
+              "pt-BR": "Suportes de Arma",
+              "en": "Weapon Mounts"
+            },
+            "total": "mounts",
+            "parts": [
+              "weapon"
+            ],
+            "extra": [
+              {
+                "key": "craft-mod:extra-mount",
+                "add": 1
+              }
+            ]
+          }
+        ],
+        "stats": [
+          "size",
+          "handling",
+          "topSpeed",
+          "toughness",
+          "wounds",
+          "crew"
+        ]
+      }
+    ],
+    "trackers": [
+      {
+        "id": "fracture",
+        "name": {
+          "pt-BR": "Fissura",
+          "en": "Fracture"
+        },
+        "min": 0,
+        "max": 5,
+        "when": [
+          {
+            "prefix": "arcane-background"
+          }
+        ],
+        "rule": "rule:fracture"
+      }
+    ],
+    "powerSources": [
+      {
+        "id": "glass",
+        "name": {
+          "pt-BR": "Vidromancia",
+          "en": "Glassmancy"
+        },
+        "skill": "skill:glassmancy"
+      }
+    ],
+    "labels": {
+      "ember": {
+        "pt-BR": "Brasa",
+        "en": "Ember"
+      },
+      "prism": {
+        "pt-BR": "Prisma",
+        "en": "Prism"
+      },
+      "exemplo": {
+        "pt-BR": "Exemplo",
+        "en": "Example"
+      },
+      "exploracao": {
+        "pt-BR": "Exploração",
+        "en": "Exploration"
+      },
+      "magico": {
+        "pt-BR": "Mágico",
+        "en": "Magic"
+      },
+      "oficio": {
+        "pt-BR": "Ofício",
+        "en": "Craft"
+      },
+      "fisico": {
+        "pt-BR": "Físico",
+        "en": "Physical"
+      },
+      "heroismo": {
+        "pt-BR": "Heroísmo",
+        "en": "Heroism"
+      },
+      "corpo-a-corpo": {
+        "pt-BR": "Corpo a corpo",
+        "en": "Melee"
+      },
+      "distancia": {
+        "pt-BR": "À distância",
+        "en": "Ranged"
+      },
+      "faisca": {
+        "pt-BR": "Faísca",
+        "en": "Spark"
+      },
+      "vestivel": {
+        "pt-BR": "Vestível",
+        "en": "Wearable"
+      },
+      "peca-de-faisca": {
+        "pt-BR": "Peça de faísca",
+        "en": "Spark part"
+      },
+      "peca-de-areeiro": {
+        "pt-BR": "Peça de areeiro",
+        "en": "Sandcraft part"
+      },
+      "areeiro": {
+        "pt-BR": "Areeiro",
+        "en": "Sandcraft"
+      },
+      "veiculo": {
+        "pt-BR": "Veículo",
+        "en": "Vehicle"
+      },
+      "casco": {
+        "pt-BR": "Casco",
+        "en": "Hull"
+      },
+      "propriedade": {
+        "pt-BR": "Propriedade",
+        "en": "Property"
+      },
+      "personagem-pronto": {
+        "pt-BR": "Personagem pronto",
+        "en": "Ready-made character"
+      }
+    }
+  },
+  "entries": [
+    {
+      "type": "rule",
+      "key": "rule:welcome-to-the-example-book",
+      "id": "rule.welcome-to-the-example-book",
+      "name": {
+        "pt-BR": "Bem-vindo ao Livro Exemplo",
+        "en": "Welcome to the Example Book"
+      },
+      "category": "setting",
+      "summary": {
+        "pt-BR": "Um passeio pelo que um livro pode fazer no SavageTools.",
+        "en": "A tour of what a book can do in SavageTools."
+      },
+      "description": {
+        "pt-BR": "Este livro é um cenário inventado, feito para experimentar o aplicativo. Ele some sozinho quando você adiciona um livro de verdade.\n\nExperimente:\n· Abra Bestiário, escolha Ilka, Batedora das Dunas e use \"Criar ficha de personagem\".\n· Na ficha, adicione Pele de Quartzo ou Passo Leve e veja os valores mudarem. Troque Sussurros entre Menor e Maior.\n· Adicione Mestre de Ofício e escolha uma perícia no menu que aparece.\n· Entre no modo de jogo, role uma perícia, gaste um Bene e segure qualquer item por um segundo.\n· Em Combate, toque em Ação, ponha Correr e Ataque Selvagem na fila e execute o turno.\n· Use \"Exportar ficha\": as propriedades Cortante e Refletora vão para a página de termos.\n· Em Equipamento, abra Areeiros, monte um veículo e ponha uma arte nele. Ele aparece também em Personagens.\n· Passe o mouse em Armas › Deserto de Vidro: essa árvore é desenhada pelo livro (branch, categories e path).\n· Em Encontros, junte o Golem de Brasas e a Lança do Meio-Dia.",
+        "en": "This book is an invented setting, made to try the app out. It goes away by itself when you add a real book.\n\nTry this:\n· Open the Bestiary, pick Ilka, Dune Scout and use \"Create character sheet\".\n· On the sheet, add Quartz Skin or Light Step and watch the numbers change. Switch Whispers between Minor and Major.\n· Add Master of a Craft and pick a skill in the menu that shows up.\n· Enter play mode, roll a skill, spend a Benny and hold any item for a second.\n· Under Combat, tap Action, queue Run and Wild Attack and take the turn.\n· Use \"Export sheet\": the Keen and Mirrored properties go to the page of terms.\n· Under Gear, open Sandcraft, put a vehicle together and give it a picture. It shows up under Characters too.\n· Hover over Weapons › Glass Desert: the book draws that tree (branch, categories and path).\n· In Encounters, gather the Ember Golem and the Noon Lance."
+      },
+      "tags": [
+        "exemplo"
+      ]
+    },
+    {
+      "type": "rule",
+      "key": "rule:eras-of-the-glass-desert",
+      "id": "rule.eras-of-the-glass-desert",
+      "name": {
+        "pt-BR": "Eras do Deserto de Vidro",
+        "en": "Eras of the Glass Desert"
+      },
+      "category": "setting",
+      "summary": {
+        "pt-BR": "As duas épocas do cenário.",
+        "en": "The two ages of the setting."
+      },
+      "description": {
+        "pt-BR": "ERA DAS BRASAS: os vulcões ainda ardem e os cindricos governam as rotas.\nERA DO VIDRO: a areia derreteu, as cidades viraram cristal e os areeiros cruzam o deserto.",
+        "en": "AGE OF EMBERS: the volcanoes still burn and the Cindric rule the routes.\nAGE OF GLASS: the sand has melted, cities turned to crystal and sandcraft cross the desert."
+      },
+      "fields": {
+        "eras": [
+          {
+            "code": "EB",
+            "name": {
+              "pt-BR": "Era das Brasas",
+              "en": "Age of Embers"
+            }
+          },
+          {
+            "code": "EV",
+            "name": {
+              "pt-BR": "Era do Vidro",
+              "en": "Age of Glass"
+            }
+          }
+        ]
+      },
+      "tags": [
+        "exploracao"
+      ]
+    },
+    {
+      "type": "ancestry",
+      "key": "ancestry:cindric",
+      "id": "ancestry.cindric",
+      "name": {
+        "pt-BR": "Cindrico",
+        "en": "Cindric"
+      },
+      "summary": {
+        "pt-BR": "Povo de pele de cinza nascido perto de vulcões.",
+        "en": "Ash-skinned people born near volcanoes."
+      },
+      "description": {
+        "pt-BR": "BRASA INTERIOR: Começa com Espírito d6.\nRESISTÊNCIA AO CALOR: Soma +2 para resistir a calor e fogo.\nSOPRO DE BRASA: Uma vez por encontro, sopra brasas em Cone e causa 2d4 de dano.\nFRÁGIL AO FRIO: Sofre -2 para resistir a frio.",
+        "en": "INNER EMBER: Starts with Spirit d6.\nHEAT RESISTANCE: Adds +2 to resist heat and fire.\nEMBER BREATH: Once per encounter, breathes embers in a Cone for 2d4 damage.\nBRITTLE TO COLD: Subtracts 2 when resisting cold."
+      },
+      "fields": {
+        "traits": [
+          {
+            "code": "spirit",
+            "value": 2,
+            "name": {
+              "pt-BR": "BRASA INTERIOR",
+              "en": "INNER EMBER"
+            },
+            "effects": [
+              {
+                "stat": "start",
+                "trait": "Espírito",
+                "set": "d6"
+              }
+            ]
+          },
+          {
+            "code": "heat",
+            "value": 1,
+            "name": {
+              "pt-BR": "RESISTÊNCIA AO CALOR",
+              "en": "HEAT RESISTANCE"
+            },
+            "effects": [
+              {
+                "stat": "any-roll",
+                "add": 2,
+                "when": "situation",
+                "text": {
+                  "pt-BR": "para resistir a calor e fogo",
+                  "en": "to resist heat and fire"
+                }
+              }
+            ]
+          },
+          {
+            "code": "breath",
+            "value": 1,
+            "name": {
+              "pt-BR": "SOPRO DE BRASA",
+              "en": "EMBER BREATH"
+            }
+          },
+          {
+            "code": "cold",
+            "value": -1,
+            "name": {
+              "pt-BR": "FRÁGIL AO FRIO",
+              "en": "BRITTLE TO COLD"
+            },
+            "effects": [
+              {
+                "stat": "any-roll",
+                "add": -2,
+                "when": "situation",
+                "text": {
+                  "pt-BR": "para resistir a frio",
+                  "en": "to resist cold"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "tags": [
+        "cinzas"
+      ]
+    },
+    {
+      "type": "ancestry",
+      "key": "ancestry:glassborn",
+      "id": "ancestry.glassborn",
+      "name": {
+        "pt-BR": "Vidrento",
+        "en": "Glassborn"
+      },
+      "summary": {
+        "pt-BR": "Seres translúcidos moldados a partir de areia encantada.",
+        "en": "Translucent beings shaped from enchanted sand."
+      },
+      "description": {
+        "pt-BR": "CORPO CRISTALINO: A pele facetada concede Armadura +2.\nDEDOS DE CACO: As mãos são armas naturais que causam For+d4.\nOFÍCIO DE ORIGEM: Começa com d6 em Consertar, Furtividade ou Perceber, à escolha.\nQUEBRADIÇO: Resistência -1.\nPASSO CURTO: Movimentação -1 e dado de corrida um tipo menor.",
+        "en": "CRYSTALLINE BODY: The faceted skin grants Armor +2.\nSHARD FINGERS: Their hands are natural weapons that cause Str+d4.\nBIRTH CRAFT: Starts with d6 in Repair, Stealth or Notice, their choice.\nBREAKABLE: Toughness -1.\nSHORT STRIDE: Pace -1 and running die one type lower."
+      },
+      "fields": {
+        "traits": [
+          {
+            "code": "crystal",
+            "value": 2,
+            "name": {
+              "pt-BR": "CORPO CRISTALINO",
+              "en": "CRYSTALLINE BODY"
+            },
+            "effects": [
+              {
+                "stat": "naturalArmor",
+                "add": 2
+              }
+            ]
+          },
+          {
+            "code": "shards",
+            "value": 1,
+            "name": {
+              "pt-BR": "DEDOS DE CACO",
+              "en": "SHARD FINGERS"
+            },
+            "effects": [
+              {
+                "stat": "natural",
+                "set": "d4"
+              }
+            ]
+          },
+          {
+            "code": "craft",
+            "value": 1,
+            "name": {
+              "pt-BR": "OFÍCIO DE ORIGEM",
+              "en": "BIRTH CRAFT"
+            },
+            "choose": [
+              "Consertar",
+              "Furtividade",
+              "Perceber"
+            ],
+            "die": 6
+          },
+          {
+            "code": "brittle",
+            "value": -1,
+            "name": {
+              "pt-BR": "QUEBRADIÇO",
+              "en": "BREAKABLE"
+            },
+            "effects": [
+              {
+                "stat": "toughness",
+                "add": -1
+              }
+            ]
+          },
+          {
+            "code": "slow",
+            "value": -1,
+            "name": {
+              "pt-BR": "PASSO CURTO",
+              "en": "SHORT STRIDE"
+            },
+            "effects": [
+              {
+                "stat": "pace",
+                "add": -1
+              },
+              {
+                "stat": "running",
+                "add": -1
+              }
+            ]
+          }
+        ],
+        "era": [
+          "EV"
+        ]
+      },
+      "tags": [
+        "vidro"
+      ]
+    },
+    {
+      "type": "edge",
+      "key": "arcane-background:glassmancy",
+      "id": "arcane-background.glassmancy",
+      "name": {
+        "pt-BR": "Antecedente Arcano (Vidromancia)",
+        "en": "Arcane Background (Glassmancy)"
+      },
+      "category": "arcane-background",
+      "rank": "novice",
+      "requirements": {
+        "pt-BR": "Novato",
+        "en": "Novice"
+      },
+      "summary": {
+        "pt-BR": "Molda luz e areia com a vontade.",
+        "en": "Shapes light and sand with sheer will."
+      },
+      "description": {
+        "pt-BR": "PERÍCIA ARCANA: Vidromancia (Astúcia). PODERES INICIAIS: 2. PONTOS DE PODER: 10. Uma Falha Crítica ao ativar um poder soma 1 de Fissura.",
+        "en": "ARCANE SKILL: Glassmancy (Smarts). STARTING POWERS: 2. POWER POINTS: 10. A Critical Failure when activating a power adds 1 Fracture."
+      },
+      "fields": {
+        "req": [
+          {
+            "rank": "novice"
+          }
+        ]
+      },
+      "tags": [
+        "vidro",
+        "magico"
+      ]
+    },
+    {
+      "type": "edge",
+      "key": "edge:ember-heir",
+      "id": "edge.ember-heir",
+      "name": {
+        "pt-BR": "Herdeiro das Brasas",
+        "en": "Ember Heir"
+      },
+      "category": "background",
+      "rank": "novice",
+      "requirements": {
+        "pt-BR": "Novato, Espírito d6+",
+        "en": "Novice, Spirit d6+"
+      },
+      "summary": {
+        "pt-BR": "Resiste a fogo e não teme as chamas.",
+        "en": "Resists fire and does not fear the flames."
+      },
+      "description": {
+        "pt-BR": "Soma +2 para resistir a fogo e +1 em rolagens de Espírito para manter a calma em um incêndio.",
+        "en": "Adds +2 to resist fire and +1 to Spirit rolls to stay calm in a blaze."
+      },
+      "fields": {
+        "req": [
+          {
+            "rank": "novice"
+          },
+          {
+            "trait": [
+              "Espírito"
+            ],
+            "die": 6
+          }
+        ],
+        "effects": [
+          {
+            "stat": "any-roll",
+            "add": 2,
+            "when": "situation",
+            "text": {
+              "pt-BR": "para resistir a fogo",
+              "en": "to resist fire"
+            }
+          },
+          {
+            "stat": "roll",
+            "trait": "Espírito",
+            "add": 1,
+            "when": "situation",
+            "text": {
+              "pt-BR": "em um incêndio",
+              "en": "in a blaze"
+            }
+          }
+        ]
+      },
+      "tags": [
+        "cinzas",
+        "fogo"
+      ]
+    },
+    {
+      "type": "edge",
+      "key": "edge:quartz-skin",
+      "id": "edge.quartz-skin",
+      "name": {
+        "pt-BR": "Pele de Quartzo",
+        "en": "Quartz Skin"
+      },
+      "category": "background",
+      "rank": "novice",
+      "requirements": {
+        "pt-BR": "Novato, Vigor d8+",
+        "en": "Novice, Vigor d8+"
+      },
+      "summary": {
+        "pt-BR": "O corpo endurece como pedra.",
+        "en": "The body hardens like stone."
+      },
+      "description": {
+        "pt-BR": "Recebe Resistência +1 e aguenta um Ferimento a mais antes de ficar Incapacitado.",
+        "en": "Gains Toughness +1 and takes one more Wound before being Incapacitated."
+      },
+      "fields": {
+        "req": [
+          {
+            "rank": "novice"
+          },
+          {
+            "trait": [
+              "Vigor"
+            ],
+            "die": 8
+          }
+        ],
+        "effects": [
+          {
+            "stat": "toughness",
+            "add": 1
+          },
+          {
+            "stat": "wounds",
+            "add": 1
+          }
+        ]
+      },
+      "tags": [
+        "vidro",
+        "defesa"
+      ]
+    },
+    {
+      "type": "edge",
+      "key": "edge:light-step",
+      "id": "edge.light-step",
+      "name": {
+        "pt-BR": "Passo Leve",
+        "en": "Light Step"
+      },
+      "category": "combat",
+      "rank": "novice",
+      "requirements": {
+        "pt-BR": "Novato, Agilidade d6+",
+        "en": "Novice, Agility d6+"
+      },
+      "summary": {
+        "pt-BR": "Corre sobre a areia sem afundar.",
+        "en": "Runs over sand without sinking."
+      },
+      "description": {
+        "pt-BR": "Movimentação +2 e dado de corrida um tipo maior. Sem armadura no tronco, recebe também Aparar +1.",
+        "en": "Pace +2 and running die one type higher. Without torso armor, also gains Parry +1."
+      },
+      "fields": {
+        "req": [
+          {
+            "rank": "novice"
+          },
+          {
+            "trait": [
+              "Agilidade"
+            ],
+            "die": 6
+          }
+        ],
+        "effects": [
+          {
+            "stat": "pace",
+            "add": 2
+          },
+          {
+            "stat": "running",
+            "add": 1
+          },
+          {
+            "stat": "parry",
+            "add": 1,
+            "when": "unarmored"
+          }
+        ]
+      },
+      "tags": [
+        "movimento"
+      ]
+    },
+    {
+      "type": "edge",
+      "key": "edge:iron-guard",
+      "id": "edge.iron-guard",
+      "name": {
+        "pt-BR": "Guarda de Ferro",
+        "en": "Iron Guard"
+      },
+      "category": "combat",
+      "rank": "seasoned",
+      "requirements": {
+        "pt-BR": "Experiente, Lutar d8+",
+        "en": "Seasoned, Fighting d8+"
+      },
+      "summary": {
+        "pt-BR": "Aparar +1, e mais ao defender aliados.",
+        "en": "Parry +1, and more when defending allies."
+      },
+      "description": {
+        "pt-BR": "Recebe Aparar +1. Adjacente a um aliado, recebe mais +1.",
+        "en": "Gains Parry +1. While next to an ally, gains another +1."
+      },
+      "fields": {
+        "req": [
+          {
+            "rank": "seasoned"
+          },
+          {
+            "trait": [
+              "Lutar"
+            ],
+            "die": 8
+          }
+        ],
+        "effects": [
+          {
+            "stat": "parry",
+            "add": 1
+          },
+          {
+            "stat": "parry",
+            "add": 1,
+            "when": "situation",
+            "text": {
+              "pt-BR": "adjacente a um aliado",
+              "en": "next to an ally"
+            }
+          }
+        ]
+      },
+      "tags": [
+        "defesa"
+      ]
+    },
+    {
+      "type": "edge",
+      "key": "edge:honeyed-voice",
+      "id": "edge.honeyed-voice",
+      "name": {
+        "pt-BR": "Voz de Mel",
+        "en": "Honeyed Voice"
+      },
+      "category": "social",
+      "rank": "novice",
+      "requirements": {
+        "pt-BR": "Novato, Persuadir d6+",
+        "en": "Novice, Persuasion d6+"
+      },
+      "summary": {
+        "pt-BR": "Encanta na primeira conversa.",
+        "en": "Charming at first sight."
+      },
+      "description": {
+        "pt-BR": "Soma +1 em Persuadir, ou +2 ao falar com alguém pela primeira vez.",
+        "en": "Adds +1 to Persuasion, or +2 when talking to someone for the first time."
+      },
+      "fields": {
+        "req": [
+          {
+            "rank": "novice"
+          },
+          {
+            "trait": [
+              "Persuadir"
+            ],
+            "die": 6
+          }
+        ],
+        "effects": [
+          {
+            "stat": "roll",
+            "trait": "Persuadir",
+            "add": 1
+          },
+          {
+            "stat": "roll",
+            "trait": "Persuadir",
+            "add": 1,
+            "when": "situation",
+            "text": {
+              "pt-BR": "na primeira conversa",
+              "en": "in the first conversation"
+            }
+          }
+        ]
+      },
+      "tags": [
+        "social"
+      ]
+    },
+    {
+      "type": "edge",
+      "key": "edge:wanderer-s-luck",
+      "id": "edge.wanderer-s-luck",
+      "name": {
+        "pt-BR": "Sorte de Andarilho",
+        "en": "Wanderer's Luck"
+      },
+      "category": "background",
+      "rank": "novice",
+      "requirements": {
+        "pt-BR": "Novato",
+        "en": "Novice"
+      },
+      "summary": {
+        "pt-BR": "Começa cada sessão com um Bene a mais.",
+        "en": "Starts each session with one more Benny."
+      },
+      "description": {
+        "pt-BR": "Começa cada sessão com um Bene adicional.",
+        "en": "Starts each session with one additional Benny."
+      },
+      "fields": {
+        "req": [
+          {
+            "rank": "novice"
+          }
+        ],
+        "effects": [
+          {
+            "stat": "bennies",
+            "add": 1
+          }
+        ]
+      },
+      "tags": [
+        "exploracao"
+      ]
+    },
+    {
+      "type": "edge",
+      "key": "edge:master-of-a-craft",
+      "id": "edge.master-of-a-craft",
+      "name": {
+        "pt-BR": "Mestre de Ofício",
+        "en": "Master of a Craft"
+      },
+      "category": "professional",
+      "rank": "novice",
+      "requirements": {
+        "pt-BR": "Novato, d8+ em Consertar, Curar ou Sobrevivência",
+        "en": "Novice, d8+ in Repair, Healing or Survival"
+      },
+      "summary": {
+        "pt-BR": "Escolhe uma perícia e a domina.",
+        "en": "Picks a skill and masters it."
+      },
+      "description": {
+        "pt-BR": "Escolha um OFÍCIO. A perícia ligada a ele recebe +2. Pode pegar esta Vantagem mais de uma vez, com outro ofício.",
+        "en": "Choose a CRAFT. The skill tied to it gains +2. This Edge may be taken more than once, with another craft."
+      },
+      "fields": {
+        "req": [
+          {
+            "rank": "novice"
+          },
+          {
+            "any": [
+              {
+                "trait": [
+                  "Consertar"
+                ],
+                "die": 8
+              },
+              {
+                "trait": [
+                  "Curar"
+                ],
+                "die": 8
+              },
+              {
+                "trait": [
+                  "Sobrevivência"
+                ],
+                "die": 8
+              }
+            ]
+          }
+        ],
+        "optionList": "rule:crafts"
+      },
+      "tags": [
+        "oficio"
+      ]
+    },
+    {
+      "type": "rule",
+      "key": "rule:crafts",
+      "id": "rule.crafts",
+      "name": {
+        "pt-BR": "Ofícios",
+        "en": "Crafts"
+      },
+      "category": "character-creation",
+      "summary": {
+        "pt-BR": "Escolhas de Mestre de Ofício.",
+        "en": "Choices for Master of a Craft."
+      },
+      "description": {
+        "pt-BR": "Cada ofício melhora uma perícia.",
+        "en": "Each craft improves one skill."
+      },
+      "fields": {
+        "options": [
+          {
+            "key": "glassblower",
+            "name": {
+              "pt-BR": "Soprador de Vidro",
+              "en": "Glassblower"
+            },
+            "text": {
+              "pt-BR": "Soma +2 em Consertar.",
+              "en": "Adds +2 to Repair."
+            },
+            "effects": [
+              {
+                "stat": "roll",
+                "trait": "Consertar",
+                "add": 2
+              }
+            ]
+          },
+          {
+            "key": "herbalist",
+            "name": {
+              "pt-BR": "Herbalista de Cinzas",
+              "en": "Ash Herbalist"
+            },
+            "text": {
+              "pt-BR": "Soma +2 em Curar.",
+              "en": "Adds +2 to Healing."
+            },
+            "effects": [
+              {
+                "stat": "roll",
+                "trait": "Curar",
+                "add": 2
+              }
+            ]
+          },
+          {
+            "key": "pathfinder",
+            "name": {
+              "pt-BR": "Guia de Caravana",
+              "en": "Caravan Guide"
+            },
+            "text": {
+              "pt-BR": "Soma +2 em Sobrevivência.",
+              "en": "Adds +2 to Survival."
+            },
+            "effects": [
+              {
+                "stat": "roll",
+                "trait": "Sobrevivência",
+                "add": 2
+              }
+            ]
+          },
+          {
+            "key": "glass-arm",
+            "name": {
+              "pt-BR": "Braço de Vidro",
+              "en": "Glass Arm"
+            },
+            "rank": "seasoned",
+            "text": {
+              "pt-BR": "A Força sobe um tipo de dado.",
+              "en": "Strength goes up one die type."
+            },
+            "effects": [
+              {
+                "stat": "attribute",
+                "trait": "Força",
+                "add": 1
+              }
+            ]
+          }
+        ]
+      },
+      "tags": [
+        "oficio"
+      ],
+      "autolink": false
+    },
+    {
+      "type": "edge",
+      "key": "edge:light-reserve",
+      "id": "edge.light-reserve",
+      "name": {
+        "pt-BR": "Reserva de Luz",
+        "en": "Light Reserve"
+      },
+      "category": "power",
+      "rank": "novice",
+      "requirements": {
+        "pt-BR": "Novato, Antecedente Arcano (Vidromancia)",
+        "en": "Novice, Arcane Background (Glassmancy)"
+      },
+      "summary": {
+        "pt-BR": "Mais 5 Pontos de Poder.",
+        "en": "5 more Power Points."
+      },
+      "description": {
+        "pt-BR": "Recebe 5 Pontos de Poder adicionais.",
+        "en": "Gains 5 additional Power Points."
+      },
+      "fields": {
+        "req": [
+          {
+            "rank": "novice"
+          },
+          {
+            "edge": [
+              "arcane-background:glassmancy"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "stat": "pp",
+            "add": 5
+          }
+        ]
+      },
+      "tags": [
+        "magico"
+      ]
+    },
+    {
+      "type": "hindrance",
+      "key": "hindrance:hoarder",
+      "id": "hindrance.hoarder",
+      "name": {
+        "pt-BR": "Colecionador",
+        "en": "Hoarder"
+      },
+      "category": "minor",
+      "summary": {
+        "pt-BR": "Não larga nada.",
+        "en": "Lets go of nothing."
+      },
+      "description": {
+        "pt-BR": "Não consegue abandonar itens e sofre -1 em Espírito para deixar um tesouro para trás.",
+        "en": "Cannot part with things and subtracts 1 from Spirit rolls to leave a treasure behind."
+      },
+      "fields": {
+        "effects": [
+          {
+            "stat": "roll",
+            "trait": "Espírito",
+            "add": -1,
+            "when": "situation",
+            "text": {
+              "pt-BR": "para deixar um tesouro para trás",
+              "en": "to leave a treasure behind"
+            }
+          }
+        ]
+      },
+      "tags": [
+        "social"
+      ]
+    },
+    {
+      "type": "hindrance",
+      "key": "hindrance:blood-oath",
+      "id": "hindrance.blood-oath",
+      "name": {
+        "pt-BR": "Juramento de Sangue",
+        "en": "Blood Oath"
+      },
+      "category": "major",
+      "summary": {
+        "pt-BR": "Uma promessa acima da própria vida.",
+        "en": "A promise above one's own life."
+      },
+      "description": {
+        "pt-BR": "Deve cumprir um juramento pessoal, mesmo com risco de vida.",
+        "en": "Must fulfill a personal oath, even at the risk of death."
+      },
+      "tags": [
+        "social"
+      ]
+    },
+    {
+      "type": "hindrance",
+      "key": "hindrance:whispers",
+      "id": "hindrance.whispers",
+      "name": {
+        "pt-BR": "Sussurros",
+        "en": "Whispers"
+      },
+      "category": "minor",
+      "summary": {
+        "pt-BR": "Ouve vozes na areia.",
+        "en": "Hears voices in the sand."
+      },
+      "description": {
+        "pt-BR": "Sofre -1 em Perceber como Complicação Menor, ou -2 como Maior.",
+        "en": "Subtracts 1 from Notice as a Minor Hindrance, or 2 as a Major one."
+      },
+      "fields": {
+        "effects": [
+          {
+            "stat": "roll",
+            "trait": "Perceber",
+            "add": [
+              -1,
+              -2
+            ]
+          }
+        ]
+      },
+      "tags": [
+        "mental"
+      ]
+    },
+    {
+      "type": "hindrance",
+      "key": "hindrance:sand-leg",
+      "id": "hindrance.sand-leg",
+      "name": {
+        "pt-BR": "Perna de Areia",
+        "en": "Sand Leg"
+      },
+      "category": "minor",
+      "summary": {
+        "pt-BR": "Uma perna que falha.",
+        "en": "A leg that gives out."
+      },
+      "description": {
+        "pt-BR": "Movimentação -1 como Complicação Menor, ou -2 como Maior.",
+        "en": "Pace -1 as a Minor Hindrance, or -2 as a Major one."
+      },
+      "fields": {
+        "effects": [
+          {
+            "stat": "pace",
+            "add": [
+              -1,
+              -2
+            ]
+          }
+        ]
+      },
+      "tags": [
+        "fisico"
+      ]
+    },
+    {
+      "type": "skill",
+      "key": "skill:glassmancy",
+      "id": "skill.glassmancy",
+      "name": {
+        "pt-BR": "Vidromancia",
+        "en": "Glassmancy"
+      },
+      "summary": {
+        "pt-BR": "Moldar luz, vidro e cristal.",
+        "en": "Shaping light, glass and crystal."
+      },
+      "description": {
+        "pt-BR": "Perícia arcana do Antecedente Arcano (Vidromancia).",
+        "en": "Arcane skill of Arcane Background (Glassmancy)."
+      },
+      "fields": {
+        "attribute": {
+          "pt-BR": "Astúcia",
+          "en": "Smarts"
+        }
+      },
+      "tags": [
+        "vidro",
+        "magico"
+      ]
+    },
+    {
+      "type": "skill",
+      "key": "skill:ember-taming",
+      "id": "skill.ember-taming",
+      "name": {
+        "pt-BR": "Domar Brasas",
+        "en": "Ember Taming"
+      },
+      "summary": {
+        "pt-BR": "Lidar com chamas e criaturas de fogo.",
+        "en": "Handling flames and creatures of fire."
+      },
+      "description": {
+        "pt-BR": "Controlar pequenas chamas e acalmar criaturas de fogo.",
+        "en": "Controlling small flames and calming creatures of fire."
+      },
+      "fields": {
+        "attribute": {
+          "pt-BR": "Espírito",
+          "en": "Spirit"
+        }
+      },
+      "tags": [
+        "cinzas",
+        "fogo"
+      ]
+    },
+    {
+      "type": "power",
+      "key": "power:ash-mantle",
+      "id": "power.ash-mantle",
+      "name": {
+        "pt-BR": "Manto de Cinzas",
+        "en": "Ash Mantle"
+      },
+      "rank": "novice",
+      "summary": {
+        "pt-BR": "Uma armadura de cinzas flutuantes.",
+        "en": "An armor of floating ash."
+      },
+      "description": {
+        "pt-BR": "Concede Armadura +2, ou +4 com uma ampliação.\n\nModificadores\nFUMAÇA (+1): A cinza obscurece a área ao redor do alvo.\nALVOS ADICIONAIS (+1): Afeta mais um alvo por ponto.",
+        "en": "Grants Armor +2, or +4 with a raise.\n\nModifiers\nSMOKE (+1): The ash obscures the area around the target.\nADDITIONAL RECIPIENTS (+1): Affects one more target per point."
+      },
+      "fields": {
+        "pp": "2",
+        "range": {
+          "pt-BR": "Toque",
+          "en": "Touch"
+        },
+        "duration": "5",
+        "source": "glass",
+        "alignment": "ember",
+        "upgrades": [
+          {
+            "pp": "+2",
+            "rank": "veteran",
+            "text": {
+              "pt-BR": "O manto também queima: quem acertar o alvo corpo a corpo sofre 2d4 de dano.",
+              "en": "The mantle also burns: whoever hits the target in melee takes 2d4 damage."
+            }
+          }
+        ]
+      },
+      "tags": [
+        "cinzas",
+        "defesa"
+      ]
+    },
+    {
+      "type": "power",
+      "key": "power:glass-step",
+      "id": "power.glass-step",
+      "name": {
+        "pt-BR": "Passo de Vidro",
+        "en": "Glass Step"
+      },
+      "rank": "seasoned",
+      "summary": {
+        "pt-BR": "Salto curto entre superfícies reflexivas.",
+        "en": "Short hop between reflective surfaces."
+      },
+      "description": {
+        "pt-BR": "Move-se num instante até 12 quadros entre duas superfícies reflexivas.\n\nModificadores\nLEVAR ALIADO (+2): Leva junto alguém que esteja tocando.",
+        "en": "Moves in an instant up to 12\" between two reflective surfaces.\n\nModifiers\nBRING ALLY (+2): Takes along someone being touched."
+      },
+      "fields": {
+        "pp": "3",
+        "range": {
+          "pt-BR": "Especial",
+          "en": "Special"
+        },
+        "duration": {
+          "pt-BR": "Instantâneo",
+          "en": "Instant"
+        },
+        "source": "glass",
+        "alignment": "prism"
+      },
+      "tags": [
+        "vidro",
+        "movimento"
+      ]
+    },
+    {
+      "type": "power",
+      "key": "power:shard",
+      "id": "power.shard",
+      "name": {
+        "pt-BR": "Estilhaço",
+        "en": "Shard"
+      },
+      "rank": "novice",
+      "summary": {
+        "pt-BR": "Um dardo de vidro certeiro.",
+        "en": "A well-aimed dart of glass."
+      },
+      "description": {
+        "pt-BR": "Causa 2d6 de dano, ou 3d6 com uma ampliação.\n\nModificadores\nPERFURANTE (+1): O dardo recebe PA 2.\nDANO MAIOR (+2): Causa mais um dado de dano.",
+        "en": "Causes 2d6 damage, or 3d6 with a raise.\n\nModifiers\nPIERCING (+1): The dart gains AP 2.\nMORE DAMAGE (+2): Causes one more die of damage."
+      },
+      "fields": {
+        "pp": "1",
+        "range": {
+          "pt-BR": "Astúcia",
+          "en": "Smarts"
+        },
+        "duration": {
+          "pt-BR": "Instantâneo",
+          "en": "Instant"
+        },
+        "damage": "2d6",
+        "source": "glass",
+        "alignment": "prism"
+      },
+      "tags": [
+        "vidro",
+        "ataque"
+      ],
+      "autolink": false
+    },
+    {
+      "type": "weapon",
+      "key": "weapon:obsidian-axe",
+      "id": "weapon.obsidian-axe",
+      "name": {
+        "pt-BR": "Machado de Obsidiana",
+        "en": "Obsidian Axe"
+      },
+      "category": "melee",
+      "fields": {
+        "damage": {
+          "pt-BR": "For+d8",
+          "en": "Str+d8"
+        },
+        "minStr": "d8",
+        "weight": "4",
+        "cost": "350",
+        "notes": {
+          "pt-BR": "Cortante.",
+          "en": "Keen."
+        }
+      },
+      "tags": [
+        "vidro",
+        "corpo-a-corpo"
+      ]
+    },
+    {
+      "type": "weapon",
+      "key": "weapon:dune-blade",
+      "id": "weapon.dune-blade",
+      "name": {
+        "pt-BR": "Lâmina de Duna",
+        "en": "Dune Blade"
+      },
+      "category": "melee",
+      "fields": {
+        "damage": {
+          "pt-BR": "For+d6",
+          "en": "Str+d6"
+        },
+        "minStr": "d6",
+        "weight": "3",
+        "cost": "300",
+        "notes": {
+          "pt-BR": "Aparar +1. Cortante.",
+          "en": "Parry +1. Keen."
+        }
+      },
+      "tags": [
+        "vidro",
+        "corpo-a-corpo"
+      ]
+    },
+    {
+      "type": "weapon",
+      "key": "weapon:silverstring-bow",
+      "id": "weapon.silverstring-bow",
+      "name": {
+        "pt-BR": "Arco de Corda Prateada",
+        "en": "Silverstring Bow"
+      },
+      "category": "ranged",
+      "fields": {
+        "damage": "2d6",
+        "range": "12/24/48",
+        "rof": "1",
+        "minStr": "d6",
+        "weight": "3",
+        "cost": "400"
+      },
+      "tags": [
+        "distancia"
+      ]
+    },
+    {
+      "type": "weapon",
+      "key": "weapon:sparklock-pistol",
+      "id": "weapon.sparklock-pistol",
+      "name": {
+        "pt-BR": "Pistola de Faísca",
+        "en": "Sparklock Pistol"
+      },
+      "category": "firearm",
+      "fields": {
+        "damage": "2d6",
+        "range": "10/20/40",
+        "rof": "1",
+        "shots": "6",
+        "minStr": "d4",
+        "weight": "2",
+        "cost": "250"
+      },
+      "tags": [
+        "faisca",
+        "distancia"
+      ]
+    },
+    {
+      "type": "armor",
+      "key": "armor:glassscale-mail",
+      "id": "armor.glassscale-mail",
+      "name": {
+        "pt-BR": "Cota de Escamas de Vidro",
+        "en": "Glassscale Mail"
+      },
+      "category": "medieval",
+      "fields": {
+        "armor": "3",
+        "minStr": "d8",
+        "weight": "18",
+        "cost": "500",
+        "notes": {
+          "pt-BR": "Refletora.",
+          "en": "Mirrored."
+        }
+      },
+      "tags": [
+        "vidro",
+        "defesa"
+      ]
+    },
+    {
+      "type": "armor",
+      "key": "armor:grey-fiber-vest",
+      "id": "armor.grey-fiber-vest",
+      "name": {
+        "pt-BR": "Colete de Fibra Cinza",
+        "en": "Grey Fiber Vest"
+      },
+      "category": "modern",
+      "fields": {
+        "armor": "2",
+        "minStr": "d6",
+        "weight": "6",
+        "cost": "600",
+        "era": [
+          "EV"
+        ]
+      },
+      "tags": [
+        "defesa"
+      ]
+    },
+    {
+      "type": "gear",
+      "key": "gear:ember-lantern",
+      "id": "gear.ember-lantern",
+      "name": {
+        "pt-BR": "Lanterna de Brasa",
+        "en": "Ember Lantern"
+      },
+      "category": "adventuring",
+      "summary": {
+        "pt-BR": "Luz que não se apaga na chuva.",
+        "en": "A light rain cannot put out."
+      },
+      "description": {
+        "pt-BR": "Ilumina um raio de 6 metros e não se apaga com vento nem água.",
+        "en": "Lights a 6-meter radius and is put out by neither wind nor water."
+      },
+      "fields": {
+        "cost": "50",
+        "weight": "1"
+      },
+      "tags": [
+        "fogo",
+        "exploracao"
+      ]
+    },
+    {
+      "type": "gear",
+      "key": "gear:reflection-flask",
+      "id": "gear.reflection-flask",
+      "name": {
+        "pt-BR": "Frasco de Reflexo",
+        "en": "Reflection Flask"
+      },
+      "category": "magic-item",
+      "summary": {
+        "pt-BR": "Guarda uma imagem para criar um duplo.",
+        "en": "Keeps an image to create a double."
+      },
+      "description": {
+        "pt-BR": "Gaste uma carga para criar uma cópia ilusória sua por 3 rodadas. Tem três cargas por dia.",
+        "en": "Spend a charge to create an illusory copy of yourself for 3 rounds. It has three charges a day."
+      },
+      "fields": {
+        "cost": "300",
+        "weight": "0,5",
+        "charges": {
+          "max": 3,
+          "per": "day"
+        },
+        "effects": []
+      },
+      "tags": [
+        "vidro",
+        "magico"
+      ]
+    },
+    {
+      "type": "gear",
+      "key": "gear:mica-goggles",
+      "id": "gear.mica-goggles",
+      "name": {
+        "pt-BR": "Óculos de Mica",
+        "en": "Mica Goggles"
+      },
+      "category": "magic-item",
+      "summary": {
+        "pt-BR": "Lentes que filtram o brilho do deserto.",
+        "en": "Lenses that filter the desert glare."
+      },
+      "description": {
+        "pt-BR": "Somam o Valor de Grau em Perceber.",
+        "en": "They add the Grade Value to Notice."
+      },
+      "fields": {
+        "cost": "200 – 5.000",
+        "weight": "0,2",
+        "grades": [
+          "common",
+          "fine",
+          "masterwork"
+        ],
+        "slots": 1,
+        "effects": [
+          {
+            "stat": "roll",
+            "add": "G",
+            "trait": "Perceber"
+          }
+        ]
+      },
+      "tags": [
+        "vidro",
+        "vestivel"
+      ]
+    },
+    {
+      "type": "gear",
+      "key": "gear:repeating-spring",
+      "id": "gear.repeating-spring",
+      "name": {
+        "pt-BR": "Mola de Repetição",
+        "en": "Repeating Spring"
+      },
+      "category": "weapon-mods",
+      "subcategory": "firearm",
+      "summary": {
+        "pt-BR": "Peça para armas de faísca.",
+        "en": "A part for spark weapons."
+      },
+      "description": {
+        "pt-BR": "Peça de arma de faísca. Soma 2 tiros por Valor de Grau ao carregador.",
+        "en": "A spark weapon part. Adds 2 shots per Grade Value to the magazine."
+      },
+      "fields": {
+        "cost": "200 – 5.000",
+        "weight": "--",
+        "grades": [
+          "common",
+          "fine",
+          "masterwork"
+        ],
+        "effects": [
+          {
+            "stat": "shots",
+            "add": "2G"
+          }
+        ]
+      },
+      "tags": [
+        "peca-de-faisca"
+      ]
+    },
+    {
+      "type": "gear",
+      "key": "gear:faceted-barrel",
+      "id": "gear.faceted-barrel",
+      "name": {
+        "pt-BR": "Cano Facetado",
+        "en": "Faceted Barrel"
+      },
+      "category": "weapon-mods",
+      "subcategory": "firearm",
+      "summary": {
+        "pt-BR": "Peça para armas de faísca.",
+        "en": "A part for spark weapons."
+      },
+      "description": {
+        "pt-BR": "Peça de arma de faísca. Soma +1 de dano, e a arma passa a ser Cortante.",
+        "en": "A spark weapon part. Adds +1 damage, and the weapon becomes Keen."
+      },
+      "fields": {
+        "cost": "1.000 – 5.000",
+        "weight": "--",
+        "grades": [
+          "fine",
+          "masterwork"
+        ],
+        "effects": [
+          {
+            "stat": "damage",
+            "add": 1
+          },
+          {
+            "stat": "property",
+            "grant": "rule:keen"
+          }
+        ]
+      },
+      "tags": [
+        "peca-de-faisca"
+      ]
+    },
+    {
+      "type": "rule",
+      "key": "rule:keen",
+      "id": "rule.keen",
+      "name": {
+        "pt-BR": "Cortante",
+        "en": "Keen"
+      },
+      "category": "gear-rules",
+      "subcategory": "weapon-properties",
+      "summary": {
+        "pt-BR": "Propriedade de arma.",
+        "en": "Weapon property."
+      },
+      "description": {
+        "pt-BR": "Um alvo Abalado por esta arma também fica Distraído até o fim do próximo turno dele.",
+        "en": "A target Shaken by this weapon is also Distracted until the end of its next turn."
+      },
+      "tags": [
+        "propriedade"
+      ],
+      "autolink": false
+    },
+    {
+      "type": "rule",
+      "key": "rule:mirrored",
+      "id": "rule.mirrored",
+      "name": {
+        "pt-BR": "Refletora",
+        "en": "Mirrored"
+      },
+      "category": "gear-rules",
+      "subcategory": "armor-properties",
+      "summary": {
+        "pt-BR": "Propriedade de armadura.",
+        "en": "Armor property."
+      },
+      "description": {
+        "pt-BR": "Ataques de luz contra quem a veste sofrem -1 no dano.",
+        "en": "Light attacks against the wearer subtract 1 from damage."
+      },
+      "tags": [
+        "propriedade"
+      ],
+      "autolink": false
+    },
+    {
+      "type": "gear",
+      "key": "craft-hull:light-hull",
+      "id": "craft-hull.light-hull",
+      "name": {
+        "pt-BR": "Casco Leve",
+        "en": "Light Hull"
+      },
+      "category": "vehicle-parts",
+      "subcategory": "hulls",
+      "summary": {
+        "pt-BR": "Um ou dois tripulantes, muita areia no rosto.",
+        "en": "A crew of one or two, and sand in the face."
+      },
+      "fields": {
+        "size": "3",
+        "handling": "+2",
+        "topSpeed": "90",
+        "toughness": "9 (2)",
+        "crew": "1+1",
+        "cost": "2000",
+        "wounds": 3,
+        "points": 3,
+        "mounts": 1,
+        "multiplier": 1,
+        "era": [
+          "EV"
+        ]
+      },
+      "tags": [
+        "areeiro",
+        "casco"
+      ]
+    },
+    {
+      "type": "gear",
+      "key": "craft-hull:heavy-hull",
+      "id": "craft-hull.heavy-hull",
+      "name": {
+        "pt-BR": "Casco Pesado",
+        "en": "Heavy Hull"
+      },
+      "category": "vehicle-parts",
+      "subcategory": "hulls",
+      "summary": {
+        "pt-BR": "Leva a caravana inteira.",
+        "en": "Carries the whole caravan."
+      },
+      "fields": {
+        "size": "6",
+        "handling": "0",
+        "topSpeed": "50",
+        "toughness": "14 (4)",
+        "crew": "2+8",
+        "cost": "8000",
+        "wounds": 4,
+        "points": 6,
+        "mounts": 2,
+        "multiplier": 2,
+        "era": [
+          "EV"
+        ]
+      },
+      "tags": [
+        "areeiro",
+        "casco"
+      ]
+    },
+    {
+      "type": "weapon",
+      "key": "craft-weapon:caravan-harpoon",
+      "id": "craft-weapon.caravan-harpoon",
+      "name": {
+        "pt-BR": "Arpão de Caravana",
+        "en": "Caravan Harpoon"
+      },
+      "category": "vehicle-weapon",
+      "path": [
+        "glass-desert",
+        "caravan"
+      ],
+      "fields": {
+        "damage": "3d6",
+        "ap": "4",
+        "range": "15/30/60",
+        "rof": "1",
+        "cost": "500",
+        "era": [
+          "EV"
+        ]
+      },
+      "tags": [
+        "areeiro"
+      ]
+    },
+    {
+      "type": "weapon",
+      "key": "craft-weapon:solar-prism",
+      "id": "craft-weapon.solar-prism",
+      "name": {
+        "pt-BR": "Prisma Solar",
+        "en": "Solar Prism"
+      },
+      "category": "vehicle-weapon",
+      "path": [
+        "glass-desert",
+        "caravan",
+        "prism"
+      ],
+      "fields": {
+        "damage": "3d8",
+        "ap": "6",
+        "range": "30/60/120",
+        "rof": "1",
+        "cost": "1500",
+        "minHull": "heavy",
+        "era": [
+          "EV"
+        ]
+      },
+      "tags": [
+        "areeiro",
+        "vidro"
+      ]
+    },
+    {
+      "type": "gear",
+      "key": "craft-mod:mica-sails",
+      "id": "craft-mod.mica-sails",
+      "name": {
+        "pt-BR": "Velas de Mica",
+        "en": "Mica Sails"
+      },
+      "category": "vehicle-parts",
+      "subcategory": "utility",
+      "summary": {
+        "pt-BR": "Mais velocidade.",
+        "en": "More speed."
+      },
+      "description": {
+        "pt-BR": "Aumenta a Velocidade em 20%.",
+        "en": "Raises Top Speed by 20%."
+      },
+      "fields": {
+        "cost": {
+          "pt-BR": "500 x casco",
+          "en": "500 x hull"
+        },
+        "baseCost": 500,
+        "points": 1,
+        "effects": [
+          {
+            "stat": "topSpeed",
+            "times": 1.2
+          }
+        ],
+        "era": [
+          "EV"
+        ]
+      },
+      "tags": [
+        "areeiro",
+        "peca-de-areeiro"
+      ]
+    },
+    {
+      "type": "gear",
+      "key": "craft-mod:quartz-plates",
+      "id": "craft-mod.quartz-plates",
+      "name": {
+        "pt-BR": "Placas de Quartzo",
+        "en": "Quartz Plates"
+      },
+      "category": "vehicle-parts",
+      "subcategory": "utility",
+      "summary": {
+        "pt-BR": "Mais Resistência.",
+        "en": "More Toughness."
+      },
+      "description": {
+        "pt-BR": "Soma +2 na Resistência.",
+        "en": "Adds +2 to Toughness."
+      },
+      "fields": {
+        "cost": {
+          "pt-BR": "800 x casco",
+          "en": "800 x hull"
+        },
+        "baseCost": 800,
+        "points": 2,
+        "effects": [
+          {
+            "stat": "toughness",
+            "add": 2
+          }
+        ],
+        "era": [
+          "EV"
+        ]
+      },
+      "tags": [
+        "areeiro",
+        "peca-de-areeiro"
+      ]
+    },
+    {
+      "type": "gear",
+      "key": "craft-mod:extra-mount",
+      "id": "craft-mod.extra-mount",
+      "name": {
+        "pt-BR": "Suporte Extra",
+        "en": "Extra Mount"
+      },
+      "category": "vehicle-parts",
+      "subcategory": "utility",
+      "summary": {
+        "pt-BR": "Mais uma arma.",
+        "en": "One more weapon."
+      },
+      "description": {
+        "pt-BR": "Aumenta em 1 os Suportes de Arma.",
+        "en": "Raises Weapon Mounts by 1."
+      },
+      "fields": {
+        "cost": {
+          "pt-BR": "600 x casco",
+          "en": "600 x hull"
+        },
+        "baseCost": 600,
+        "points": 2,
+        "effects": [],
+        "era": [
+          "EV"
+        ]
+      },
+      "tags": [
+        "areeiro",
+        "peca-de-areeiro"
+      ]
+    },
+    {
+      "type": "gear",
+      "key": "craft-mod:precision-rudder",
+      "id": "craft-mod.precision-rudder",
+      "name": {
+        "pt-BR": "Leme de Precisão",
+        "en": "Precision Rudder"
+      },
+      "category": "vehicle-parts",
+      "subcategory": "utility",
+      "summary": {
+        "pt-BR": "Exige Velas de Mica.",
+        "en": "Needs Mica Sails."
+      },
+      "description": {
+        "pt-BR": "Soma +1 na Manobra. Exige Velas de Mica.",
+        "en": "Adds +1 to Handling. Needs Mica Sails."
+      },
+      "fields": {
+        "cost": {
+          "pt-BR": "400 x casco",
+          "en": "400 x hull"
+        },
+        "baseCost": 400,
+        "points": 1,
+        "effects": [
+          {
+            "stat": "handling",
+            "add": 1
+          }
+        ],
+        "requires": [
+          "craft-mod:mica-sails"
+        ],
+        "era": [
+          "EV"
+        ]
+      },
+      "tags": [
+        "areeiro",
+        "peca-de-areeiro"
+      ]
+    },
+    {
+      "type": "gear",
+      "key": "craft:noon-lance",
+      "id": "craft.noon-lance",
+      "name": {
+        "pt-BR": "Lança do Meio-Dia",
+        "en": "Noon Lance"
+      },
+      "category": "vehicles",
+      "subcategory": "sandcraft",
+      "summary": {
+        "pt-BR": "Areeiro de corrida pronto para uso.",
+        "en": "A racing sandcraft, ready to go."
+      },
+      "description": {
+        "pt-BR": "Casco Leve com Velas de Mica, Leme de Precisão e um Arpão de Caravana.",
+        "en": "Light Hull with Mica Sails, Precision Rudder and a Caravan Harpoon."
+      },
+      "fields": {
+        "size": "3",
+        "handling": "+3",
+        "topSpeed": "108",
+        "toughness": "9 (2)",
+        "crew": "1+1",
+        "cost": "3400",
+        "wounds": 3,
+        "assembly": {
+          "hull": "craft-hull:light-hull",
+          "weapons": [
+            {
+              "key": "craft-weapon:caravan-harpoon",
+              "qty": 1
+            }
+          ],
+          "mods": [
+            "craft-mod:mica-sails",
+            "craft-mod:precision-rudder"
+          ]
+        },
+        "era": [
+          "EV"
+        ]
+      },
+      "tags": [
+        "areeiro",
+        "veiculo"
+      ]
+    },
+    {
+      "type": "gear",
+      "key": "gear:armored-wagon",
+      "id": "gear.armored-wagon",
+      "name": {
+        "pt-BR": "Carroça Blindada",
+        "en": "Armored Wagon"
+      },
+      "category": "vehicles",
+      "subcategory": "ground",
+      "summary": {
+        "pt-BR": "Puxada por dois lagartos de cinza.",
+        "en": "Pulled by two ash lizards."
+      },
+      "fields": {
+        "topSpeed": "20",
+        "toughness": "12 (3)",
+        "crew": "1+5",
+        "cost": "2000",
+        "wounds": 3
+      },
+      "tags": [
+        "veiculo"
+      ]
+    },
+    {
+      "type": "rule",
+      "key": "rule:fracture",
+      "id": "rule.fracture",
+      "name": {
+        "pt-BR": "Fissura",
+        "en": "Fracture"
+      },
+      "category": "setting",
+      "summary": {
+        "pt-BR": "O preço da vidromancia.",
+        "en": "The price of glassmancy."
+      },
+      "description": {
+        "pt-BR": "Cada Falha Crítica ao ativar um poder soma 1 de Fissura. Com 3 ou mais, o corpo mostra rachaduras e o personagem sofre -1 em Persuadir. Com 5, vira uma estátua até o próximo amanhecer. Uma noite de descanso remove 1.",
+        "en": "Each Critical Failure when activating a power adds 1 Fracture. At 3 or more, the body shows cracks and the character subtracts 1 from Persuasion. At 5, they turn into a statue until the next dawn. A night of rest removes 1."
+      },
+      "tags": [
+        "vidro",
+        "magico"
+      ]
+    },
+    {
+      "type": "rule",
+      "key": "rule:grit-rolls",
+      "id": "rule.grit-rolls",
+      "name": {
+        "pt-BR": "Testes de Fôlego",
+        "en": "Grit Rolls"
+      },
+      "category": "core",
+      "summary": {
+        "pt-BR": "Recuperar-se ao fim da cena.",
+        "en": "Recovering at the end of a scene."
+      },
+      "description": {
+        "pt-BR": "No fim da cena, um personagem com Fadiga rola Vigor. Com um sucesso, remove 1 nível.",
+        "en": "At the end of a scene, a character with Fatigue rolls Vigor. A success removes 1 level."
+      },
+      "tags": [
+        "exploracao"
+      ]
+    },
+    {
+      "type": "rule",
+      "key": "rule:burning-charge",
+      "id": "rule.burning-charge",
+      "name": {
+        "pt-BR": "Investida Ardente",
+        "en": "Burning Charge"
+      },
+      "category": "combat",
+      "summary": {
+        "pt-BR": "Correr e atacar com tudo.",
+        "en": "Run and strike with everything."
+      },
+      "description": {
+        "pt-BR": "Ao correr e atacar no mesmo turno, some +2 no dano e fique Vulnerável até o seu próximo turno.",
+        "en": "When running and attacking in the same turn, add +2 to damage and be Vulnerable until your next turn."
+      },
+      "tags": [
+        "fogo",
+        "combate"
+      ]
+    },
+    {
+      "type": "rule",
+      "key": "rule:heroic-embers",
+      "id": "rule.heroic-embers",
+      "name": {
+        "pt-BR": "Brasas Heroicas",
+        "en": "Heroic Embers"
+      },
+      "category": "setting",
+      "summary": {
+        "pt-BR": "Um Bene a mais para o grupo.",
+        "en": "One more Benny for the group."
+      },
+      "description": {
+        "pt-BR": "O grupo começa cada sessão com 1 Bene comum, que só pode ser gasto em rolagens de Espírito.",
+        "en": "The group starts each session with 1 shared Benny, to be spent only on Spirit rolls."
+      },
+      "tags": [
+        "heroismo"
+      ]
+    },
+    {
+      "type": "rule",
+      "key": "rule:fragile-world",
+      "id": "rule.fragile-world",
+      "name": {
+        "pt-BR": "Mundo Frágil",
+        "en": "Fragile World"
+      },
+      "category": "setting",
+      "summary": {
+        "pt-BR": "Tudo pode quebrar.",
+        "en": "Anything may break."
+      },
+      "description": {
+        "pt-BR": "Uma Falha Crítica também quebra um item à escolha do Mestre.",
+        "en": "A Critical Failure also breaks an item of the GM's choice."
+      },
+      "tags": [
+        "exploracao"
+      ]
+    },
+    {
+      "type": "bestiary",
+      "key": "bestiary:ember-golem",
+      "id": "bestiary.ember-golem",
+      "name": {
+        "pt-BR": "Golem de Brasas",
+        "en": "Ember Golem"
+      },
+      "category": "monsters",
+      "summary": {
+        "pt-BR": "Construto de rocha incandescente.",
+        "en": "A construct of glowing rock."
+      },
+      "description": {
+        "pt-BR": "Uma pilha andante de pedras em brasa, forjada para guardar ruínas.",
+        "en": "A walking pile of burning stones, forged to guard ruins."
+      },
+      "fields": {
+        "wildCard": true,
+        "danger": 4,
+        "attributes": {
+          "pt-BR": "Agilidade d6, Astúcia d4, Espírito d6, Força d12, Vigor d12",
+          "en": "Agility d6, Smarts d4, Spirit d6, Strength d12, Vigor d12"
+        },
+        "skills": {
+          "pt-BR": "Lutar d8, Perceber d6",
+          "en": "Fighting d8, Notice d6"
+        },
+        "pace": "5",
+        "parry": "6",
+        "toughness": "12 (3)",
+        "specialAbilities": {
+          "pt-BR": "Armadura +3: Rocha endurecida.\nCorpo Ardente: Quem o acertar corpo a corpo sofre 1d6 de dano.\nConstruto: Soma +2 para se recuperar de Abalado e é imune a veneno e doença.\nFraqueza (Água): Sofre +4 de dano de ataques de água.\nTamanho 1: Mais alto que um homem.",
+          "en": "Armor +3: Hardened rock.\nBurning Body: Whoever hits it in melee takes 1d6 damage.\nConstruct: Adds +2 to recover from Shaken and is immune to poison and disease.\nWeakness (Water): Takes +4 damage from water attacks.\nSize 1: Taller than a man."
+        },
+        "era": [
+          "EB"
+        ]
+      },
+      "tags": [
+        "cinzas",
+        "construto"
+      ]
+    },
+    {
+      "type": "bestiary",
+      "key": "bestiary:glass-stalker",
+      "id": "bestiary.glass-stalker",
+      "name": {
+        "pt-BR": "Espreitador de Vidro",
+        "en": "Glass Stalker"
+      },
+      "category": "beasts",
+      "summary": {
+        "pt-BR": "Predador quase invisível dos desertos de vidro.",
+        "en": "A nearly invisible predator of the glass deserts."
+      },
+      "description": {
+        "pt-BR": "Uma fera translúcida que caça entre dunas cristalinas.",
+        "en": "A translucent beast that hunts among crystal dunes."
+      },
+      "fields": {
+        "wildCard": false,
+        "danger": 2,
+        "attributes": {
+          "pt-BR": "Agilidade d10, Astúcia d6(A), Espírito d6, Força d8, Vigor d6",
+          "en": "Agility d10, Smarts d6(A), Spirit d6, Strength d8, Vigor d6"
+        },
+        "skills": {
+          "pt-BR": "Atletismo d8, Furtividade d12, Lutar d8, Perceber d8",
+          "en": "Athletics d8, Stealth d12, Fighting d8, Notice d8"
+        },
+        "pace": "8",
+        "parry": "6",
+        "toughness": "5",
+        "specialAbilities": {
+          "pt-BR": "Camuflagem: Soma +2 em Furtividade à luz do dia.\nGarras: For+d6.\nSaltador: Ignora terreno difícil ao correr.",
+          "en": "Camouflage: Adds +2 to Stealth in daylight.\nClaws: Str+d6.\nLeaper: Ignores difficult ground when running."
+        },
+        "era": [
+          "EV"
+        ]
+      },
+      "tags": [
+        "vidro",
+        "predador"
+      ]
+    },
+    {
+      "type": "bestiary",
+      "key": "bestiary:ilka-dune-scout",
+      "id": "bestiary.ilka-dune-scout",
+      "name": {
+        "pt-BR": "Ilka, Batedora das Dunas",
+        "en": "Ilka, Dune Scout"
+      },
+      "category": "ready-characters",
+      "summary": {
+        "pt-BR": "Personagem pronta: crie a ficha com um clique.",
+        "en": "Ready-made character: create the sheet in one click."
+      },
+      "description": {
+        "pt-BR": "Guiou três caravanas pelo deserto e voltou com quatro. Não explica.",
+        "en": "She led three caravans across the desert and came back with four. She will not explain."
+      },
+      "fields": {
+        "wildCard": true,
+        "danger": 1,
+        "attributes": {
+          "pt-BR": "Agilidade d8, Astúcia d6, Espírito d6, Força d6, Vigor d6",
+          "en": "Agility d8, Smarts d6, Spirit d6, Strength d6, Vigor d6"
+        },
+        "skills": {
+          "pt-BR": "Atirar d8, Atletismo d6, Conhecimento Geral d4, Furtividade d6, Lutar d6, Perceber d6, Persuadir d4, Sobrevivência d6, Vidromancia d6",
+          "en": "Shooting d8, Athletics d6, Common Knowledge d4, Stealth d6, Fighting d6, Notice d6, Persuasion d4, Survival d6, Glassmancy d6"
+        },
+        "pace": "8",
+        "parry": "7",
+        "toughness": "5",
+        "ancestry": "ancestry:cindric",
+        "edges": [
+          "arcane-background:glassmancy",
+          "edge:light-step"
+        ],
+        "hindrances": [
+          "hindrance:hoarder",
+          "hindrance:whispers",
+          "hindrance:blood-oath"
+        ],
+        "specialAbilities": {
+          "pt-BR": "Raça: Cindrico.\nComplicações: Colecionador (Menor), Sussurros (Menor), Juramento de Sangue (Maior).\nVantagens: Antecedente Arcano (Vidromancia), Passo Leve.\nPoderes: Estilhaço, Manto de Cinzas. Pontos de Poder: 10.\nEquipamento: Lâmina de Duna, Pistola de Faísca, Lanterna de Brasa, Frasco de Reflexo.",
+          "en": "Race: Cindric.\nHindrances: Hoarder (Minor), Whispers (Minor), Blood Oath (Major).\nEdges: Arcane Background (Glassmancy), Light Step.\nPowers: Shard, Ash Mantle. Power Points: 10.\nGear: Dune Blade, Sparklock Pistol, Ember Lantern, Reflection Flask."
+        },
+        "assembly": {
+          "equipment": [
+            {
+              "key": "weapon:dune-blade",
+              "qty": 1
+            },
+            {
+              "key": "weapon:sparklock-pistol",
+              "qty": 1
+            },
+            {
+              "key": "gear:ember-lantern",
+              "qty": 1
+            },
+            {
+              "key": "gear:reflection-flask",
+              "qty": 1
+            }
+          ]
+        },
+        "era": [
+          "EV"
+        ]
+      },
+      "tags": [
+        "personagem-pronto"
+      ]
+    }
+  ]
+}

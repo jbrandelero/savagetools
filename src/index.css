@@ -1,0 +1,142 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Containers stand off the drawing behind the page. Before the utilities, so what
+   floats over other things keeps its solid color. */
+@layer components {
+  .st-panel {
+    background-color: color-mix(in srgb, #fff 62%, transparent);
+  }
+  :where(.dark) .st-panel {
+    background-color: color-mix(in srgb, var(--st-raised) 78%, transparent);
+  }
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+html {
+  font-family: var(--st-font-body);
+  font-size: var(--st-font-size);
+}
+
+body {
+  margin: 0;
+  /* The app shell owns a viewport-height flex column; scrolling happens inside
+     the main content region, not on the body. */
+  overflow: hidden;
+}
+
+/* What the browser draws by itself also wears the colors of the skin. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent;
+}
+:where(html) {
+  accent-color: var(--st-accent);
+  -webkit-tap-highlight-color: transparent;
+}
+::selection {
+  background: var(--st-accent);
+  color: var(--st-on-accent);
+}
+:where(input, textarea) {
+  caret-color: var(--st-accent-text);
+}
+:where(input, textarea)::placeholder {
+  color: inherit;
+  opacity: 0.7;
+}
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--st-highlight);
+  outline-offset: 2px;
+}
+:where(.st-nav) :where(a, button, input, select):focus-visible {
+  outline-color: var(--st-bar-highlight);
+}
+:where(h1, h2, h3) {
+  text-wrap: balance;
+}
+:where(p, li, dd) {
+  text-wrap: pretty;
+}
+
+/* Fingers need room: 44px for controls outside of running text. */
+@media (pointer: coarse) {
+  :where(.st-app) :where(button, select, input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'])) {
+    min-height: 2.75rem;
+  }
+  :where(.st-app) :where(nav a, .st-main > * > a, .st-main > * > div > a, li > a) {
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  :where(.st-app) summary {
+    padding-block: 0.6rem;
+  }
+  :where(.st-app) :where(p, td, dd) button {
+    min-height: 0;
+  }
+  :where(.st-app) :where(button) {
+    min-width: 2.5rem;
+  }
+}
+
+/* Play mode is used with fingers: nothing to tap is shorter than 44px, and a
+   quick double tap never zooms. `:where` keeps custom CSS in charge. */
+:where(.st-play) :where(button, a, select, input:not([type='checkbox'])) {
+  min-height: 2.75rem;
+  touch-action: manipulation;
+}
+:where(.st-play) :where(button, a) {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The steppers have their own − and +. */
+:where(.st-play) input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+:where(.st-play) input[type='number']::-webkit-inner-spin-button {
+  display: none;
+}
+
+/* A card pulled from the hand turns over as it comes up. */
+@media (prefers-reduced-motion: no-preference) {
+  .st-pulled-card {
+    animation: st-pull-card 0.22s ease-out;
+  }
+}
+
+/* A radial menu opens from its middle. */
+@media (prefers-reduced-motion: no-preference) {
+  .st-radial {
+    animation: st-radial 0.16s ease-out;
+  }
+}
+@keyframes st-radial {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-30deg);
+  }
+}
+
+/* Time left before going on by itself. */
+.st-countdown {
+  animation: st-countdown linear forwards;
+}
+@keyframes st-countdown {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes st-pull-card {
+  from {
+    opacity: 0;
+    transform: perspective(60rem) translateY(3rem) rotateY(-50deg) scale(0.7);
+  }
+}

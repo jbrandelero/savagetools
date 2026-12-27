@@ -1,0 +1,28 @@
+export const companionsEn = {
+  title: 'Companions',
+  empty: 'No one yet. Add another character, a ship or vehicle you built, a creature from the bestiary, or anything from the catalog.',
+  fromMine: 'Character or build…',
+  fromBooks: '+ From the catalog',
+  character: 'Character',
+  build: 'Vehicle or ship',
+  alias: 'Name at the table',
+  missing: 'Not found in this browser or its active books',
+  down: 'out of the fight',
+  edit: 'Edit this sheet',
+  open: 'Play this sheet',
+  openBuild: 'Open in the builder',
+}
+export const companionsPt: typeof companionsEn = {
+  title: 'Companheiros',
+  empty: 'Ninguém ainda. Adicione outro personagem, uma nave ou veículo montado, uma criatura do bestiário ou qualquer coisa do catálogo.',
+  fromMine: 'Personagem ou montagem…',
+  fromBooks: '+ Do catálogo',
+  character: 'Personagem',
+  build: 'Veículo ou nave',
+  alias: 'Nome na mesa',
+  missing: 'Não encontrado neste navegador nem nos livros ativos',
+  down: 'fora de combate',
+  edit: 'Editar esta ficha',
+  open: 'Jogar com esta ficha',
+  openBuild: 'Abrir no montador',
+}

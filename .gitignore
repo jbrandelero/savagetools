@@ -1,0 +1,17 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+.vite
+
+# Source rulebooks stay local — never commit copyrighted material.
+*.pdf
+PDFs/
+
+# Books converted from a PDF are for the owner of the book only.
+*-uso-pessoal.json
