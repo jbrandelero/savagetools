@@ -317,32 +317,46 @@ function Console({
   const rollAttribute = (a: Attribute, extra?: Partial<Rolled>) =>
     trait(tc.attr[a], c.attributes[a], partsFor({ attribute: a }), extra)
 
-  const attack = (w: CharacterWeapon, shots: number) => {
-    const bullets = c.trackAmmo && w.shots > 0 ? bulletsFor(shots) : 0
-    if (bullets > w.ammo) return showToast(tc.noAmmo)
+  const attackParts = (w: CharacterWeapon, shots: number): ModPart[] => {
     const { skill, ref } = attackSkill(c, w)
     const attribute = skill?.attribute ?? catalogSkill(ref)?.attribute ?? 'agility'
-    trait(
-      `${tc.attack}: ${w.name}`,
-      skill?.step ?? 0,
-      [
-        ...partsFor({ attribute, skillRef: ref, skill }),
-        { label: w.name, value: w.effects?.attack ?? 0 },
-        ...situationParts((s) => s.stat === 'attack', w.id),
-        { label: tc.part.recoil, value: shots > 1 ? -2 : 0 },
-        // Only ranged weapons lose accuracy; melee damage is capped instead.
-        {
-          label: tc.part.weapon,
-          value: ref === 'shooting' ? 0 - strengthGap(c, w.minStr) : 0,
-        },
-      ],
-      { count: shots, target: isRanged(w) ? 4 : target },
-    )
+    return [
+      ...partsFor({ attribute, skillRef: ref, skill }),
+      { label: w.name, value: w.effects?.attack ?? 0 },
+      ...situationParts((s) => s.stat === 'attack', w.id),
+      { label: tc.part.recoil, value: shots > 1 ? -2 : 0 },
+      // Only ranged weapons lose accuracy; melee damage is capped instead.
+      {
+        label: tc.part.weapon,
+        value: ref === 'shooting' ? 0 - strengthGap(c, w.minStr) : 0,
+      },
+    ]
+  }
+
+  /** Takes the shots off the magazine; false when there are not enough. */
+  const spendShots = (w: CharacterWeapon, shots: number): boolean => {
+    const bullets = c.trackAmmo && w.shots > 0 ? bulletsFor(shots) : 0
+    if (bullets > w.ammo) {
+      showToast(tc.noAmmo)
+      return false
+    }
     if (bullets)
       update(c.id, (x) => ({
         ...x,
         weapons: x.weapons.map((y) => (y.id === w.id ? { ...y, ammo: y.ammo - bullets } : y)),
       }))
+    return true
+  }
+
+  const attack = (w: CharacterWeapon, shots: number) => {
+    if (!spendShots(w, shots) || !c.rollDice) return
+    const { skill } = attackSkill(c, w)
+    trait(
+      `${tc.attack}: ${w.name}`,
+      skill?.step ?? 0,
+      attackParts(w, shots),
+      { count: shots, target: isRanged(w) ? 4 : target },
+    )
   }
 
   const damage = (w: CharacterWeapon, raise: boolean) => {
@@ -362,6 +376,10 @@ function Console({
   }
 
   const activate = (p: CharacterPower, cost: number, detail?: string) => {
+    if (!c.rollDice) {
+      play({ pp: Math.max(0, c.play.pp - cost) })
+      return showToast(`${powerName(p)}: ${cost} ${tc.ppSpent}`)
+    }
     const arcane = powerSkill(c, p)
     if (!arcane) return
     trait(
@@ -447,19 +465,24 @@ function Console({
     />
   )
 
+  const situationList = (
+    <Situations
+      list={situations}
+      holding={holding}
+      rolls={c.rollDice}
+      onToggle={(id) =>
+        setHolding((h) => {
+          const next = new Set(h)
+          if (!next.delete(id)) next.add(id)
+          return next
+        })
+      }
+    />
+  )
+
   const rollSettings = (
     <div className="flex flex-wrap gap-x-3">
-      <Situations
-        list={situations}
-        holding={holding}
-        onToggle={(id) =>
-          setHolding((h) => {
-            const next = new Set(h)
-            if (!next.delete(id)) next.add(id)
-            return next
-          })
-        }
-      />
+      {situationList}
       <Stepper
         label={tc.modifier}
         info={<ConceptInfo concept="modifier" title={tc.modifier} className={MINI} />}
@@ -583,9 +606,11 @@ function Console({
           </Tile>
           {c.play.shaken && (
             <>
-              <button onClick={() => rollAttribute('spirit', { target: 4 })} className={BTN}>
-                {tc.spiritRoll}
-              </button>
+              {c.rollDice && (
+                <button onClick={() => rollAttribute('spirit', { target: 4 })} className={BTN}>
+                  {tc.spiritRoll}
+                </button>
+              )}
               <button
                 onClick={() => play({ shaken: false, bennies: c.play.bennies - 1 })}
                 disabled={c.play.bennies < 1}
@@ -642,7 +667,7 @@ function Console({
           die={stepLabel(s.step)}
           modifier={weight(parts)}
           label={`${t.play.roll}: ${label}`}
-          onClick={() => trait(label, s.step, parts)}
+          onClick={c.rollDice ? () => trait(label, s.step, parts) : undefined}
         />
       </PlayCard>
     )
@@ -659,7 +684,7 @@ function Console({
               <Tile
                 key={a}
                 stacked
-                onClick={() => rollAttribute(a)}
+                onClick={c.rollDice ? () => rollAttribute(a) : undefined}
                 info={<ConceptInfo concept={a} title={tc.attr[a]} className="w-full" />}
               >
                 <GameIcon
@@ -688,7 +713,7 @@ function Console({
       </Section>
       <Section
         title={tc.skills}
-        actions={<span className="text-xs opacity-70">{tc.traitsHint}</span>}
+        actions={<span className="text-xs opacity-70">{c.rollDice ? tc.traitsHint : tc.infoHint}</span>}
       >
         <CardGrid>
           {skills.map(skillCard)}
@@ -701,7 +726,7 @@ function Console({
               die="d4−2"
               modifier={weight(unskilled)}
               label={`${t.play.roll}: ${tc.unskilled}`}
-              onClick={() => trait(tc.unskilled, 0, unskilled)}
+              onClick={c.rollDice ? () => trait(tc.unskilled, 0, unskilled) : undefined}
             />
           </PlayCard>
           <PlayCard
@@ -712,7 +737,7 @@ function Console({
             <RollButton
               die={`${now.pace}+d${c.runningDie}`}
               label={`${t.play.roll}: ${tc.runRoll}`}
-              onClick={run}
+              onClick={c.rollDice ? run : undefined}
             />
           </PlayCard>
           {c.fly > 0 && (
@@ -737,7 +762,7 @@ function Console({
         w={w}
         skill={`${skill ? skillName(skill, uiLang) : skillName({ ref, name: '' }, uiLang)} ${
           skill ? stepLabel(skill.step) : 'd4−2'
-        }`}
+        }${c.rollDice ? '' : ` ${weight(attackParts(w, 1))}`}`.trim()}
         onAttack={(shots) => attack(w, shots)}
         onDamage={(raise) => damage(w, raise)}
         onPatch={(x) => patchRow('weapons', w.id, x)}
@@ -761,6 +786,13 @@ function Console({
           play({ bennies: c.play.bennies - 1 })
           rollAttribute('vigor', { target: 4, soak: { damage: hit, ap, done: false } })
         }}
+        onSoaked={(hit, ap, wounds) => {
+          update(c.id, (x) => ({
+            ...x,
+            play: { ...soakDamage(x, hit, ap, wounds).play, bennies: x.play.bennies - 1 },
+          }))
+          showToast(tc.hitApplied)
+        }}
       />
     </>
   )
@@ -772,6 +804,7 @@ function Console({
       pp={c.play.pp}
       skill={powerSkill(c, p)}
       upgrades={upgradesAt(p.key ? byKey.get(p.key) : undefined, d.rank)}
+      rolls={c.rollDice}
       onActivate={(cost) => activate(p, cost)}
       onBook={() => setSpellBook(p.id)}
     />
@@ -1033,7 +1066,7 @@ function Console({
     edges,
     gear,
     notes,
-    ...(!sideRolls && { rolls: <Section title={tc.rolls}>{history}</Section> }),
+    ...(!sideRolls && c.rollDice && { rolls: <Section title={tc.rolls}>{history}</Section> }),
   } as Partial<Record<Tab, ReactNode>>
   // The chosen tab may become a column when the tablet turns.
   const current = tabs[tab] ? tab : 'traits'
@@ -1161,10 +1194,11 @@ function Console({
             className={`${PANE} min-h-0 flex-1 space-y-3`}
           >
             {!lookup && effectsPanel}
+            {!lookup && !c.rollDice && situationList}
             {lookup ? search() : tabs[current]}
           </div>
         </main>
-        {sideRolls && (
+        {sideRolls && c.rollDice && (
           <div className={`${PANE} w-[18rem] shrink-0`}>
             <Section title={tc.rolls}>
               {rollSettings}
@@ -1175,7 +1209,7 @@ function Console({
       </div>
 
       {/* Upright tablets and phones: the dice stay in reach at the bottom. */}
-      {!sideRolls && (
+      {!sideRolls && c.rollDice && (
         <div className="st-panel grid max-h-[45dvh] shrink-0 items-end gap-3 overflow-y-auto border-t border-black/15 p-3 md:grid-cols-2 dark:border-white/15 dark:bg-raised">
           <div aria-live="polite" className="empty:hidden md:order-last">
             {latest && card(latest, 0)}
@@ -1381,10 +1415,13 @@ function HitPanel({
   c,
   onApply,
   onSoak,
+  onSoaked,
 }: {
   c: Character
   onApply: (damage: number, ap: number) => void
   onSoak: (damage: number, ap: number) => void
+  /** Soaked with dice of one's own: how many Wounds. */
+  onSoaked: (damage: number, ap: number, wounds: number) => void
 }) {
   const { t } = useT()
   const tc = t.characters
@@ -1424,7 +1461,19 @@ function HitPanel({
           <button onClick={() => finish(onApply)} className={BTN_PRIMARY}>
             {tc.apply}
           </button>
-          {result.wounds > 0 && c.wildCard && (
+          {!c.rollDice &&
+            c.wildCard &&
+            Array.from({ length: result.wounds }, (_, i) => i + 1).map((n) => (
+              <button
+                key={n}
+                onClick={() => finish((hit, by) => onSoaked(hit, by, n))}
+                disabled={c.play.bennies < 1}
+                className={BTN}
+              >
+                {tc.soakedOff} {n} ({tc.oneBenny})
+              </button>
+            ))}
+          {c.rollDice && result.wounds > 0 && c.wildCard && (
             <button onClick={() => finish(onSoak)} disabled={c.play.bennies < 1} className={BTN}>
               {tc.soak}
             </button>
@@ -1437,6 +1486,8 @@ function HitPanel({
 
 type Situation = { id: string; s: Situational; from: string; item?: string }
 
+/** Those already counted in the numbers on the cards. */
+const SHOWN = ['roll', 'any-roll', 'attack']
 /** Effects a roll can count, once the player says they apply. */
 const TICKED = ['roll', 'any-roll', 'attack', 'damage', 'powerRoll']
 
@@ -1444,10 +1495,13 @@ const TICKED = ['roll', 'any-roll', 'attack', 'damage', 'powerRoll']
 function Situations({
   list,
   holding,
+  rolls,
   onToggle,
 }: {
   list: Situation[]
   holding: Set<string>
+  /** Whether the app rolls; otherwise only what shows beside a die is ticked. */
+  rolls: boolean
   onToggle: (id: string) => void
 }) {
   const { t, uiLang } = useT()
@@ -1476,7 +1530,7 @@ function Situations({
       <ul className="mt-1 space-y-1">
         {list.map((x) => (
           <li key={x.id}>
-            {TICKED.includes(x.s.stat) ? (
+            {(rolls ? TICKED : SHOWN).includes(x.s.stat) ? (
               <label className="flex cursor-pointer items-start gap-2 py-1">
                 <input
                   type="checkbox"
@@ -1589,15 +1643,17 @@ function WeaponCard({
       facts={facts}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          data-play
-          onClick={() => onAttack(shots)}
-          className={`${BTN_PRIMARY} flex items-center gap-2 px-4`}
-        >
-          <GameIcon name="rolling-dices" className="h-5 w-5" />
-          {tc.attack}
-        </button>
-        {rof > 1 && (
+        {(c.rollDice || (c.trackAmmo && w.shots > 0)) && (
+          <button
+            data-play
+            onClick={() => onAttack(shots)}
+            className={`${BTN_PRIMARY} flex items-center gap-2 px-4`}
+          >
+            {c.rollDice && <GameIcon name="rolling-dices" className="h-5 w-5" />}
+            {c.rollDice ? tc.attack : tc.spendShots}
+          </button>
+        )}
+        {rof > 1 && (c.rollDice || (c.trackAmmo && w.shots > 0)) && (
           <span className="flex items-center gap-1" role="group" aria-label={tc.shotsFired}>
             {Array.from({ length: rof }, (_, i) => i + 1).map((n) => (
               <button
@@ -1616,7 +1672,7 @@ function WeaponCard({
             ))}
           </span>
         )}
-        {rollable && (
+        {c.rollDice && rollable && (
           <>
             <button data-play onClick={() => onDamage(false)} className={`${BTN} px-3`}>
               {tc.damage}
@@ -1659,6 +1715,7 @@ function PowerCard({
   pp,
   skill,
   upgrades,
+  rolls,
   onActivate,
   onBook,
 }: {
@@ -1667,6 +1724,8 @@ function PowerCard({
   skill: CharacterSkill | undefined
   /** Costlier versions the character's Rank allows. */
   upgrades: Upgrade[]
+  /** Whether the app rolls, or only takes the points. */
+  rolls: boolean
   onActivate: (cost: number) => void
   /** Opens the spellbook at this power. */
   onBook: () => void
@@ -1724,7 +1783,7 @@ function PowerCard({
           title={skill ? undefined : tc.arcaneSkill}
           className={`${BTN_PRIMARY} px-5`}
         >
-          {tc.activate}
+          {rolls ? tc.activate : tc.payPP}
         </button>
         <button
           data-play

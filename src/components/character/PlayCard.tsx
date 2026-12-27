@@ -248,8 +248,24 @@ export function RollButton({
   die: string
   modifier?: string
   label: string
-  onClick: () => void
+  /** Without it the die is only shown. */
+  onClick?: () => void
 }) {
+  const face = (
+    <>
+      <GameIcon name="rolling-dices" className="h-5 w-5 opacity-80" />
+      <span className="whitespace-nowrap font-display text-lg font-bold">{die}</span>
+      {modifier && (
+        <span className={`text-sm font-semibold ${modifier.startsWith('+') ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{modifier}</span>
+      )}
+    </>
+  )
+  if (!onClick)
+    return (
+      <p className="flex w-full items-center justify-center gap-2 rounded border border-black/15 px-2 py-1.5 dark:border-white/15">
+        {face}
+      </p>
+    )
   return (
     <button
       data-play
@@ -258,11 +274,7 @@ export function RollButton({
       title={label}
       className="st-trait flex w-full items-center justify-center gap-2 rounded border border-blood bg-blood/10 px-2 hover:bg-blood/20 active:bg-blood/30"
     >
-      <GameIcon name="rolling-dices" className="h-5 w-5 opacity-80" />
-      <span className="whitespace-nowrap font-display text-lg font-bold">{die}</span>
-      {modifier && (
-        <span className={`text-sm font-semibold ${modifier.startsWith('+') ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{modifier}</span>
-      )}
+      {face}
     </button>
   )
 }

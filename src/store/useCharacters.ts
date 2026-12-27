@@ -19,7 +19,7 @@ import { newId } from '@/lib/id'
 
 export type NewCharacter = Pick<
   Character,
-  'name' | 'wildCard' | 'weightUnit' | 'trackAmmo' | 'trackLoad' | 'books' | 'eras' | 'points'
+  'name' | 'wildCard' | 'weightUnit' | 'rollDice' | 'trackAmmo' | 'trackLoad' | 'books' | 'eras' | 'points'
 >
 
 interface CharactersState {
@@ -256,6 +256,7 @@ export function normalizeCharacter(raw: unknown): Character {
     })),
     money: str(o.money),
     weightUnit: o.weightUnit === 'lb' ? 'lb' : 'kg',
+    rollDice: o.rollDice !== false,
     trackAmmo: o.trackAmmo !== false,
     trackLoad: o.trackLoad !== false,
     books: Array.isArray(o.books)

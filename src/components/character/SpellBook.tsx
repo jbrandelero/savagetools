@@ -442,7 +442,7 @@ export function SpellBook({
                 disabled={!skill || cost > c.play.pp}
                 className={`${BTN_PRIMARY} px-6 max-sm:flex-1`}
               >
-                {tb.cast}
+                {c.rollDice ? tb.cast : `${tc.payPP}: ${cost}`}
               </button>
             </div>
           </footer>

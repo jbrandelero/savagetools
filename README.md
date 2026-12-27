@@ -124,6 +124,8 @@ algum — não existe backend, conta de usuário ou telemetria.
 - **Pontos de criação ajustáveis**: 5 de atributo e 12 de perícia por padrão.
 - **Livros por personagem**: na criação você marca de quais livros a ficha pode
   tirar conteúdo.
+- **Com ou sem rolagens**: desligue a opção e o modo de jogo só informa e controla
+  (ferimentos, fadiga, estados, Benes, PP, munição), para quem usa dados de verdade.
 - **Regras opcionais**: controle de munição e controle de peso, ligados ou
   desligados por personagem.
 - **Cálculo automático** de Aparar, Resistência, Movimentação, carga, estágio e
@@ -520,6 +522,8 @@ account and no telemetry.
 - **Adjustable creation points**: 5 for attributes and 12 for skills by default.
 - **Books per character**: at creation you tick which books the sheet may draw
   from.
+- **With or without rolls**: switch it off and play mode only informs and keeps count
+  (wounds, fatigue, states, Bennies, PP, ammunition), for those with real dice.
 - **Optional rules**: ammunition and weight tracking, on or off per character.
 - **Automatic math** for Parry, Toughness, Pace, load, Rank and creation points.
 - **Play mode**: acing rolls with the Wild Die and current penalties applied,

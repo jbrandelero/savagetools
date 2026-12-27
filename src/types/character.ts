@@ -228,6 +228,8 @@ export interface Character {
   money: string
   weightUnit: 'lb' | 'kg'
   /** Optional rules, chosen when the character is created. */
+  /** Off: play mode only informs and keeps count; the dice are on the table. */
+  rollDice: boolean
   trackAmmo: boolean
   trackLoad: boolean
   /** Books the character is built from; absent = whatever is active. */

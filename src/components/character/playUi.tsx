@@ -93,7 +93,8 @@ export function Tile({
   dashed,
   stacked,
 }: {
-  onClick: () => void
+  /** Without it the tile is only read. */
+  onClick?: () => void
   info: ReactNode
   children: ReactNode
   /** For toggles: whether it is switched on. */
@@ -109,15 +110,25 @@ export function Tile({
         on ? onClass : 'border-black/20 dark:border-white/20'
       }`}
     >
-      <button
-        onClick={onClick}
-        aria-pressed={on}
-        className={`${on === undefined ? 'st-trait' : ''} flex min-w-0 flex-1 items-center gap-1.5 text-sm hover:bg-blood/10 active:bg-blood/20 ${
-          stacked ? 'flex-col justify-center px-0.5 pt-1.5' : 'pl-2 text-left leading-tight'
-        }`}
-      >
-        {children}
-      </button>
+      {onClick ? (
+        <button
+          onClick={onClick}
+          aria-pressed={on}
+          className={`${on === undefined ? 'st-trait' : ''} flex min-w-0 flex-1 items-center gap-1.5 text-sm hover:bg-blood/10 active:bg-blood/20 ${
+            stacked ? 'flex-col justify-center px-0.5 pt-1.5' : 'pl-2 text-left leading-tight'
+          }`}
+        >
+          {children}
+        </button>
+      ) : (
+        <div
+          className={`flex min-w-0 flex-1 items-center gap-1.5 text-sm ${
+            stacked ? 'flex-col justify-center px-0.5 pt-1.5' : 'pl-2 leading-tight'
+          }`}
+        >
+          {children}
+        </div>
+      )}
       {info}
     </div>
   )

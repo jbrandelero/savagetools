@@ -81,6 +81,12 @@ export function SettingsFields({
       <fieldset className="space-y-2">
         <legend className="mb-1 font-display text-sm font-bold">{tc.options}</legend>
         <Toggle
+          checked={value.rollDice}
+          onChange={(rollDice) => onChange({ rollDice })}
+          label={tc.rollDice}
+          hint={tc.rollDiceHint}
+        />
+        <Toggle
           checked={value.trackAmmo}
           onChange={(trackAmmo) => onChange({ trackAmmo })}
           label={tc.trackAmmo}

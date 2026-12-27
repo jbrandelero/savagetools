@@ -175,6 +175,7 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
     name: '',
     wildCard: true,
     weightUnit: uiLang === 'pt-BR' ? 'kg' : 'lb',
+    rollDice: true,
     trackAmmo: true,
     trackLoad: true,
     points: DEFAULT_POINTS,
